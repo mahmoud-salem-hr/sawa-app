@@ -267,7 +267,7 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
  <div class="brand"><div class="brand-symbol"><svg><use href="#i-sawa"/></svg></div><span>SAWA</span></div>
  <div class="top-right">
   <button class="top-link" data-go="ourworld"><svg><use href="#i-world"/></svg><span class="top-link-text">عالمنا المشترك</span></button>
-  <div class="profile-chip"><div class="avatar">م</div><div><div class="profile-name">ملف الحساب</div><div class="profile-state">حساب تجريبي للمعاينة</div></div></div>
+  <div class="profile-chip"><div class="avatar">م</div><div><div class="profile-name">ملف الحساب</div><div class="profile-state">حسابي</div></div></div>
  </div>
 </header>
 
@@ -332,7 +332,7 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
   <article class="panel quick-card shared-card"><div class="icon-box"><svg><use href="#i-dice"/></svg></div><div><h3>الاختيار عليكم؟</h3><p class="tiny">خلّوا القرعة تختار من القائمة.</p></div><button class="btn violet" data-go="lottery">القرعة</button></article>
   <article class="panel quick-card shared-card"><div class="icon-box"><svg><use href="#i-game"/></svg></div><div><h3>جولة لعب</h3><p class="tiny">ادخلوا على الألعاب المتاحة.</p></div><button class="btn violet" data-go="games">اللعب</button></article>
  </div>
- <p class="tiny" style="margin-top:18px">ملاحظة تنفيذية: محتوى هذه المساحة يجب أن يأتي من بيانات الشراكة والقائمة الفعلية، وليس من بيانات تجريبية ثابتة.</p>
+ <p class="tiny" style="margin-top:18px"></p>
 </section>
 
 <section class="page cinema-page" id="watch">
@@ -1601,5 +1601,13 @@ window.addEventListener('load',()=>{
 });
 </script>
 <style>#engine{display:block}#engine>*{display:none}#watchCard,#moviesCard,#gamesCard,#chatCard,#accountCard,#createCard,#joinCard,#roomCard{display:block!important}</style>
+
+<style>[data-page]{display:none}[data-page].active-page{display:block}</style>
+<script>
+// SAWA page switch v6
+function showPage(n){document.querySelectorAll('[data-page]').forEach(p=>p.classList.toggle('active-page',p.dataset.page===n));}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)showPage(g.dataset.go);});
+window.addEventListener('load',()=>showPage('myworld'));
+</script>
 </body>
 </html>
