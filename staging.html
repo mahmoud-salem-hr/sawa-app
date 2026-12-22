@@ -278,7 +278,9 @@ function ensureAuth(){
    if(typeof firebase==='undefined')throw {code:'fb-missing'};
    if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
    const auth=firebase.auth();
-   const user=auth.currentUser||(await auth.signInAnonymously()).user;
+   const restored=await new Promise(r=>{const un=auth.onAuthStateChanged(u=>{un();r(u);});});
+   const user=restored||(await auth.signInAnonymously()).user;
+   if(user&&!user.isAnonymous)setTimeout(()=>loadAccountData(user),0);
    S.uid=user.uid;S.fbReady=true;
    return S.uid;
  })().catch(e=>{fbAuthPromise=null;throw e;});
@@ -1123,7 +1125,7 @@ $('btnLogout').onclick=async()=>{try{await firebase.auth().signOut();}catch(e){}
 $('photoInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,256/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);S.myPhoto=c.toDataURL('image/jpeg',.8);const im=$('myPhoto');im.src=S.myPhoto;im.classList.remove('hidden');saveAccountData();showOk('صورتك اتحفظت ✅');};img.src=URL.createObjectURL(f);};
 
 $('btnGuest').onclick=()=>{$('createCard').classList.remove('hidden');$('joinCard').classList.remove('hidden');};
-renderMemScore();
+renderMemScore();ensureAuth().catch(()=>{});
 /* Restore session after refresh: same device rejoins same room/seat */
 (async()=>{try{const sess=JSON.parse(localStorage.getItem('sawa-session')||'null');if(!sess||!sess.code)return;
  S.code=sess.code;S.isHost=!!sess.isHost;S.myName=sess.name||'أنا';$('myName').value=S.myName;$('joinCode').value=S.code;
