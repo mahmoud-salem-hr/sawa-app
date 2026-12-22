@@ -33,8 +33,19 @@ button:disabled{opacity:.45}
 .movie.picked{border-color:#f5c518}
 .movie small{color:#a7b2c5}
 #lotteryResult{text-align:center;font-size:22px;font-weight:900;min-height:34px;color:#f5c518}
-video{width:100%;border-radius:14px;background:#000;max-height:46vh}
-#remoteVideo{max-height:180px;display:none}
+video{width:100%;border-radius:14px;background:#000}
+#playerWrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
+#playerWrap:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:0}
+#playerWrap:-webkit-full-screen{width:100%;height:100%;border-radius:0}
+#watchVideo,#remoteWatch{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:0}
+#playerPlaceholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;color:#a7b2c5}
+.pip{position:absolute;width:26%;max-width:150px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:2px solid #f5c518;z-index:5;background:#111}
+#remoteVideo{top:10px;inset-inline-start:10px}
+#localVideo{bottom:64px;inset-inline-end:10px;width:20%}
+#playerControls{position:absolute;bottom:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:6px;padding:8px;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+#playerControls button{width:auto;margin:0;padding:9px 11px;font-size:15px;background:rgba(36,54,94,.9)}
+#seekBar{flex:1;accent-color:#f5c518;direction:ltr}
+#timeLabel{font-size:13px;font-weight:800;direction:ltr;white-space:nowrap}
 .chatbox{height:150px;overflow-y:auto;background:#0d1730;border-radius:12px;padding:10px}
 .chatbox div{margin:5px 0}.chatbox b{color:#7fb3ff}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
@@ -86,16 +97,6 @@ label.file{display:block;text-align:center;background:#24365e;border-radius:12px
   </div>
 
   <div class="card">
-    <h2>🎤 مايك وكاميرا</h2>
-    <video id="remoteVideo" autoplay playsinline></video>
-    <video id="localVideo" autoplay playsinline muted class="hidden" style="max-height:140px"></video>
-    <div class="row">
-      <button class="ghost" id="btnMic">🎤 شغّل المايك</button>
-      <button class="ghost" id="btnCam">📷 شغّل الكاميرا</button>
-    </div>
-  </div>
-
-  <div class="card">
     <h2>🍿 أفلامنا</h2>
     <div class="row">
       <input type="text" id="movieInput" placeholder="اسم فيلم" style="flex:3">
@@ -110,8 +111,25 @@ label.file{display:block;text-align:center;background:#24365e;border-radius:12px
   <div class="card">
     <h2>▶️ نتفرج سوا</h2>
     <div id="watchTitle" style="text-align:center;font-weight:800;color:#f5c518"></div>
-    <video id="watchVideo" controls playsinline></video>
-    <video id="remoteWatch" autoplay playsinline class="hidden"></video>
+    <div id="playerWrap">
+      <div id="playerPlaceholder">🎬</div>
+      <video id="watchVideo" playsinline class="hidden"></video>
+      <video id="remoteWatch" autoplay playsinline class="hidden"></video>
+      <video id="remoteVideo" autoplay playsinline class="pip hidden"></video>
+      <video id="localVideo" autoplay playsinline muted class="pip hidden"></video>
+      <div id="playerControls">
+        <button id="btnPlayPause">▶️</button>
+        <button id="btnBack10">⏪ 10</button>
+        <input type="range" id="seekBar" min="0" max="0" step="0.1" value="0">
+        <span id="timeLabel">0:00 / 0:00</span>
+        <button id="btnFwd10">10 ⏩</button>
+        <button id="btnFullscreen">⛶ كبّر</button>
+      </div>
+    </div>
+    <div class="row">
+      <button class="ghost" id="btnMic">🎤 شغّل المايك</button>
+      <button class="ghost" id="btnCam">📷 شغّل الكاميرا</button>
+    </div>
     <label class="file">📁 اختار الفيلم من موبايلك<input type="file" id="fileInput" accept="video/*" class="hidden"></label>
     <button class="green" id="btnStream">📡 شغّل عندي وابعتله</button>
   </div>
@@ -179,7 +197,7 @@ label.file{display:block;text-align:center;background:#24365e;border-radius:12px
 const $=id=>document.getElementById(id);
 const S={peer:null,conn:null,isHost:false,code:'',myName:'',peerName:'',peerId:'',
  myMovies:[],peerMovies:[],myPick:'',peerPick:'',avStream:null,avCall:null,watchCall:null,
- applyingRemote:false,streaming:false};
+ applyingRemote:false,streaming:false,receiving:false,remoteState:{duration:0,currentTime:0,paused:true,ts:0}};
 function showErr(el,msg){el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',6000);}
 function showOk(msg){const e=$('roomOk');e.textContent=msg;e.style.display='block';setTimeout(()=>e.style.display='none',3500);}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -213,12 +231,13 @@ function startPeer(id){
  S.peer.on('connection',c=>{S.peerId=c.peer;wireConn(c);});
  S.peer.on('call',call=>{
    const type=(call.metadata&&call.metadata.type)||'av';
-   if(type==='watch'){call.answer();call.on('stream',st=>{
+   if(type==='watch'){call.answer();S.receiving=true;call.on('stream',st=>{
      const v=$('remoteWatch');v.srcObject=st;v.classList.remove('hidden');
-     $('watchVideo').classList.add('hidden');v.play().catch(()=>{});
-   });}
+     $('watchVideo').classList.add('hidden');$('playerPlaceholder').classList.add('hidden');
+     v.play().catch(()=>{});updateControlsUI();
+   });call.on('close',()=>{S.receiving=false;updateControlsUI();});}
    else{call.answer(S.avStream||undefined);S.avCall=call;call.on('stream',st=>{
-     const v=$('remoteVideo');v.srcObject=st;v.style.display='block';v.play().catch(()=>{});
+     const v=$('remoteVideo');v.srcObject=st;v.classList.remove('hidden');v.play().catch(()=>{});
    });}
  });
  S.peer.on('error',e=>{
@@ -261,6 +280,8 @@ function onData(d){
  else if(d.t==='lottery'){showLottery(d);}
  else if(d.t==='chat'){addChat(S.peerName||'صاحبك',d.text);}
  else if(d.t==='watch'){applyWatch(d);}
+ else if(d.t==='control'){applyControl(d);}
+ else if(d.t==='state'){S.remoteState=d;updateControlsUI();}
  else if(d.t==='fight-move'){fight.peerMove=d.move;maybeResolveFight();}
  else if(d.t==='fight-result'){applyFightResult(d);}
  else if(d.t==='fight-reset'){resetFight(false);}
@@ -316,7 +337,7 @@ function showLottery(d){
 const vid=$('watchVideo');
 $('fileInput').onchange=e=>{
  const f=e.target.files[0];if(!f)return;
- vid.src=URL.createObjectURL(f);vid.classList.remove('hidden');$('remoteWatch').classList.add('hidden');
+ vid.src=URL.createObjectURL(f);vid.classList.remove('hidden');$('remoteWatch').classList.add('hidden');$('playerPlaceholder').classList.add('hidden');S.receiving=false;updateControlsUI();
  $('watchTitle').textContent='🎬 '+f.name.replace(/\.[^.]+$/,'');
 };
 ['play','pause','seeked'].forEach(ev=>vid.addEventListener(ev,()=>{
@@ -339,8 +360,71 @@ $('btnStream').onclick=()=>{
  try{
    const st=vid.captureStream();
    S.watchCall=S.peer.call(S.peerId,st,{metadata:{type:'watch'}});
-   S.streaming=true;vid.play().catch(()=>{});showOk('بتبث الفيلم لصاحبك 📡');
+   S.streaming=true;vid.play().catch(()=>{});broadcastState();showOk('بتبث الفيلم لصاحبك 📡');
  }catch(e){showErr($('roomErr'),'البث مش شغال على المتصفح ده، جرّب Chrome');}
+};
+
+/* ===== Player controls (host + guest) ===== */
+function fmtTime(x){x=Math.max(0,Math.floor(x||0));const h=Math.floor(x/3600),m=Math.floor(x%3600/60),sec=x%60;
+ return (h?h+':':'')+m+':'+String(sec).padStart(2,'0');}
+function playerState(){
+ if(S.receiving){const r=S.remoteState;
+   const cur=r.paused?r.currentTime:r.currentTime+(Date.now()-r.ts)/1000;
+   return{duration:r.duration||0,currentTime:Math.min(cur,r.duration||cur),paused:r.paused};}
+ return{duration:isFinite(vid.duration)?vid.duration:0,currentTime:vid.currentTime||0,paused:vid.paused};
+}
+let seekDragging=false;
+function updateControlsUI(){
+ const st=playerState(),bar=$('seekBar');
+ bar.max=st.duration||0;
+ if(!seekDragging)bar.value=st.currentTime||0;
+ $('timeLabel').textContent=fmtTime(st.currentTime)+' / '+fmtTime(st.duration);
+ $('btnPlayPause').textContent=st.paused?'▶️':'⏸️';
+}
+function broadcastState(){
+ if(!vid.src||S.receiving)return;
+ send({t:'state',duration:isFinite(vid.duration)?vid.duration:0,
+   currentTime:vid.currentTime||0,paused:vid.paused,ts:Date.now()});
+}
+setInterval(()=>{broadcastState();updateControlsUI();},700);
+vid.addEventListener('loadedmetadata',()=>{broadcastState();updateControlsUI();});
+function doControl(action,time){
+ if(S.receiving){ // guest controls host film
+   send({t:'control',action:action,time:time});
+   if(action==='play')S.remoteState.paused=false;
+   if(action==='pause')S.remoteState.paused=true;
+   if(action==='seek'){S.remoteState.currentTime=time;S.remoteState.ts=Date.now();}
+   updateControlsUI();return;
+ }
+ if(!vid.src){showErr($('roomErr'),'اختار الفيلم من موبايلك الأول');return;}
+ if(action==='play')vid.play().catch(()=>{});
+ else if(action==='pause')vid.pause();
+ else if(action==='seek')vid.currentTime=Math.max(0,Math.min(time,vid.duration||time));
+ broadcastState();updateControlsUI();
+}
+function applyControl(d){ // host applies guest control
+ if(!vid.src)return;
+ if(d.action==='play')vid.play().catch(()=>{});
+ else if(d.action==='pause')vid.pause();
+ else if(d.action==='seek')vid.currentTime=Math.max(0,Math.min(d.time||0,vid.duration||d.time||0));
+ setTimeout(broadcastState,150);updateControlsUI();
+}
+$('btnPlayPause').onclick=()=>doControl(playerState().paused?'play':'pause');
+$('btnBack10').onclick=()=>doControl('seek',playerState().currentTime-10);
+$('btnFwd10').onclick=()=>doControl('seek',playerState().currentTime+10);
+const seekBarEl=$('seekBar');
+seekBarEl.addEventListener('pointerdown',()=>seekDragging=true);
+seekBarEl.addEventListener('input',()=>{
+ $('timeLabel').textContent=fmtTime(+seekBarEl.value)+' / '+fmtTime(playerState().duration);});
+seekBarEl.addEventListener('change',()=>{seekDragging=false;doControl('seek',+seekBarEl.value);});
+$('btnFullscreen').onclick=()=>{
+ const w=$('playerWrap');
+ if(document.fullscreenElement||document.webkitFullscreenElement){
+   (document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+ const req=w.requestFullscreen||w.webkitRequestFullscreen;
+ if(req)req.call(w);
+ else if($('remoteWatch').webkitEnterFullscreen&&S.receiving)$('remoteWatch').webkitEnterFullscreen();
+ else if(vid.webkitEnterFullscreen)vid.webkitEnterFullscreen();
 };
 /* ===== Mic / camera ===== */
 async function toggleAV(kind){
@@ -359,7 +443,7 @@ async function toggleAV(kind){
    if(S.peerId){
      if(S.avCall)S.avCall.close();
      S.avCall=S.peer.call(S.peerId,S.avStream,{metadata:{type:'av'}});
-     S.avCall.on('stream',rs=>{const v=$('remoteVideo');v.srcObject=rs;v.style.display='block';v.play().catch(()=>{});});
+     S.avCall.on('stream',rs=>{const v=$('remoteVideo');v.srcObject=rs;v.classList.remove('hidden');v.play().catch(()=>{});});
    }
  }catch(e){
    btn.textContent=kind==='audio'?'🎤 شغّل المايك':'📷 شغّل الكاميرا';
