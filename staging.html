@@ -496,7 +496,7 @@ window.addEventListener('online',()=>{
  if(S.inRoom&&!S.leaving&&!(S.conn&&S.conn.open)){S.reconnectTries=0;scheduleReconnect();}
 });
 function enterRoom(){
- S.inRoom=true;lobbyStatus('');
+ S.inRoom=true;lobbyStatus('');try{localStorage.setItem('sawa-session',JSON.stringify({code:S.code,isHost:S.isHost,name:S.myName}));}catch(e){}
  $('lobby').classList.add('hidden');$('room').classList.remove('hidden');
  $('roomCodeShow').textContent=S.code;
  $('seatMe').textContent='🟢 '+S.myName;
@@ -830,9 +830,8 @@ function cleanup(sendBye,returnHome){
  };
  if(returnHome)setTimeout(finish,300);else finish(); // small delay lets 'bye' flush on button exit
 }
-$('btnExit').onclick=()=>{firestoreLeave();cleanup(true,true);};
-window.addEventListener('pagehide',()=>cleanup(true,false));
-window.addEventListener('beforeunload',()=>cleanup(true,false));
+$('btnExit').onclick=()=>{try{localStorage.removeItem('sawa-session');}catch(e){}firestoreLeave();cleanup(true,true);};
+window.addEventListener('pagehide',()=>cleanup(false,false)); // refresh/close: stop media, keep seat for rejoin
 /* ===== Chat ===== */
 function addChat(who,text){
  const box=$('chatBox');const div=document.createElement('div');
@@ -1070,6 +1069,13 @@ $('btnMemoryStart').onclick=()=>{
  memSeq=[];memLevel=0;memPeerLevel=0;nextMemSolo();
 };
 renderMemScore();
+/* Restore session after refresh: same device rejoins same room/seat */
+(async()=>{try{const sess=JSON.parse(localStorage.getItem('sawa-session')||'null');if(!sess||!sess.code)return;
+ S.code=sess.code;S.isHost=!!sess.isHost;S.myName=sess.name||'أنا';$('myName').value=S.myName;$('joinCode').value=S.code;
+ lobbyStatus('بنرجعك لنفس الغرفة '+S.code+'…');S.reconnecting=true;
+ await verifyMembership();enterRoom();S.connectedOnce=true;
+ if(S.isHost)startPeer('sawa-room-'+S.code);else startPeer(null);
+}catch(e){try{localStorage.removeItem('sawa-session');}catch(_){}lobbyStatus('');}})();
 </script>
 </body>
 </html>
