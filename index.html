@@ -99,6 +99,7 @@ label.file{display:block;text-align:center;background:#24365e;border-radius:12px
 
   <div class="card">
     <h2>🍿 أفلامنا</h2>
+    <div id="movieSyncStatus" style="text-align:center;font-weight:800;color:#a7b2c5;margin-bottom:6px">مستني صاحبك</div>
     <div class="row">
       <input type="text" id="movieInput" placeholder="اسم فيلم" style="flex:3">
       <button class="alt" id="btnAddMovie" style="flex:1">ضيف ➕</button>
@@ -203,6 +204,16 @@ function showErr(el,msg){el.textContent=msg;el.style.display='block';setTimeout(
 function showOk(msg){const e=$('roomOk');e.textContent=msg;e.style.display='block';setTimeout(()=>e.style.display='none',3500);}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function send(obj){if(S.conn&&S.conn.open)S.conn.send(obj);}
+try{S.myMovies=JSON.parse(localStorage.getItem('sawa-my-movies')||'[]');if(!Array.isArray(S.myMovies))S.myMovies=[];}catch(e){S.myMovies=[];}
+function saveMyMovies(){try{localStorage.setItem('sawa-my-movies',JSON.stringify(S.myMovies));}catch(e){}}
+function syncMovies(){send({t:'movies',list:S.myMovies});}
+function updateMovieSyncStatus(){
+ const el=$('movieSyncStatus');if(!el)return;
+ const on=!!(S.conn&&S.conn.open&&S.peerName);
+ el.textContent=on?'🟢 متصل — الأفلام بتتشارك':'مستني صاحبك';
+ el.style.color=on?'#16a37a':'#a7b2c5';
+}
+setInterval(()=>{if(S.conn&&S.conn.open){syncMovies();send({t:'movies-request'});}updateMovieSyncStatus();},5000);
 function genCode(){const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
 
 const qs=new URLSearchParams(location.search);
@@ -256,11 +267,11 @@ function enterRoom(){
  $('roomCodeShow').textContent=S.code;
  $('seatMe').textContent='🟢 '+S.myName;
  $('hpMeLabel').textContent=S.myName;$('hpPeerLabel').textContent='صاحبك';
- renderMovies();drawFightLoop();drawKitchen();drawRace();
+ renderMovies();updateMovieSyncStatus();drawFightLoop();drawKitchen();drawRace();
 }
 function wireConn(c){
  S.conn=c;
- c.on('open',()=>{send({t:'hello',name:S.myName,movies:S.myMovies});showOk('اتصلتوا ببعض ✅');});
+ c.on('open',()=>{send({t:'hello',name:S.myName,movies:S.myMovies});syncMovies();send({t:'movies-request'});updateMovieSyncStatus();showOk('اتصلتوا ببعض ✅');});
  c.on('data',onData);
  c.on('close',()=>{if(!S.leaving)partnerLeft();});
  c.on('error',()=>showErr($('roomErr'),'الاتصال قطع، حدّث الصفحة وادخل بنفس الكود'));
@@ -274,12 +285,13 @@ function onData(d){
  if(!d||!d.t)return;
  if(d.t==='hello'){S.peerName=d.name;S.peerMovies=d.movies||[];
    $('seatPeer').textContent='🟢 '+S.peerName;$('seatPeer').classList.add('on');
-   $('hpPeerLabel').textContent=S.peerName;renderMovies();
-   send({t:'hello-ack',name:S.myName,movies:S.myMovies});}
+   $('hpPeerLabel').textContent=S.peerName;renderMovies();updateMovieSyncStatus();
+   send({t:'hello-ack',name:S.myName,movies:S.myMovies});syncMovies();send({t:'movies-request'});}
  else if(d.t==='hello-ack'){S.peerName=d.name;S.peerMovies=d.movies||[];
    $('seatPeer').textContent='🟢 '+S.peerName;$('seatPeer').classList.add('on');
-   $('hpPeerLabel').textContent=S.peerName;renderMovies();}
- else if(d.t==='movies'){S.peerMovies=d.list||[];renderMovies();}
+   $('hpPeerLabel').textContent=S.peerName;renderMovies();updateMovieSyncStatus();syncMovies();}
+ else if(d.t==='movies'){S.peerMovies=Array.isArray(d.list)?d.list:[];renderMovies();updateMovieSyncStatus();}
+ else if(d.t==='movies-request'){syncMovies();}
  else if(d.t==='pick'){S.peerPick=d.title;updatePickStatus();maybeLottery();}
  else if(d.t==='lottery'){showLottery(d);}
  else if(d.t==='chat'){addChat(S.peerName||'صاحبك',d.text);}
@@ -296,14 +308,20 @@ function onData(d){
  else if(d.t==='memory-score'){addChat('🧠', (S.peerName||'صاحبك')+' وصل لمستوى '+d.level);}
 }
 /* ===== Movies + lottery ===== */
-function merged(){return S.myMovies.map(t=>({title:t,owner:S.myName}))
- .concat(S.peerMovies.map(t=>({title:t,owner:S.peerName||'صاحبك'})));}
+function merged(){
+ const seen=new Set(),out=[];
+ S.myMovies.forEach(t=>{const k='me|'+t;if(!seen.has(k)){seen.add(k);out.push({title:t,owner:S.myName,mine:true});}});
+ S.peerMovies.forEach(t=>{const k='peer|'+t;if(!seen.has(k)){seen.add(k);out.push({title:t,owner:S.peerName||'صاحبك',mine:false});}});
+ return out;
+}
 function renderMovies(){
  const list=$('movieList');list.innerHTML='';
  merged().forEach(m=>{
    const div=document.createElement('div');div.className='movie'+(S.myPick===m.title?' picked':'');
-   div.innerHTML='<b>'+esc(m.title)+'</b><small>'+esc(m.owner)+'</small>';
+   div.innerHTML='<b>'+esc(m.title)+'</b><small>'+esc(m.owner)+'</small>'+(m.mine?'<button class="red" style="width:auto;margin:0;padding:6px 10px" title="شيل">✖</button>':'');
    div.onclick=()=>{S.myPick=m.title;send({t:'pick',title:m.title});renderMovies();updatePickStatus();maybeLottery();};
+   const del=div.querySelector('button');
+   if(del)del.onclick=e=>{e.stopPropagation();S.myMovies=S.myMovies.filter(t=>t!==m.title);saveMyMovies();syncMovies();renderMovies();};
    list.appendChild(div);
  });
 }
@@ -311,8 +329,8 @@ $('btnAddMovie').onclick=addMovie;
 $('movieInput').addEventListener('keydown',e=>{if(e.key==='Enter')addMovie();});
 function addMovie(){
  const v=$('movieInput').value.trim();if(!v)return;
- S.myMovies.push(v);$('movieInput').value='';
- send({t:'movies',list:S.myMovies});renderMovies();
+ if(!S.myMovies.includes(v))S.myMovies.push(v);
+ $('movieInput').value='';saveMyMovies();syncMovies();renderMovies();
 }
 function updatePickStatus(){
  $('pickStatus').textContent=
@@ -469,7 +487,7 @@ function partnerLeft(){
  stopTracks(S.watchStream);S.watchStream=null;
  clearVideo($('remoteVideo'));clearVideo($('remoteWatch'));
  $('seatPeer').textContent='صاحبك خرج';$('seatPeer').classList.remove('on');
- S.peerName='';S.peerId='';S.peerMovies=[];S.peerPick='';renderMovies();updateControlsUI();
+ S.peerName='';S.peerId='';S.peerMovies=[];S.peerPick='';renderMovies();updateControlsUI();updateMovieSyncStatus();
 }
 function cleanup(sendBye,returnHome){
  if(S.leaving)return;S.leaving=true;
