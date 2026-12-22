@@ -92,6 +92,7 @@ label.file{display:block;text-align:center;background:#24365e;border-radius:12px
       <div class="seat on" id="seatMe">أنا</div>
       <div class="seat" id="seatPeer">مستني صاحبك…</div>
     </div>
+    <button class="red" id="btnExit">🚪 اخرج واقفل المايك والكاميرا</button>
     <div class="ok" id="roomOk"></div>
     <div class="err" id="roomErr"></div>
   </div>
@@ -197,7 +198,7 @@ label.file{display:block;text-align:center;background:#24365e;border-radius:12px
 const $=id=>document.getElementById(id);
 const S={peer:null,conn:null,isHost:false,code:'',myName:'',peerName:'',peerId:'',
  myMovies:[],peerMovies:[],myPick:'',peerPick:'',avStream:null,avCall:null,watchCall:null,
- applyingRemote:false,streaming:false,receiving:false,remoteState:{duration:0,currentTime:0,paused:true,ts:0}};
+ applyingRemote:false,streaming:false,receiving:false,watchStream:null,inWatchCall:null,leaving:false,remoteState:{duration:0,currentTime:0,paused:true,ts:0}};
 function showErr(el,msg){el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',6000);}
 function showOk(msg){const e=$('roomOk');e.textContent=msg;e.style.display='block';setTimeout(()=>e.style.display='none',3500);}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -217,6 +218,7 @@ $('btnJoin').onclick=()=>{
  startPeer(null);
 };
 function startPeer(id){
+ S.leaving=false;
  if(typeof Peer==='undefined'){showErr($('lobbyErr'),'النت ضعيف، حدّث الصفحة وجرّب تاني');return;}
  $('btnCreate').disabled=$('btnJoin').disabled=true;
  S.peer=id?new Peer(id):new Peer();
@@ -231,14 +233,16 @@ function startPeer(id){
  S.peer.on('connection',c=>{S.peerId=c.peer;wireConn(c);});
  S.peer.on('call',call=>{
    const type=(call.metadata&&call.metadata.type)||'av';
-   if(type==='watch'){call.answer();S.receiving=true;call.on('stream',st=>{
+   if(type==='watch'){call.answer();S.inWatchCall=call;S.receiving=true;call.on('stream',st=>{
      const v=$('remoteWatch');v.srcObject=st;v.classList.remove('hidden');
      $('watchVideo').classList.add('hidden');$('playerPlaceholder').classList.add('hidden');
      v.play().catch(()=>{});updateControlsUI();
-   });call.on('close',()=>{S.receiving=false;updateControlsUI();});}
+   });call.on('close',()=>{if(S.inWatchCall===call)S.inWatchCall=null;S.receiving=false;clearVideo($('remoteWatch'));updateControlsUI();});
+   call.on('error',()=>{S.receiving=false;clearVideo($('remoteWatch'));});}
    else{call.answer(S.avStream||undefined);S.avCall=call;call.on('stream',st=>{
      const v=$('remoteVideo');v.srcObject=st;v.classList.remove('hidden');v.play().catch(()=>{});
-   });}
+   });call.on('close',()=>{if(S.avCall===call)S.avCall=null;clearVideo($('remoteVideo'));});
+   call.on('error',()=>clearVideo($('remoteVideo')));}
  });
  S.peer.on('error',e=>{
    $('btnCreate').disabled=$('btnJoin').disabled=false;
@@ -258,7 +262,7 @@ function wireConn(c){
  S.conn=c;
  c.on('open',()=>{send({t:'hello',name:S.myName,movies:S.myMovies});showOk('اتصلتوا ببعض ✅');});
  c.on('data',onData);
- c.on('close',()=>{$('seatPeer').textContent='صاحبك خرج';$('seatPeer').classList.remove('on');S.peerName='';});
+ c.on('close',()=>{if(!S.leaving)partnerLeft();});
  c.on('error',()=>showErr($('roomErr'),'الاتصال قطع، حدّث الصفحة وادخل بنفس الكود'));
 }
 $('btnCopyCode').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(S.code).then(()=>showOk('الكود اتنسخ ✅'));
@@ -288,6 +292,7 @@ function onData(d){
  else if(d.t==='kitchen'){kitchen=d.state;renderKitchen();}
  else if(d.t==='race'){race.peer=d.pos;drawRace();checkRaceEnd();}
  else if(d.t==='race-reset'){race.me=0;race.peer=0;race.done=false;$('raceMsg').textContent='';drawRace();}
+ else if(d.t==='bye'){partnerLeft();}
  else if(d.t==='memory-score'){addChat('🧠', (S.peerName||'صاحبك')+' وصل لمستوى '+d.level);}
 }
 /* ===== Movies + lottery ===== */
@@ -358,8 +363,9 @@ $('btnStream').onclick=()=>{
  if(!vid.captureStream){showErr($('roomErr'),'متصفحك مش بيدعم البث، افتح اللينك في Chrome');return;}
  if(!S.peerId){showErr($('roomErr'),'مستني صاحبك يدخل الأول');return;}
  try{
-   const st=vid.captureStream();
+   const st=vid.captureStream();S.watchStream=st;
    S.watchCall=S.peer.call(S.peerId,st,{metadata:{type:'watch'}});
+   S.watchCall.on('close',()=>{S.streaming=false;stopTracks(S.watchStream);S.watchStream=null;});
    S.streaming=true;vid.play().catch(()=>{});broadcastState();showOk('بتبث الفيلم لصاحبك 📡');
  }catch(e){showErr($('roomErr'),'البث مش شغال على المتصفح ده، جرّب Chrome');}
 };
@@ -444,6 +450,7 @@ async function toggleAV(kind){
      if(S.avCall)S.avCall.close();
      S.avCall=S.peer.call(S.peerId,S.avStream,{metadata:{type:'av'}});
      S.avCall.on('stream',rs=>{const v=$('remoteVideo');v.srcObject=rs;v.classList.remove('hidden');v.play().catch(()=>{});});
+     S.avCall.on('close',()=>clearVideo($('remoteVideo')));
    }
  }catch(e){
    btn.textContent=kind==='audio'?'🎤 شغّل المايك':'📷 شغّل الكاميرا';
@@ -452,6 +459,46 @@ async function toggleAV(kind){
 }
 $('btnMic').onclick=()=>toggleAV('audio');
 $('btnCam').onclick=()=>toggleAV('video');
+/* ===== Exit cleanup ===== */
+function stopTracks(stream){if(stream)stream.getTracks().forEach(t=>{try{t.stop();}catch(e){}});}
+function clearVideo(v){try{v.pause();}catch(e){}v.srcObject=null;v.classList.add('hidden');}
+function partnerLeft(){
+ S.receiving=false;S.streaming=false;
+ [S.avCall,S.watchCall,S.inWatchCall].forEach(c=>{try{if(c)c.close();}catch(e){}});
+ S.avCall=S.watchCall=S.inWatchCall=null;
+ stopTracks(S.watchStream);S.watchStream=null;
+ clearVideo($('remoteVideo'));clearVideo($('remoteWatch'));
+ $('seatPeer').textContent='صاحبك خرج';$('seatPeer').classList.remove('on');
+ S.peerName='';S.peerId='';S.peerMovies=[];S.peerPick='';renderMovies();updateControlsUI();
+}
+function cleanup(sendBye,returnHome){
+ if(S.leaving)return;S.leaving=true;
+ // 1) kill mic/cam/movie capture FIRST so voice stops instantly
+ stopTracks(S.avStream);S.avStream=null;
+ stopTracks(S.watchStream);S.watchStream=null;
+ clearVideo($('localVideo'));clearVideo($('remoteVideo'));clearVideo($('remoteWatch'));
+ try{vid.pause();}catch(e){}
+ S.streaming=false;S.receiving=false;
+ $('btnMic').textContent='🎤 شغّل المايك';$('btnCam').textContent='📷 شغّل الكاميرا';
+ // 2) tell partner, then close calls/connection/peer
+ if(sendBye)send({t:'bye'});
+ const finish=()=>{
+   [S.avCall,S.watchCall,S.inWatchCall].forEach(c=>{try{if(c)c.close();}catch(e){}});
+   S.avCall=S.watchCall=S.inWatchCall=null;
+   try{if(S.conn)S.conn.close();}catch(e){}
+   try{if(S.peer)S.peer.destroy();}catch(e){}
+   S.conn=null;S.peer=null;S.peerId='';S.peerName='';S.peerMovies=[];S.peerPick='';
+   if(returnHome){
+     $('room').classList.add('hidden');$('lobby').classList.remove('hidden');
+     $('btnCreate').disabled=$('btnJoin').disabled=false;
+     $('seatPeer').textContent='مستني صاحبك…';$('seatPeer').classList.remove('on');
+   }
+ };
+ if(returnHome)setTimeout(finish,300);else finish(); // small delay lets 'bye' flush on button exit
+}
+$('btnExit').onclick=()=>cleanup(true,true);
+window.addEventListener('pagehide',()=>cleanup(true,false));
+window.addEventListener('beforeunload',()=>cleanup(true,false));
 /* ===== Chat ===== */
 function addChat(who,text){
  const box=$('chatBox');const div=document.createElement('div');
