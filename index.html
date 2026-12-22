@@ -412,11 +412,11 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
     <div class="avatar large" id="settingsAvatar">م</div>
     <div><h3 id="settingsName" style="margin:0">حسابي</h3><div class="tiny muted" id="settingsUsername" dir="ltr" style="text-align:right"></div></div>
    </div>
-   <div class="setting-row"><div><b>الاسم الظاهر</b><div class="desc">الاسم الذي يظهر للشريك داخل التطبيق، ولا يغيّر Username.</div></div><div class="setting-control"><input class="input" id="uiSetName" placeholder="اسمك"></div></div>
-   <div class="setting-row"><div><b>صورة الحساب</b><div class="desc">تظهر في ملفك وعالمكم المشترك.</div></div><button class="btn secondary" id="uiChangePhoto">تغيير الصورة</button></div>
+   <div class="setting-row"><div><b>الاسم الظاهر</b><div class="desc">الاسم الذي يظهر للشريك داخل التطبيق، ولا يغيّر Username.</div></div><div class="setting-control" style="display:flex;gap:8px"><input class="input" id="uiSetName" placeholder="اسمك" style="flex:1"><button class="btn secondary" id="uiSaveName">حفظ</button></div></div>
+   <div class="setting-row"><div><b>صورة الحساب</b><div class="desc">تظهر في ملفك وعالمكم المشترك.</div></div><button class="btn secondary" id="uiChangePhoto" type="button">تغيير الصورة</button><input type="file" id="uiPhotoInput" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;overflow:hidden"></div>
    <div class="setting-row"><div><b>لغة التطبيق</b><div class="desc">عربية RTL أو English LTR بشكل كامل.</div></div><select class="input setting-control" id="uiLang" aria-label="لغة التطبيق"><option value="ar">العربية</option><option value="en">English</option></select></div>
    <div class="setting-row"><div><b>الشريك الثابت</b><div class="desc">حساب واحد فقط في الوقت نفسه.</div></div><button class="btn violet" data-go="partner">إدارة الشريك</button></div>
-   <div class="setting-row"><div><b>تسجيل الخروج</b><div class="desc">إنهاء الجلسة وتنظيف بيانات الحساب من الواجهة.</div></div><button class="btn ghost" id="uiLogout">تسجيل الخروج</button></div>
+   <div id="settingsStatus" class="tiny" style="min-height:18px;color:var(--gold);font-weight:700"></div><div class="setting-row"><div><b>تسجيل الخروج</b><div class="desc">إنهاء الجلسة وتنظيف بيانات الحساب من الواجهة.</div></div><button class="btn ghost" id="uiLogout">تسجيل الخروج</button></div>
   </div>
  </div>
 </section>
@@ -1525,6 +1525,8 @@ localStorage.removeItem('sawa-session');
 
 <style>
 #engine{display:none!important}
+#accountCard{display:none!important}
+#settingsPhoto,#settingsAvatar{cursor:pointer}
 .card{background:linear-gradient(145deg,#171D2E,#101625);border:1px solid #ffffff1c;border-radius:20px;padding:18px;margin:16px 0;color:#F5F5FA}
 .card input{width:100%;padding:12px;border-radius:12px;border:1px solid #ffffff2a;background:#0B0F1E;color:#fff;margin:6px 0}
 .card button{padding:11px 16px;border-radius:12px;border:0;background:#E9B76C;color:#1A1205;font-weight:800;margin:4px;cursor:pointer}
@@ -1541,7 +1543,7 @@ let authed=false;
 // move real engine cards into UI pages, remove dummy panels they replace
 const move=(id,page)=>{const el=$(id),pg=$(page);if(el&&pg){el.classList.remove('hidden');pg.appendChild(el);}};
 move('createCard','ourworld');move('joinCard','ourworld');move('roomHead','ourworld');
-move('watchCard','watch');move('moviesCard','lottery');move('gamesCard','games');move('chatCard','chat');move('accountCard','settings');const sb=$('settingsBox');if(sb)sb.classList.remove('hidden');
+move('watchCard','watch');move('moviesCard','lottery');move('gamesCard','games');move('chatCard','chat');/* accountCard stays in hidden engine: settings uses new UI only */
 document.querySelectorAll('.movie-queue,.chat-messages').forEach(e=>e.remove());
 // hide duplicate dummy controls in watch/chat/settings (real cards below them work)
 const watchAside=document.querySelector('#watch .cinema-aside');if(watchAside)watchAside.remove();
@@ -1792,8 +1794,26 @@ if(typeof firebase!=='undefined'&&firebase.auth){
  }catch(e){}
 }
 // settings photo/logout wiring
-const ucp=$('uiChangePhoto');if(ucp)ucp.onclick=()=>{const f=$('photoInput2')||$('photoInput');if(f)f.click();};
-const pi2=$('photoInput2');if(pi2)pi2.onchange=e=>{const src=$('photoInput');if(src&&e.target.files[0]){const dt=new DataTransfer();dt.items.add(e.target.files[0]);src.files=dt.files;src.dispatchEvent(new Event('change'));setTimeout(updateProfileUI,600);}};
+function settingsMsg(m){const e=$('settingsStatus');if(e)e.textContent=m;if(typeof toast==='function')toast(m);}
+async function handlePhotoFile(f){
+ if(!f)return;
+ try{
+  const url=URL.createObjectURL(f);const img=new Image();
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
+  const c=document.createElement('canvas');const sc=Math.min(1,256/Math.max(img.width,img.height));
+  c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  S.myPhoto=c.toDataURL('image/jpeg',.8);
+  const im=$('myPhoto');if(im){im.src=S.myPhoto;im.classList.remove('hidden');}
+  await saveAccountData();updateProfileUI();settingsMsg('صورتك اتحفظت ✅');
+ }catch(e){settingsMsg('معرفناش نحفظ الصورة، جرّب صورة تانية');}
+}
+const ucp=$('uiChangePhoto');if(ucp)ucp.onclick=()=>{const f=$('uiPhotoInput');if(f)f.click();};
+['settingsPhoto','settingsAvatar'].forEach(id=>{const e=$(id);if(e)e.onclick=()=>{const f=$('uiPhotoInput');if(f)f.click();};});
+const upi=$('uiPhotoInput');if(upi)upi.onchange=e=>{handlePhotoFile(e.target.files[0]);e.target.value='';};
+// both legacy inputs also work directly if ever shown
+['photoInput','photoInput2'].forEach(id=>{const e=$(id);if(e)e.onchange=ev=>{handlePhotoFile(ev.target.files[0]);ev.target.value='';};});
+const usn=$('uiSaveName');if(usn)usn.onclick=()=>{const v=$('uiSetName').value.trim();if(!v){settingsMsg('اكتب اسمك الأول');return;}$('setName').value=v;$('btnSetName').click();updateProfileUI();settingsMsg('اسمك اتحفظ ✅');};
 const ulo=$('uiLogout');if(ulo)ulo.onclick=()=>{sessionStorage.removeItem('sawa-just-logged');const b=$('btnLogout');if(b)b.click();showPage('login');};
 updateProfileUI();
 
