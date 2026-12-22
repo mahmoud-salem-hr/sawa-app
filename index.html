@@ -219,7 +219,7 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
 }
 @media(max-width:720px){
  .shell{padding:14px 15px 112px}.topbar{height:60px;margin-bottom:23px}
- .top-link .top-link-text{display:none}.profile-name,.profile-state{display:none}
+ .top-link .top-link-text{display:none}.profile-name{font-size:11px}.profile-state{font-size:9px}
  .grid-2,.grid-3{grid-template-columns:1fr}.grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
  .hero{min-height:340px;padding:28px}.section-head{align-items:flex-start;flex-direction:column}
  .login-layout{grid-template-columns:1fr;min-height:auto;gap:20px}.login-story{padding:12px 0 0;text-align:center}
@@ -271,7 +271,7 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
  <div class="brand"><div class="brand-symbol"><svg><use href="#i-sawa"/></svg></div><span>SAWA</span></div>
  <div class="top-right">
   <button class="top-link" data-go="ourworld"><svg><use href="#i-world"/></svg><span class="top-link-text">عالمنا المشترك</span></button>
-  <div class="profile-chip"><div class="avatar">م</div><div><div class="profile-name">ملف الحساب</div><div class="profile-state">حسابي</div></div></div>
+  <button class="profile-chip" data-go="settings" style="background:none;border:0;color:inherit;cursor:pointer;display:flex;align-items:center;gap:9px;text-align:right"><div class="avatar" id="topAvatar">م</div><div><div class="profile-name">ملف الحساب</div><div class="profile-state">حسابي</div></div></button>
  </div>
 </header>
 
@@ -288,6 +288,7 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
    <h2>أهلًا بعودتك</h2><p>سجّل دخولك وافتح عالمك.</p>
    <div class="field"><label for="username">اسم المستخدم</label><input id="username" class="input" placeholder="اسم المستخدم" autocomplete="username" dir="ltr"></div>
    <div class="field"><label for="password">كلمة المرور</label><input id="password" class="input" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="ltr"></div>
+   <label style="display:flex;align-items:center;gap:10px;margin:14px 2px;font-weight:800;cursor:pointer"><input type="checkbox" id="rememberMe" style="width:20px;height:20px;accent-color:#E9B76C"> تذكرني — ادخلني على طول المرة الجاية</label>
    <button class="btn block" id="uiLogin">دخول إلى SAWA <svg><use href="#i-arrow"/></svg></button>
    <div class="login-links"><button id="uiForgot">نسيت كلمة المرور؟</button><button id="uiRegister">إنشاء حساب جديد</button></div>
    <div id="uiLoginErr" style="color:#ff8a8a;font-weight:800;text-align:center;min-height:22px"></div><div class="login-foot"><svg style="width:13px;height:13px;vertical-align:middle"><use href="#i-lock"/></svg> جلسة خاصة وآمنة — التجربة الكاملة للحسابات المسجلة</div>
@@ -296,6 +297,12 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
 </section>
 
 <section class="page" id="myworld">
+ <div class="panel panel-pad" id="profileHeader" style="display:flex;align-items:center;gap:16px;margin-bottom:18px">
+  <img id="profilePhotoHeader" alt="صورتك" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid #E9B76C;display:none">
+  <div class="avatar large" id="profileAvatarHeader">م</div>
+  <div style="flex:1;min-width:0"><div class="eyebrow">حسابك</div><h2 id="profileNameHeader" style="margin:4px 0">حسابي</h2><div class="tiny muted" id="profileUsernameHeader" dir="ltr" style="text-align:right"></div></div>
+  <button class="btn secondary" data-go="settings">⚙️ الإعدادات</button>
+ </div>
  <div class="mobile-world-tabs world-switch"><button class="active" data-go="myworld">MY WORLD</button><button data-go="ourworld">OUR WORLD</button></div>
  <div class="grid-2">
   <div class="panel hero">
@@ -400,11 +407,16 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
   <aside class="panel settings-menu"><button class="active"><svg><use href="#i-user"/></svg> الحساب الشخصي</button><button><svg><use href="#i-world"/></svg> اللغة والمظهر</button><button data-go="partner"><svg><use href="#i-heart"/></svg> الشريك الثابت</button><button><svg><use href="#i-lock"/></svg> الأمان والجلسة</button></aside>
   <div class="panel settings-content">
    <div class="eyebrow">PROFILE</div><h3 style="margin-top:9px">بيانات الحساب</h3>
+   <div style="display:flex;align-items:center;gap:16px;margin:16px 0">
+    <img id="settingsPhoto" alt="صورتك" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid #E9B76C;display:none">
+    <div class="avatar large" id="settingsAvatar">م</div>
+    <div><h3 id="settingsName" style="margin:0">حسابي</h3><div class="tiny muted" id="settingsUsername" dir="ltr" style="text-align:right"></div></div>
+   </div>
    <div class="setting-row"><div><b>الاسم الظاهر</b><div class="desc">الاسم الذي يظهر للشريك داخل التطبيق، ولا يغيّر Username.</div></div><div class="setting-control"><input class="input" id="uiSetName" placeholder="اسمك"></div></div>
-   <div class="setting-row"><div><b>صورة الحساب</b><div class="desc">تظهر في ملفك وعالمكم المشترك.</div></div><button class="btn secondary">تغيير الصورة</button></div>
+   <div class="setting-row"><div><b>صورة الحساب</b><div class="desc">تظهر في ملفك وعالمكم المشترك.</div></div><button class="btn secondary" id="uiChangePhoto">تغيير الصورة</button></div>
    <div class="setting-row"><div><b>لغة التطبيق</b><div class="desc">عربية RTL أو English LTR بشكل كامل.</div></div><select class="input setting-control" id="uiLang" aria-label="لغة التطبيق"><option value="ar">العربية</option><option value="en">English</option></select></div>
    <div class="setting-row"><div><b>الشريك الثابت</b><div class="desc">حساب واحد فقط في الوقت نفسه.</div></div><button class="btn violet" data-go="partner">إدارة الشريك</button></div>
-   <div class="setting-row"><div><b>تسجيل الخروج</b><div class="desc">إنهاء الجلسة وتنظيف بيانات الحساب من الواجهة.</div></div><button class="btn ghost">تسجيل الخروج</button></div>
+   <div class="setting-row"><div><b>تسجيل الخروج</b><div class="desc">إنهاء الجلسة وتنظيف بيانات الحساب من الواجهة.</div></div><button class="btn ghost" id="uiLogout">تسجيل الخروج</button></div>
   </div>
  </div>
 </section>
@@ -1730,6 +1742,61 @@ const bsn=$('btnSetName');if(bsn)bsn.onclick=()=>{const v=$('setName').value.tri
 const bsp=$('btnSetPartner');if(bsp)bsp.onclick=()=>sendPartnerRequest($('setPartner').value);
 const bl=$('btnLang');if(bl)bl.onclick=()=>applyLang(localStorage.getItem('sawa-lang')==='en'?'ar':'en');
 const blo=$('btnLogout');if(blo){const orig=blo.onclick;blo.onclick=async()=>{if(orig)await orig();localStorage.removeItem('sawa-partner');showPage('login');};}
+
+// remember-me + visible profile (name/photo/username)
+function updateProfileUI(){
+ const user=(typeof firebase!=='undefined'&&firebase.auth&&firebase.auth().currentUser)||null;
+ const username=user&&user.email?user.email.replace('@sawa.app',''):'';
+ const name=(typeof S!=='undefined'&&S.myName)||username||'حسابي';
+ const photo=(typeof S!=='undefined'&&S.myPhoto)||'';
+ [['profileNameHeader',name],['settingsName',name]].forEach(([id,v])=>{const e=$(id);if(e)e.textContent=v;});
+ [['profileUsernameHeader',username?'@'+username:''],['settingsUsername',username?'@'+username:'']].forEach(([id,v])=>{const e=$(id);if(e)e.textContent=v;});
+ const pn=document.querySelector('.profile-name');if(pn)pn.textContent=name;
+ const ps=document.querySelector('.profile-state');if(ps)ps.textContent=username?'@'+username:'حسابي';
+ [['profilePhotoHeader','profileAvatarHeader'],['settingsPhoto','settingsAvatar']].forEach(([imgId,avId])=>{
+   const im=$(imgId),av=$(avId);
+   if(im&&photo){im.src=photo;im.style.display='block';if(av)av.style.display='none';}
+   else{if(im)im.style.display='none';if(av){av.style.display='grid';av.textContent=(name||'م').trim().charAt(0)||'م';}}
+ });
+ const top=$('topAvatar');
+ if(top){if(photo)top.innerHTML='<img src="'+photo+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';else top.textContent=(name||'م').trim().charAt(0)||'م';}
+ const sn=$('uiSetName');if(sn&&document.activeElement!==sn&&name)sn.value=name;
+}
+setInterval(updateProfileUI,1200);
+async function applyRememberChoice(){
+ const cb=$('rememberMe');const remember=!!(cb&&cb.checked);
+ localStorage.setItem('sawa-remember',remember?'1':'0');
+ sessionStorage.setItem('sawa-just-logged','1');
+ try{
+   if(typeof firebase!=='undefined'&&firebase.auth){
+     if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
+     const P=firebase.auth.Auth.Persistence;
+     await firebase.auth().setPersistence(remember?P.LOCAL:P.NONE);
+   }
+ }catch(e){}
+}
+// override login/register to set persistence first (NONE = password every time/refresh)
+$('uiLogin').onclick=async()=>{if(creds()){await applyRememberChoice();$('btnLogin').click();}};
+$('uiRegister').onclick=async()=>{if(creds()){await applyRememberChoice();$('btnRegister').click();}};
+// restore checkbox state
+const rcb=$('rememberMe');if(rcb)rcb.checked=localStorage.getItem('sawa-remember')==='1';
+// if a previous LOCAL session exists but remember was not chosen, don't auto-enter
+if(typeof firebase!=='undefined'&&firebase.auth){
+ try{
+  if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
+  firebase.auth().onAuthStateChanged(u=>{
+    if(u&&!u.isAnonymous&&localStorage.getItem('sawa-remember')!=='1'&&sessionStorage.getItem('sawa-just-logged')!=='1'){
+      firebase.auth().signOut().catch(()=>{});
+    }else if(u&&!u.isAnonymous){setTimeout(updateProfileUI,800);}
+  });
+ }catch(e){}
+}
+// settings photo/logout wiring
+const ucp=$('uiChangePhoto');if(ucp)ucp.onclick=()=>{const f=$('photoInput2')||$('photoInput');if(f)f.click();};
+const pi2=$('photoInput2');if(pi2)pi2.onchange=e=>{const src=$('photoInput');if(src&&e.target.files[0]){const dt=new DataTransfer();dt.items.add(e.target.files[0]);src.files=dt.files;src.dispatchEvent(new Event('change'));setTimeout(updateProfileUI,600);}};
+const ulo=$('uiLogout');if(ulo)ulo.onclick=()=>{sessionStorage.removeItem('sawa-just-logged');const b=$('btnLogout');if(b)b.click();showPage('login');};
+updateProfileUI();
+
 showPage('login');
 })();
 </script>
