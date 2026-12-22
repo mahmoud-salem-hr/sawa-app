@@ -79,6 +79,7 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,
 input[type=text]:focus{outline:2px solid rgba(139,92,246,.7)}
 .seat,.movie,.chatbox{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}
 #playerWrap{border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08),0 0 44px rgba(139,92,246,.25)}
+#bottomNav.hidden{display:none!important}
 </style>
 </head>
 <body>
@@ -390,7 +391,7 @@ function failJoin(msg){
  try{if(S.conn)S.conn.close();}catch(e){}
  try{if(S.peer)S.peer.destroy();}catch(e){}
  S.conn=null;S.peer=null;S.partnerId='';S.inRoom=false;
- $('room').classList.add('hidden');$('lobby').classList.remove('hidden');
+ $('room').classList.add('hidden');$('lobby').classList.remove('hidden');const bn2=document.getElementById('bottomNav');if(bn2)bn2.classList.add('hidden');
  $('btnCreate').disabled=$('btnJoin').disabled=false;
  $('btnLobbyRetry').classList.remove('hidden');
  lobbyStatus('');showErr($('lobbyErr'),msg);
@@ -523,7 +524,7 @@ function forceReconnect(){
 window.addEventListener('online',()=>{
  if(S.inRoom&&!S.leaving&&!(S.conn&&S.conn.open)){S.reconnectTries=0;scheduleReconnect();}
 });
-function enterRoom(){
+function enterRoom(){const bn=document.getElementById('bottomNav');if(bn)bn.classList.remove('hidden');
  S.inRoom=true;lobbyStatus('');try{localStorage.setItem('sawa-session',JSON.stringify({code:S.code,isHost:S.isHost,name:S.myName}));}catch(e){}
  $('lobby').classList.add('hidden');$('room').classList.remove('hidden');
  $('roomCodeShow').textContent=S.code;
@@ -852,7 +853,7 @@ function cleanup(sendBye,returnHome){
    S.conn=null;S.peer=null;S.peerId='';S.partnerId='';S.peerName='';S.peerMovies=[];S.peerPick='';
    S.inRoom=false;S.connectedOnce=false;S.reconnecting=false;clearTimeout(S.reconnectTimer);S.reconnectTimer=null;
    if(returnHome){
-     $('room').classList.add('hidden');$('lobby').classList.remove('hidden');
+     $('room').classList.add('hidden');$('lobby').classList.remove('hidden');const bn2=document.getElementById('bottomNav');if(bn2)bn2.classList.add('hidden');
      $('btnCreate').disabled=$('btnJoin').disabled=false;
      $('seatPeer').textContent='مستني صاحبك…';$('seatPeer').classList.remove('on');
    }
@@ -1135,7 +1136,7 @@ renderMemScore();ensureAuth().catch(()=>{});
 }catch(e){try{localStorage.removeItem('sawa-session');}catch(_){}lobbyStatus('');}})();
 </script>
 
-<nav id="bottomNav" style="position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;justify-content:space-around;background:rgba(11,15,30,.92);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.1);padding:8px 4px calc(8px + env(safe-area-inset-bottom))">
+<nav id="bottomNav" class="hidden" style="position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;justify-content:space-around;background:rgba(11,15,30,.92);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.1);padding:8px 4px calc(8px + env(safe-area-inset-bottom))">
 <button data-go="watchCard" style="width:auto;margin:0;background:none;box-shadow:none;font-size:13px">🎬<br>المشاهدة</button>
 <button data-go="moviesCard" style="width:auto;margin:0;background:none;box-shadow:none;font-size:13px">🎲<br>القرعة</button>
 <button data-go="gamesCard" style="width:auto;margin:0;background:none;box-shadow:none;font-size:13px">🕹️<br>اللعب</button>
