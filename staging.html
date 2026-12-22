@@ -230,7 +230,7 @@ function updateMovieSyncStatus(){
  el.textContent=on?'🟢 متصل — الأفلام بتتشارك':'مستني صاحبك';
  el.style.color=on?'#16a37a':'#a7b2c5';
 }
-setInterval(()=>{if(S.conn&&S.conn.open){syncMovies();send({t:'movies-request'});send({t:'ping'});}updateMovieSyncStatus();},5000);
+setInterval(()=>{if(S.conn&&S.conn.open){syncMovies();send({t:'movies-request'});send({t:'ping'});}updateMovieSyncStatus();},3000);
 function genCode(){const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
 
 const qs=new URLSearchParams(location.search);
@@ -399,7 +399,7 @@ function startPeer(id){
  });
  S.peer.on('connection',c=>{
    // Only host accepts, and only one partner. Third party gets room-full.
-   const partnerAlive=S.conn&&S.conn.open&&(Date.now()-S.lastSeen<11000);
+   const partnerAlive=S.conn&&S.conn.open&&(Date.now()-S.lastSeen<6000);
    if(!S.isHost||(partnerAlive&&c.peer!==S.partnerId)){
      c.on('open',()=>{try{c.send({t:'room-full'});}catch(e){}setTimeout(()=>{try{c.close();}catch(e){}},350);});
      return;
@@ -429,7 +429,7 @@ function startPeer(id){
  });
  S.peer.on('error',e=>{
    if(e.type==='unavailable-id'&&S.isHost){
-     if(S.reconnecting&&S.hostIdRetries<5){S.hostIdRetries++;showConnStatus('بنرجع بنفس الكود '+S.code+'…');
+     if(S.reconnecting&&S.hostIdRetries<15){S.hostIdRetries++;showConnStatus('بنرجع بنفس الكود '+S.code+'…');
        setTimeout(()=>{if(!S.leaving)startPeer('sawa-room-'+S.code);},3000);return;}
      if(!S.inRoom){try{S.peer.destroy();}catch(x){}firestoreLeave().then(()=>createRoomFlow());return;}
    }
