@@ -795,6 +795,7 @@ $('btnCam').onclick=()=>toggleAV('video');
 function stopTracks(stream){if(stream)stream.getTracks().forEach(t=>{try{t.stop();}catch(e){}});}
 function clearVideo(v){try{v.pause();}catch(e){}v.srcObject=null;v.classList.add('hidden');}
 function partnerLeft(dropped){
+ if(!dropped){try{if(S.conn)S.conn.close();}catch(e){}S.conn=null;S.lastSeen=0;S.byeReceived=false;}
  S.receiving=false;S.streaming=false;
  [S.avCall,S.watchCall,S.inWatchCall].forEach(c=>{try{if(c)c.close();}catch(e){}});
  S.avCall=S.watchCall=S.inWatchCall=null;
