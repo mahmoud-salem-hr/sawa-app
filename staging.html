@@ -1659,5 +1659,17 @@ document.addEventListener('click',e=>{
  for(const k in map) if(t.includes(k)) document.getElementById(map[k])?.click();
 });
 </script>
+
+<script>
+// SAWA register v16
+document.addEventListener('click',e=>{
+ if(e.target.textContent.includes('إنشاء حساب جديد')){
+  const u=document.getElementById('username').value.trim(),pw=document.getElementById('password').value;
+  if(!u||!pw){alert('اكتب اسم المستخدم وكلمة المرور الأول');return;}
+  document.getElementById('accEmail').value=u;document.getElementById('accPass').value=pw;
+  document.getElementById('btnRegister').click();
+ }
+});
+</script>
 </body>
 </html>
