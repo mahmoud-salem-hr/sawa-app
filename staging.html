@@ -1648,5 +1648,14 @@ function applyLang2(){document.documentElement.lang=lang==='en'?'en':'ar';docume
 document.addEventListener('click',e=>{if(e.target.textContent.includes('اللغة')||e.target.textContent.includes('Language')){lang=lang==='ar'?'en':'ar';localStorage.setItem('sawa-lang',lang);applyLang2();}});
 window.addEventListener('load',applyLang2);
 </script>
+
+<script>
+// SAWA wire all v13
+document.addEventListener('click',e=>{
+ const t=e.target.textContent;
+ const map={'إضافة فيلم':'btnAddMovie','إرسال':'btnChat','إنشاء غرفة':'btnCreate','دخول الغرفة':'btnJoin','تسجيل خروج':'btnLogout'};
+ for(const k in map) if(t.includes(k)) document.getElementById(map[k])?.click();
+});
+</script>
 </body>
 </html>
