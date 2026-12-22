@@ -289,8 +289,8 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
    <div class="field"><label for="username">اسم المستخدم</label><input id="username" class="input" placeholder="اسم المستخدم" autocomplete="username" dir="ltr"></div>
    <div class="field"><label for="password">كلمة المرور</label><input id="password" class="input" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="ltr"></div>
    <button class="btn block" id="uiLogin">دخول إلى SAWA <svg><use href="#i-arrow"/></svg></button>
-   <div class="login-links"><button data-toast="اربط هذا الزر بتدفق استعادة كلمة المرور الحالي">نسيت كلمة المرور؟</button><button data-toast="اربط هذا الزر بتدفق إنشاء الحساب الحالي">إنشاء حساب جديد</button></div>
-   <div class="login-foot"><svg style="width:13px;height:13px;vertical-align:middle"><use href="#i-lock"/></svg> جلسة خاصة وآمنة — التجربة الكاملة للحسابات المسجلة</div>
+   <div class="login-links"><button id="uiForgot">نسيت كلمة المرور؟</button><button id="uiRegister">إنشاء حساب جديد</button></div>
+   <div id="uiLoginErr" style="color:#ff8a8a;font-weight:800;text-align:center;min-height:22px"></div><div class="login-foot"><svg style="width:13px;height:13px;vertical-align:middle"><use href="#i-lock"/></svg> جلسة خاصة وآمنة — التجربة الكاملة للحسابات المسجلة</div>
   </div>
  </div>
 </section>
@@ -340,17 +340,17 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
 </section>
 
 <section class="page cinema-page" id="watch">
- <div class="section-head"><div><div class="eyebrow">CINEMA EXPERIENCE / 01</div><h2>الفيلم هو الحكاية.</h2><p>واجهة سينمائية هادئة؛ أقل عناصر ممكنة وأكبر مساحة للمشاهدة.</p></div><span class="pill"><i class="status-dot"></i> حالة الاتصال من المحرك</span></div>
+ <div class="section-head"><div><div class="eyebrow">CINEMA EXPERIENCE / 01</div><h2>الفيلم هو الحكاية.</h2><p>واجهة سينمائية هادئة؛ أقل عناصر ممكنة وأكبر مساحة للمشاهدة.</p></div><span class="pill"><i class="status-dot"></i> حالة الاتصال</span></div>
  <div class="grid-2">
   <div class="player-frame" id="playerFrame">
-   <button class="player-center" data-toast="اربط زر التشغيل بعنصر الفيديو الفعلي"><svg><use href="#i-play"/></svg></button>
-   <div class="player-overlay"><div class="progress"><span></span></div><div class="player-controls"><button class="control-icon" data-toast="تشغيل / إيقاف من محرك الفيديو"><svg><use href="#i-play"/></svg></button><button class="control-icon" data-toast="التحكم في الصوت"><svg><use href="#i-volume"/></svg></button><span>00:00 / 00:00</span><span class="spacer"></span><button class="control-icon" data-toast="تفعيل المايك من المحرك"><svg><use href="#i-mic"/></svg></button><button class="control-icon" data-toast="تفعيل الكاميرا من المحرك"><svg><use href="#i-camera"/></svg></button><button class="control-icon" data-toast="ملء الشاشة"><svg><use href="#i-expand"/></svg></button></div></div>
+   <button class="player-center"><svg><use href="#i-play"/></svg></button>
+   <div class="player-overlay"><div class="progress"><span></span></div><div class="player-controls"><button class="control-icon"><svg><use href="#i-play"/></svg></button><button class="control-icon"><svg><use href="#i-volume"/></svg></button><span>00:00 / 00:00</span><span class="spacer"></span><button class="control-icon"><svg><use href="#i-mic"/></svg></button><button class="control-icon"><svg><use href="#i-camera"/></svg></button><button class="control-icon"><svg><use href="#i-expand"/></svg></button></div></div>
   </div>
   <aside class="panel cinema-aside">
    <div class="eyebrow">TONIGHT'S SESSION</div><h3 style="font-size:21px;margin-top:10px">اختاروا فيلمكم</h3><p class="tiny">أضيفوا فيلمًا إلى القائمة المشتركة أو اختاروا واحدًا موجودًا بالفعل.</p>
-   <div class="field"><label>اسم الفيلم</label><input class="input" placeholder="اكتب اسم الفيلم هنا"></div><button class="btn block" data-toast="اربط الإضافة بدالة إضافة الفيلم الحالية"><svg><use href="#i-plus"/></svg> أضف للقائمة</button>
-   <div class="rule"></div><div class="info-top"><b style="font-size:12px">قائمة أفلامنا</b><span class="pill">من المحرك</span></div>
-   <div class="movie-queue"><div class="queue-item"><div class="queue-cover"></div><div><b>عنصر الفيلم الحالي</b><small>يُستبدل ببيانات القائمة الفعلية</small></div></div><div class="queue-item"><div class="queue-cover" style="background:linear-gradient(145deg,#777D9D,#252B3B)"></div><div><b>عنصر فيلم آخر</b><small>اسم المالك وحالة الإضافة</small></div></div></div>
+   <div class="field"><label>اسم الفيلم</label><input class="input" placeholder="اكتب اسم الفيلم هنا"></div><button class="btn block"><svg><use href="#i-plus"/></svg> أضف للقائمة</button>
+   <div class="rule"></div><div class="info-top"><b style="font-size:12px">قائمة أفلامنا</b><span class="pill"></span></div>
+   <div class="movie-queue"><div class="queue-item"><div class="queue-cover"></div><div><b></b><small></small></div></div><div class="queue-item"><div class="queue-cover" style="background:linear-gradient(145deg,#777D9D,#252B3B)"></div><div><b></b><small></small></div></div></div>
   </aside>
  </div>
 </section>
@@ -358,47 +358,47 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
 <section class="page lottery-page" id="lottery">
  <div class="section-head"><div><div class="eyebrow" style="color:var(--violet)">THE PICK / 02</div><h2>سيبوها للحظ.</h2><p>قرعة مشتركة تختار من قائمة أفلامكم الحالية.</p></div><span class="pill">نتيجة واحدة للطرفين</span></div>
  <div class="grid-2">
-  <div class="panel lottery-stage"><div class="eyebrow" style="color:var(--violet)">TONIGHT'S PICK</div><div class="lottery-ring"><div class="lottery-core"><div><strong>?</strong><div class="tiny muted">اختيار الليلة</div></div></div></div><div class="lottery-result" id="lotteryResultUI">مستعدين للاختيار؟</div><button class="btn violet" id="drawButton">ابدأوا القرعة</button><p class="tiny" style="margin-top:14px">يجب أن تأتي النتيجة من آلية المزامنة الحالية، لا من اختيار محلي منفصل لكل جهاز.</p></div>
-  <div class="panel panel-pad"><div class="eyebrow" style="color:var(--violet)">SHARED MOVIE LIST</div><h3 style="margin-top:9px">قائمة أفلامكم</h3><p class="tiny">العناصر التالية مواضع عرض توضيحية وليست بيانات أفلام حقيقية.</p><div class="rule"></div><div class="shared-list"><div class="thumb"></div><div class="grow"><b>اسم الفيلم من القائمة</b><small>أضيف بواسطة أحد الشريكين</small></div><span class="pill">مشترك</span></div><div class="shared-list"><div class="thumb"></div><div class="grow"><b>اسم فيلم آخر</b><small>أضيف بواسطة الشريك</small></div><span class="pill">مشترك</span></div><div class="shared-list"><div class="thumb"></div><div class="grow"><b>فيلم ثالث</b><small>في انتظار الاختيار</small></div><span class="pill">مشترك</span></div></div>
+  <div class="panel lottery-stage"><div class="eyebrow" style="color:var(--violet)">TONIGHT'S PICK</div><div class="lottery-ring"><div class="lottery-core"><div><strong>?</strong><div class="tiny muted">اختيار الليلة</div></div></div></div><div class="lottery-result" id="lotteryResultUI">مستعدين للاختيار؟</div><button class="btn violet" id="drawButton">ابدأوا القرعة</button><p class="tiny" style="margin-top:14px">النتيجة واحدة للطرفين.</p></div>
+  <div class="panel panel-pad"><div class="eyebrow" style="color:var(--violet)">SHARED MOVIE LIST</div><h3 style="margin-top:9px">قائمة أفلامكم</h3><p class="tiny">قائمتكم المشتركة.</p><div class="rule"></div><div class="shared-list"><div class="thumb"></div><div class="grow"><b></b><small></small></div><span class="pill">مشترك</span></div><div class="shared-list"><div class="thumb"></div><div class="grow"><b></b><small></small></div><span class="pill">مشترك</span></div><div class="shared-list"><div class="thumb"></div><div class="grow"><b></b><small></small></div><span class="pill">مشترك</span></div></div>
  </div>
 </section>
 
 <section class="page dream-page" id="games">
- <div class="section-head"><div><div class="eyebrow" style="color:var(--rose)">DREAMSCAPE / 03</div><h2>اللعب بطريقتكم.</h2><p>مساحة خفيفة وحالمة، من غير ما نغيّر الألعاب الموجودة في المحرك.</p></div><span class="pill">GAME HUB</span></div>
+ <div class="section-head"><div><div class="eyebrow" style="color:var(--rose)">DREAMSCAPE / 03</div><h2>اللعب بطريقتكم.</h2><p>مساحة خفيفة وحالمة، </p></div><span class="pill">GAME HUB</span></div>
  <div class="grid-4">
-  <article class="panel game-card"><div><div class="game-art"></div><h3>اللعبة الأولى</h3><p>اسم ووصف اللعبة الفعلية من المحرك.</p></div><button class="btn violet" data-toast="اربط بمدخل اللعبة الأولى الحالية">فتح اللعبة</button></article>
-  <article class="panel game-card"><div><div class="game-art" style="background:radial-gradient(circle at 75% 20%,#F0D4A7,transparent 40%),linear-gradient(135deg,#B68B9F,#515B7D)"></div><h3>اللعبة الثانية</h3><p>اسم ووصف اللعبة الفعلية من المحرك.</p></div><button class="btn violet" data-toast="اربط بمدخل اللعبة الثانية الحالية">فتح اللعبة</button></article>
-  <article class="panel game-card"><div><div class="game-art" style="background:radial-gradient(circle at 25% 20%,#A7E3DA,transparent 40%),linear-gradient(135deg,#7C8CC2,#394E6B)"></div><h3>اللعبة الثالثة</h3><p>اسم ووصف اللعبة الفعلية من المحرك.</p></div><button class="btn violet" data-toast="اربط بمدخل اللعبة الثالثة الحالية">فتح اللعبة</button></article>
-  <article class="panel game-card"><div><div class="game-art" style="background:radial-gradient(circle at 75% 20%,#EFC1D9,transparent 40%),linear-gradient(135deg,#A58CC4,#4E597A)"></div><h3>اللعبة الرابعة</h3><p>اسم ووصف اللعبة الفعلية من المحرك.</p></div><button class="btn violet" data-toast="اربط بمدخل اللعبة الرابعة الحالية">فتح اللعبة</button></article>
+  <article class="panel game-card"><div><div class="game-art"></div><h3>خناقة الستيك مان</h3><p>اسم ووصف اللعبة الفعلية .</p></div><button class="btn violet">فتح اللعبة</button></article>
+  <article class="panel game-card"><div><div class="game-art" style="background:radial-gradient(circle at 75% 20%,#F0D4A7,transparent 40%),linear-gradient(135deg,#B68B9F,#515B7D)"></div><h3>مطبخ سوا</h3><p>اسم ووصف اللعبة الفعلية .</p></div><button class="btn violet">فتح اللعبة</button></article>
+  <article class="panel game-card"><div><div class="game-art" style="background:radial-gradient(circle at 25% 20%,#A7E3DA,transparent 40%),linear-gradient(135deg,#7C8CC2,#394E6B)"></div><h3>سباق الجري</h3><p>اسم ووصف اللعبة الفعلية .</p></div><button class="btn violet">فتح اللعبة</button></article>
+  <article class="panel game-card"><div><div class="game-art" style="background:radial-gradient(circle at 75% 20%,#EFC1D9,transparent 40%),linear-gradient(135deg,#A58CC4,#4E597A)"></div><h3>لعبة الذاكرة</h3><p>اسم ووصف اللعبة الفعلية .</p></div><button class="btn violet">فتح اللعبة</button></article>
  </div>
- <div class="panel feature-banner" style="margin-top:18px"><div><div class="eyebrow" style="color:var(--rose)">PLAY TOGETHER</div><h3 style="margin-top:8px">كل جولة ليها حكاية.</h3><p>حافظوا على نتائج اللعب والمزامنة من المحرك الحالي.</p></div><div class="icon-box violet"><svg><use href="#i-game"/></svg></div></div>
+ <div class="panel feature-banner" style="margin-top:18px"><div><div class="eyebrow" style="color:var(--rose)">PLAY TOGETHER</div><h3 style="margin-top:8px">كل جولة ليها حكاية.</h3><p>حافظوا على نتائج اللعب والمزامنة  الحالي.</p></div><div class="icon-box violet"><svg><use href="#i-game"/></svg></div></div>
 </section>
 
 <section class="page neon-page" id="chat">
- <div class="section-head"><div><div class="eyebrow">NEON CONNECTION / 04</div><h2>المسافة مش في الكلام.</h2><p>شات مستقبلي بتوهج خفيف، وقراءة مريحة من غير زحمة.</p></div><span class="pill"><i class="status-dot"></i> حالة الاتصال الفعلية</span></div>
+ <div class="section-head"><div><div class="eyebrow">NEON CONNECTION / 04</div><h2>المسافة مش في الكلام.</h2><p>شات مستقبلي بتوهج خفيف، وقراءة مريحة من غير زحمة.</p></div><span class="pill"><i class="status-dot"></i> حالة الاتصال</span></div>
  <div class="chat-layout">
-  <aside class="panel chat-side"><div class="eyebrow" style="color:var(--cyan)">YOUR CONNECTION</div><div class="chat-person"><div class="avatar">ش</div><div><b style="font-size:12px">الشريك</b><div class="tiny muted">بيانات الحساب الفعلية</div></div></div><p class="tiny" style="margin-top:17px">المحادثة الخاصة بين الحسابين.</p></aside>
-  <div class="panel chat-window"><div class="info-top"><div><b style="font-size:13px">المحادثة</b><div class="tiny muted">رسائل مشفرة حسب آلية التطبيق الحالية</div></div><span class="pill">CHAT</span></div><div class="rule"></div><div class="chat-messages"><div class="bubble theirs">مساحة الرسائل الواردة من المحرك.</div><div class="bubble mine">ومساحة رسائلك الصادرة.</div></div><div class="chat-compose"><input class="input" placeholder="اكتب رسالة…"><button class="btn cyan" data-toast="اربط زر الإرسال بمعالج الشات الحالي">إرسال</button></div></div>
+  <aside class="panel chat-side"><div class="eyebrow" style="color:var(--cyan)">YOUR CONNECTION</div><div class="chat-person"><div class="avatar">ش</div><div><b style="font-size:12px">الشريك</b><div class="tiny muted">شريكك</div></div></div><p class="tiny" style="margin-top:17px">المحادثة الخاصة بين الحسابين.</p></aside>
+  <div class="panel chat-window"><div class="info-top"><div><b style="font-size:13px">المحادثة</b><div class="tiny muted">محادثتكم الخاصة</div></div><span class="pill">CHAT</span></div><div class="rule"></div><div class="chat-messages"><div class="bubble theirs">مساحة الرسائل الواردة .</div><div class="bubble mine"></div></div><div class="chat-compose"><input class="input" placeholder="اكتب رسالة…"><button class="btn cyan">إرسال</button></div></div>
  </div>
 </section>
 
 <section class="page" id="partner">
- <div class="section-head"><div><div class="eyebrow">YOUR PERSON</div><h2>شريكك في SAWA.</h2><p>علاقة ثابتة بين حسابين، مستقلة عن الغرفة المؤقتة.</p></div><span class="pill"><i class="status-dot"></i> حالة الارتباط من النظام</span></div>
- <div class="panel partner-hero"><div class="avatar large">ش</div><div class="partner-details"><div class="eyebrow">CONNECTED PARTNER</div><h2 style="margin:8px 0">اسم الشريك</h2><p>صورة واسم وحالة الشراكة من بيانات الحساب الفعلية.</p><div class="partner-actions"><button class="btn violet" data-go="ourworld">افتحوا عالمكم</button><button class="btn secondary" data-toast="اربط بإجراء إدارة الشراكة بعد اعتماد API وقواعد Firestore">إدارة الشراكة</button></div></div><span class="pill">شريك واحد</span></div>
- <div class="grid-2" style="margin-top:17px"><div class="panel panel-pad"><div class="icon-box violet"><svg><use href="#i-world"/></svg></div><h3 style="margin-top:18px">OUR WORLD</h3><p>مساحتكم الدائمة لا تنتهي عند الخروج من الغرفة.</p><button class="btn secondary" style="margin-top:18px" data-go="ourworld">فتح العالم المشترك</button></div><div class="panel panel-pad"><div class="icon-box"><svg><use href="#i-lock"/></svg></div><h3 style="margin-top:18px">إدارة الارتباط</h3><p>فك الارتباط يحتاج تأكيدًا واضحًا، وبعده يمكن ربط شريك جديد.</p><button class="btn secondary" style="margin-top:18px" data-toast="يتطلب تأكيدًا وإجراءً آمنًا من الخادم">إعدادات الارتباط</button></div></div>
+ <div class="section-head"><div><div class="eyebrow">YOUR PERSON</div><h2>شريكك في SAWA.</h2><p>علاقة ثابتة بين حسابين، مستقلة عن الغرفة المؤقتة.</p></div><span class="pill"><i class="status-dot"></i> حالة الارتباط</span></div>
+ <div class="panel partner-hero"><div class="avatar large">ش</div><div class="partner-details"><div class="eyebrow">CONNECTED PARTNER</div><h2 style="margin:8px 0" id="uiPartnerName">لسه مفيش شريك ثابت</h2><p>صورة واسم وحالة الشراكة من شريكك.</p><div class="partner-actions"><button class="btn violet" data-go="ourworld">افتحوا عالمكم</button><button class="btn secondary">إدارة الشراكة</button></div></div><span class="pill">شريك واحد</span></div>
+ <div class="grid-2" style="margin-top:17px"><div class="panel panel-pad"><div class="icon-box violet"><svg><use href="#i-world"/></svg></div><h3 style="margin-top:18px">OUR WORLD</h3><p>مساحتكم الدائمة لا تنتهي عند الخروج من الغرفة.</p><button class="btn secondary" style="margin-top:18px" data-go="ourworld">فتح العالم المشترك</button></div><div class="panel panel-pad"><div class="icon-box"><svg><use href="#i-lock"/></svg></div><h3 style="margin-top:18px">إدارة الارتباط</h3><p>فك الارتباط يحتاج تأكيدًا واضحًا، وبعده يمكن ربط شريك جديد.</p><button class="btn secondary" style="margin-top:18px">إعدادات الارتباط</button></div></div>
 </section>
 
 <section class="page" id="settings">
  <div class="section-head"><div><div class="eyebrow">ACCOUNT PREFERENCES</div><h2>إعدادات عالمك.</h2><p>تحكم في حسابك وتجربتك من مكان واحد.</p></div></div>
  <div class="settings-layout">
-  <aside class="panel settings-menu"><button class="active"><svg><use href="#i-user"/></svg> الحساب الشخصي</button><button><svg><use href="#i-world"/></svg> اللغة والمظهر</button><button data-go="partner"><svg><use href="#i-heart"/></svg> الشريك الثابت</button><button data-toast="اربط بإعدادات الجلسة الحالية"><svg><use href="#i-lock"/></svg> الأمان والجلسة</button></aside>
+  <aside class="panel settings-menu"><button class="active"><svg><use href="#i-user"/></svg> الحساب الشخصي</button><button><svg><use href="#i-world"/></svg> اللغة والمظهر</button><button data-go="partner"><svg><use href="#i-heart"/></svg> الشريك الثابت</button><button><svg><use href="#i-lock"/></svg> الأمان والجلسة</button></aside>
   <div class="panel settings-content">
    <div class="eyebrow">PROFILE</div><h3 style="margin-top:9px">بيانات الحساب</h3>
-   <div class="setting-row"><div><b>الاسم الظاهر</b><div class="desc">الاسم الذي يظهر للشريك داخل التطبيق، ولا يغيّر Username.</div></div><div class="setting-control"><input class="input" value="الاسم الحالي"></div></div>
-   <div class="setting-row"><div><b>صورة الحساب</b><div class="desc">تظهر في ملفك وعالمكم المشترك.</div></div><button class="btn secondary" data-toast="اربط باختيار الصورة وحفظها الحالي">تغيير الصورة</button></div>
-   <div class="setting-row"><div><b>لغة التطبيق</b><div class="desc">عربية RTL أو English LTR بشكل كامل.</div></div><select class="input setting-control" aria-label="لغة التطبيق"><option>العربية</option><option>English</option></select></div>
+   <div class="setting-row"><div><b>الاسم الظاهر</b><div class="desc">الاسم الذي يظهر للشريك داخل التطبيق، ولا يغيّر Username.</div></div><div class="setting-control"><input class="input" id="uiSetName" placeholder="اسمك"></div></div>
+   <div class="setting-row"><div><b>صورة الحساب</b><div class="desc">تظهر في ملفك وعالمكم المشترك.</div></div><button class="btn secondary">تغيير الصورة</button></div>
+   <div class="setting-row"><div><b>لغة التطبيق</b><div class="desc">عربية RTL أو English LTR بشكل كامل.</div></div><select class="input setting-control" id="uiLang" aria-label="لغة التطبيق"><option value="ar">العربية</option><option value="en">English</option></select></div>
    <div class="setting-row"><div><b>الشريك الثابت</b><div class="desc">حساب واحد فقط في الوقت نفسه.</div></div><button class="btn violet" data-go="partner">إدارة الشريك</button></div>
-   <div class="setting-row"><div><b>تسجيل الخروج</b><div class="desc">إنهاء الجلسة وتنظيف بيانات الحساب من الواجهة.</div></div><button class="btn ghost" data-toast="اربط بزر تسجيل الخروج الفعلي في المحرك">تسجيل الخروج</button></div>
+   <div class="setting-row"><div><b>تسجيل الخروج</b><div class="desc">إنهاء الجلسة وتنظيف بيانات الحساب من الواجهة.</div></div><button class="btn ghost">تسجيل الخروج</button></div>
   </div>
  </div>
 </section>
@@ -431,12 +431,6 @@ function showPage(id){
 }
 document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',()=>showPage(el.dataset.go)));
 nav.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',()=>showPage(el.dataset.page)));
-document.querySelectorAll('[data-toast]').forEach(el=>el.addEventListener('click',()=>toast(el.dataset.toast)));
-document.getElementById('drawButton').addEventListener('click',()=>{
- const result=document.getElementById('lotteryResultUI');
- result.textContent='القرعة تحتاج ربطها بمصدر النتيجة المشتركة.';
- toast('هذا زر تصميمي — اربطه بمنطق القرعة المتزامن الحالي.');
-});
 </script>
 <div id="engine" style="display:none">
 <div class="wrap">
@@ -693,7 +687,7 @@ async function createRoomFlow(){
            status:'waiting',guestConfirmed:false,guestClaimAt:null,state:{hostPick:S.myPick||'',guestPick:''},
            createdAt:firebase.firestore.FieldValue.serverTimestamp()});
        });
-       lobbyStatus('');startPeer('sawa-room-'+S.code);return;
+       lobbyStatus('');$('roomCodeShow').textContent=S.code;startPeer('sawa-room-'+S.code);return;
      }catch(e){if(e.code!=='code-taken')throw e;}
    }
    throw {code:'code-taken'};
@@ -909,7 +903,7 @@ function enterRoom(){const bn=document.getElementById('bottomNav');if(bn)bn.clas
  $('roomCodeShow').textContent=S.code;
  $('seatMe').textContent='🟢 '+S.myName;
  $('hpMeLabel').textContent=S.myName;$('hpPeerLabel').textContent='صاحبك';
- renderMovies();updateMovieSyncStatus();drawFightLoop();drawKitchen();drawRace();['moviesCard','gamesCard','chatCard'].forEach(x=>{const el=document.getElementById(x);if(el)el.classList.add('hidden');});const wc=document.getElementById('watchCard');if(wc)wc.classList.remove('hidden');
+ renderMovies();updateMovieSyncStatus();drawFightLoop();drawKitchen();drawRace();const wc=document.getElementById('watchCard');if(wc)wc.classList.remove('hidden');
 }
 function wireConn(c){
  S.conn=c;S.partnerId=c.peer;S.lastSeen=Date.now();
@@ -1481,14 +1475,14 @@ $('btnMemoryStart').onclick=()=>{
 /* ===== Account: email login, saved movies + photo ===== */
 async function saveAccountData(){
  if(!S.accountUid||typeof firebase==='undefined')return;
- try{await firebase.firestore().collection('users').doc(S.accountUid).set({name:S.myName||'',movies:S.myMovies||[],photo:S.myPhoto||'',updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});}catch(e){}
+ try{await firebase.firestore().collection('users').doc(S.accountUid).set({name:S.myName||'',movies:S.myMovies||[],photo:S.myPhoto||'',partner:S.partner||localStorage.getItem('sawa-partner')||'',lang:localStorage.getItem('sawa-lang')||'ar',username:(firebase.auth().currentUser&&firebase.auth().currentUser.email||'').replace('@sawa.app',''),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});}catch(e){}
 }
 async function loadAccountData(user){
  S.accountUid=user.uid;S.uid=user.uid;
  try{const snap=await firebase.firestore().collection('users').doc(user.uid).get();
   if(snap.exists){const d=snap.data();if(d.name){S.myName=d.name;$('myName').value=d.name;}
    if(Array.isArray(d.movies)&&d.movies.length){S.myMovies=d.movies;saveMyMovies();}
-   if(d.photo){S.myPhoto=d.photo;const im=$('myPhoto');im.src=d.photo;im.classList.remove('hidden');}}
+   if(d.partner){S.partner=d.partner;localStorage.setItem('sawa-partner',d.partner);} if(d.lang)localStorage.setItem('sawa-lang',d.lang); if(d.photo){S.myPhoto=d.photo;const im=$('myPhoto');im.src=d.photo;im.classList.remove('hidden');}}
  }catch(e){}
  $('accountStatus').textContent='أهلاً بيك يا '+user.email.replace('@sawa.app','')+' 👋 — أفلامك وصورتك محفوظين';if(!$('myName').value){$('myName').value=user.email.replace('@sawa.app','');S.myName=$('myName').value;}
  $('btnLogout').classList.remove('hidden');$('accEmail').classList.add('hidden');$('accPass').classList.add('hidden');$('btnLogin').classList.add('hidden');$('btnRegister').classList.add('hidden');$('btnGuest').classList.add('hidden');$('createCard').classList.remove('hidden');$('joinCard').classList.remove('hidden');renderMovies();
@@ -1511,165 +1505,119 @@ renderMemScore();ensureAuth().catch(()=>{});
 localStorage.removeItem('sawa-session');
 </script>
 
-<nav id="engineNav" class="hidden" style="position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;justify-content:space-around;background:rgba(11,15,30,.92);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.1);padding:8px 4px calc(8px + env(safe-area-inset-bottom))">
-<button data-go="watchCard" style="width:auto;margin:0;background:none;box-shadow:none;font-size:13px">🎬<br>المشاهدة</button>
-<button data-go="moviesCard" style="width:auto;margin:0;background:none;box-shadow:none;font-size:13px">🎲<br>القرعة</button>
-<button data-go="gamesCard" style="width:auto;margin:0;background:none;box-shadow:none;font-size:13px">🕹️<br>اللعب</button>
-<button data-go="chatCard" style="width:auto;margin:0;background:none;box-shadow:none;font-size:13px">💬<br>شريكك</button>
-<button data-go="accountCard" style="width:auto;margin:0;background:none;box-shadow:none;font-size:13px">⚙️<br>الإعدادات</button>
-</nav>
-<script>document.querySelectorAll('#bottomNav button').forEach(b=>b.onclick=()=>{const id=b.dataset.go;const room=document.getElementById('room');const inRoom=room&&!room.classList.contains('hidden');
-if(id==='accountCard'){document.getElementById('room').classList.add('hidden');document.getElementById('lobby').classList.remove('hidden');['createCard','joinCard'].forEach(x=>document.getElementById(x).classList.add('hidden'));window.scrollTo({top:0,behavior:'smooth'});return;}document.getElementById('lobby').classList.add('hidden');document.getElementById('room').classList.remove('hidden');
-if(!inRoom){const st=document.getElementById('lobbyStatus');if(st)st.textContent='اعمل غرفة أو ادخل بكود الأول، وبعدها القسم ده هيفتح 🎬';document.getElementById('createCard').classList.remove('hidden');document.getElementById('joinCard').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});return;}
-['watchCard','moviesCard','gamesCard','chatCard','roomHead'].forEach(x=>{const el=document.getElementById(x);if(el)el.classList.toggle('hidden',!(x===id||(id==='watchCard'&&x==='roomHead')||(id==='moviesCard'&&x==='roomHead')));});
-document.querySelectorAll('#bottomNav button').forEach(x=>x.style.color=x===b?'#A78BFA':'#F5F5FA');
-window.scrollTo({top:0,behavior:'smooth'});});</script>
-
+<style>
+#engine{display:none!important}
+.card{background:linear-gradient(145deg,#171D2E,#101625);border:1px solid #ffffff1c;border-radius:20px;padding:18px;margin:16px 0;color:#F5F5FA}
+.card input{width:100%;padding:12px;border-radius:12px;border:1px solid #ffffff2a;background:#0B0F1E;color:#fff;margin:6px 0}
+.card button{padding:11px 16px;border-radius:12px;border:0;background:#E9B76C;color:#1A1205;font-weight:800;margin:4px;cursor:pointer}
+.card .ghost,.card .alt{background:#232B45;color:#fff}.card .green{background:#2FBF71;color:#fff}.card .red{background:#E5484D;color:#fff}
+.hidden{display:none!important}.chatbox{max-height:300px;overflow:auto}.memgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+canvas{max-width:100%;height:auto;background:#0B0F1E;border-radius:14px}
+body:not(.authed) .topbar{visibility:hidden}
+</style>
 <script>
+// SAWA clean integration (single layer)
 (function(){
-const showSettings=()=>{const b=document.getElementById('settingsBox');if(b)b.classList.remove('hidden');};
-const obs=setInterval(()=>{const lo=document.getElementById('btnLogout');if(lo&&!lo.classList.contains('hidden')){showSettings();clearInterval(obs);
-const sp=document.createElement('div');sp.id='welcomeSplash';sp.innerHTML='<h1>سوا</h1><p style="font-size:22px">أهلاً بيك في عالمك ✨</p><p>عالمكم يبدأ هنا</p>';document.body.appendChild(sp);setTimeout(()=>{sp.style.opacity='0';setTimeout(()=>sp.remove(),900);},1800);}},500);
+const $=id=>document.getElementById(id);
+let authed=false;
+// move real engine cards into UI pages, remove dummy panels they replace
+const move=(id,page)=>{const el=$(id),pg=$(page);if(el&&pg){el.classList.remove('hidden');pg.appendChild(el);}};
+move('createCard','ourworld');move('joinCard','ourworld');move('roomHead','ourworld');
+move('watchCard','watch');move('moviesCard','lottery');move('gamesCard','games');move('chatCard','chat');move('accountCard','settings');const sb=$('settingsBox');if(sb)sb.classList.remove('hidden');
+document.querySelectorAll('.movie-queue,.chat-messages').forEach(e=>e.remove());
+// hide duplicate dummy controls in watch/chat/settings (real cards below them work)
+const watchAside=document.querySelector('#watch .cinema-aside');if(watchAside)watchAside.remove();
+const pf=$('playerFrame');if(pf)pf.remove();
+const chatWin=document.querySelector('#chat .chat-window');if(chatWin)chatWin.remove();
+// navigation: one page, gated by auth
+window.showPage=function(id){
+ if(!authed&&id!=='login')id='login';
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
+ $('bottomNav').classList.toggle('hidden',!authed);
+ document.querySelectorAll('#bottomNav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
+ document.body.dataset.theme=id==='watch'?'cinema':id==='games'?'dream':id==='chat'?'neon':'base';
+ window.scrollTo(0,0);
+};
 document.addEventListener('click',e=>{
- if(e.target.id==='btnSetName'){const v=document.getElementById('setName').value.trim();if(v){document.getElementById('myName').value=v;try{S.myName=v;saveAccountData();}catch(_){}alert('اتحفظ اسمك ✅');}}
- if(e.target.id==='btnLang'){const en=document.documentElement.lang==='en';document.documentElement.lang=en?'ar':'en';document.documentElement.dir=en?'rtl':'ltr';}
- if(e.target.id==='btnSetPartner'){const v=document.getElementById('setPartner').value.trim();if(v){localStorage.setItem('sawa-partner',v);document.getElementById('partnerStatus').textContent='شريكك الثابت: '+v+' 💞';try{S.partner=v;saveAccountData();}catch(_){}}}
+ const go=e.target.closest('[data-go]');if(go){showPage(go.dataset.go);return;}
+ const pg=e.target.closest('#bottomNav [data-page]');if(pg){showPage(pg.dataset.page);return;}
 });
-const savedPartner=localStorage.getItem('sawa-partner');if(savedPartner){const el=document.getElementById('partnerStatus');if(el)el.textContent='شريكك الثابت: '+savedPartner+' 💞';}
-const p2=document.getElementById('photoInput2');if(p2)p2.onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,256/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);try{S.myPhoto=c.toDataURL('image/jpeg',.8);const im=document.getElementById('myPhoto');im.src=S.myPhoto;im.classList.remove('hidden');saveAccountData();}catch(_){}alert('صورتك اتحفظت ✅');};img.src=URL.createObjectURL(f);};
+// auth UI
+function creds(){const u=$('username').value.trim(),pw=$('password').value;
+ if(!u||!pw){$('uiLoginErr').textContent='اكتب اسم المستخدم وكلمة المرور الأول';return null;}
+ $('accEmail').value=u;$('accPass').value=pw;$('uiLoginErr').textContent='';return true;}
+$('uiLogin').onclick=()=>{if(creds())$('btnLogin').click();};
+$('uiRegister').onclick=()=>{if(creds())$('btnRegister').click();};
+$('uiForgot').onclick=()=>{$('uiLoginErr').textContent='اكتب اسم المستخدم وكلم محمود يعملك باسورد جديد';};
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')$('uiLogin').click();});
+// surface engine errors in login UI (no alert spam)
+new MutationObserver(()=>{const t=$('lobbyErr').textContent;if(t&&!authed)$('uiLoginErr').textContent=t;}).observe($('lobbyErr'),{childList:true,characterData:true,subtree:true});
+// auth state -> worlds
+function onAuth(user){
+ authed=!!(user&&!user.isAnonymous);
+ document.body.classList.toggle('authed',authed);
+ if(authed){
+   const name=(typeof S!=='undefined'&&S.myName)||user.email.replace('@sawa.app','');
+   document.querySelector('.profile-name').textContent=name;
+   document.querySelector('.profile-state').textContent=user.email.replace('@sawa.app','');
+   const sn=$('uiSetName');if(sn&&!sn.value)sn.value=name;
+   updatePartnerUI();applyLang(localStorage.getItem('sawa-lang')||'ar');
+   if(document.querySelector('.page.active')?.id==='login')showPage('myworld');else showPage(document.querySelector('.page.active')?.id||'myworld');
+ }else showPage('login');
+}
+if(typeof firebase!=='undefined'){try{if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);firebase.auth().onAuthStateChanged(u=>{setTimeout(()=>onAuth(u),600);});}catch(e){}}
+// partner UI (saved to account via saveAccountData partner field; mutual consent NOT enforced server-side yet)
+function updatePartnerUI(){const v=localStorage.getItem('sawa-partner')||(typeof S!=='undefined'&&S.partner)||'';
+ $('uiPartnerName').textContent=v?('شريكك: '+v):'لسه مفيش شريك ثابت';
+ const sp=$('setPartner');if(sp&&v)sp.value=v;
+ const ps=$('partnerStatus');if(ps)ps.textContent=v?('شريكك الثابت: '+v+' 💞'):'';
+}
+// settings: name / language / logout wiring to engine
+const uiName=$('uiSetName');
+if(uiName)uiName.addEventListener('change',()=>{const v=uiName.value.trim();if(v){$('setName').value=v;$('btnSetName').click();document.querySelector('.profile-name').textContent=v;}});
+// language: dictionary on text nodes of buttons/headings, preserve icons by only replacing exact trimmed matches in leaf spans/buttons without svg
+const DICT={'المشاهدة':'Watch','القرعة':'Lottery','اللعب':'Games','شريكك':'Partner','الإعدادات':'Settings','عالمنا المشترك':'Our World','دخول إلى SAWA':'Enter SAWA','إنشاء حساب جديد':'Create account','نسيت كلمة المرور؟':'Forgot password?','أهلًا بعودتك':'Welcome back','اسم المستخدم':'Username','كلمة المرور':'Password','افتح عالمنا':'Open Our World','إعدادات حسابك':'Account settings','إدارة الحساب':'Manage account','عرض الشريك':'View partner','افتح المشاهدة':'Open Watch','ابدأوا القرعة':'Start Lottery','افتح الألعاب':'Open Games','ابدأوا المشاهدة':'Start Watching','افتحوا الشات':'Open Chat','المشاهدة ':'Watch','تسجيل الخروج':'Log out','إدارة الشريك':'Manage partner','فتح العالم المشترك':'Open Our World','إعدادات الارتباط':'Link settings','افتحوا عالمكم':'Open your world','إدارة الشراكة':'Manage partnership','الحساب الشخصي':'Profile','اللغة والمظهر':'Language','الشريك الثابت':'Fixed partner','الأمان والجلسة':'Security'};
+const REV={};Object.entries(DICT).forEach(([a,b])=>REV[b]=a);
+function applyLang(l){
+ localStorage.setItem('sawa-lang',l);
+ document.documentElement.lang=l==='en'?'en':'ar-EG';
+ document.documentElement.dir=l==='en'?'ltr':'rtl';
+ const sel=$('uiLang');if(sel)sel.value=l;
+ document.querySelectorAll('button span,button,h1,h2,h3,label,.eyebrow').forEach(el=>{
+   if(el.querySelector('svg')&&el.tagName==='BUTTON')return;
+   const t=el.textContent.trim();
+   if(l==='en'&&DICT[t])el.textContent=DICT[t];
+   if(l==='ar'&&REV[t])el.textContent=REV[t];
+ });
+ if(typeof S!=='undefined'&&S.accountUid&&typeof saveAccountData==='function')saveAccountData();
+}
+const sel=$('uiLang');if(sel)sel.onchange=()=>applyLang(sel.value);
+applyLang(localStorage.getItem('sawa-lang')||'ar');
+// lottery button -> engine pick flow: if movies exist, prompt pick via movie list; else message
+const draw=$('drawButton');
+if(draw)draw.onclick=()=>{
+ const list=$('movieList');
+ if(!list||!list.children.length){$('lotteryResultUI').textContent='ضيفوا أفلام الأول من قائمة أفلامنا تحت';return;}
+ $('lotteryResultUI').textContent='اختار فيلمك من القائمة تحت، ولما شريكك يختار هتطلع النتيجة سوا';
+ list.scrollIntoView({behavior:'smooth'});
+};
+new MutationObserver(()=>{const t=$('lotteryResult').textContent;if(t)$('lotteryResultUI').textContent=t;}).observe($('lotteryResult'),{childList:true,characterData:true,subtree:true});
+// games cards -> engine game tabs
+const gameIds=['fight','kitchen','race','memory'];
+document.querySelectorAll('#games .game-card button').forEach((b,i)=>{b.onclick=()=>{
+ document.querySelectorAll('#gamesCard [data-game]').forEach(x=>{if(x.dataset.game===gameIds[i])x.click();});
+ $('gamesCard').scrollIntoView({behavior:'smooth'});
+};});
+// chat partner label sync
+setInterval(()=>{if(typeof S!=='undefined'&&S.peerName){const el=document.querySelector('#chat .chat-person b');if(el)el.textContent=S.peerName;}},2000);
+
+// settings engine buttons (handlers were in removed patch layers)
+const bsn=$('btnSetName');if(bsn)bsn.onclick=()=>{const v=$('setName').value.trim();if(v){S.myName=v;$('myName').value=v;saveAccountData();const u=$('uiSetName');if(u)u.value=v;document.querySelector('.profile-name').textContent=v;}};
+const bsp=$('btnSetPartner');if(bsp)bsp.onclick=()=>{const v=$('setPartner').value.trim().toLowerCase();if(v){S.partner=v;localStorage.setItem('sawa-partner',v);saveAccountData();updatePartnerUI();}};
+const bl=$('btnLang');if(bl)bl.onclick=()=>applyLang(localStorage.getItem('sawa-lang')==='en'?'ar':'en');
+const blo=$('btnLogout');if(blo){const orig=blo.onclick;blo.onclick=async()=>{if(orig)await orig();localStorage.removeItem('sawa-partner');showPage('login');};}
+showPage('login');
 })();
-</script>
-
-<script>document.querySelectorAll('#bottomNav button').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.go;document.body.className=id==='gamesCard'?'mode-games':id==='chatCard'?'mode-chat':'mode-watch';}));</script>
-
-<script>
-const I18N={'المشاهدة':'Watch','القرعة':'Lottery','اللعب':'Games','شريكك':'Partner','الإعدادات':'Settings','دخول':'Login','حساب جديد':'Register','اعمل غرفة جديدة':'Create room','ادخل':'Join','أفلامنا':'Our movies','نتفرج سوا':'Watch together','شات':'Chat','ألعاب':'Games','حسابي':'My account','حفظ الاسم':'Save name','ثبّت الشريك':'Fix partner','انسخ الكود':'Copy code','انسخ اللينك':'Copy link'};
-let lang=localStorage.getItem('sawa-lang')||'ar';
-function applyLang(){document.documentElement.lang=lang==='en'?'en':'ar-EG';document.documentElement.dir=lang==='en'?'ltr':'rtl';
-document.querySelectorAll('button,h2,h3').forEach(el=>{if(!el.dataset.ar)el.dataset.ar=el.textContent;const ar=el.dataset.ar;let out=ar;if(lang==='en'){for(const k in I18N)out=out.replace(k,I18N[k]);}el.textContent=out;});}
-document.addEventListener('click',e=>{if(e.target.id==='btnLang'){lang=lang==='en'?'ar':'en';localStorage.setItem('sawa-lang',lang);applyLang();}});
-applyLang();
-</script>
-</div>
-<script>
-document.addEventListener('click',e=>{
- const t=e.target.closest('button');if(!t)return;const txt=t.textContent.trim();
- const u=document.getElementById('username'),p=document.getElementById('password');
- if(u&&p&&(txt.includes('دخول')||txt.includes('تسجيل'))){document.getElementById('accEmail').value=u.value;document.getElementById('accPass').value=p.value;document.getElementById(txt.includes('حساب')?'btnRegister':'btnLogin').click();}
-});
-setInterval(()=>{const lo=document.getElementById('btnLogout');if(lo&&!lo.classList.contains('hidden')){const mw=document.querySelector('[data-screen="myworld"],#myworld');}},800);
-</script>
-
-<script>
-// SAWA wiring v1
-function eng(id){return document.getElementById(id)}
-function showEngine(){eng('engine').style.display='block';eng('engine').scrollIntoView({behavior:'smooth'})}
-document.addEventListener('click',e=>{
- const b=e.target.closest('[data-toast]');if(!b)return;const t=b.dataset.toast;
- if(t.includes('المايك')){showEngine();const x=eng('btnMic');if(x)x.click();}
- else if(t.includes('الكاميرا')){showEngine();const x=eng('btnCam');if(x)x.click();}
- else if(t.includes('تسجيل الخروج')){const x=eng('btnLogout');if(x)x.click();}
- else if(t.includes('إضافة الفيلم')||t.includes('اللعبة')||t.includes('الشات')||t.includes('الفيديو')){showEngine();}
-},true);
-</script>
-
-<script>
-// SAWA wiring v2 full
-document.addEventListener('click',e=>{
- const go=e.target.closest('[data-go]');
- if(go){const map={watch:'watchCard',lottery:'moviesCard',games:'gamesCard',chat:'chatCard',settings:'accountCard',partner:'chatCard',myworld:'accountCard',ourworld:'createCard'};
-  const id=map[go.dataset.go];if(id){document.getElementById('engine').style.display='block';const el=document.getElementById(id);if(el){el.classList.remove('hidden');el.scrollIntoView({behavior:'smooth'});}}}
- const b=e.target.closest('[data-toast]');if(b){const t=b.dataset.toast;
-  if(t.includes('ملء الشاشة')){const x=document.getElementById('btnFullscreen');if(x)x.click();}
-  if(t.includes('الصوت')){const x=document.getElementById('btnUnmute');if(x)x.click();}
-  if(t.includes('تشغيل / إيقاف')){const x=document.getElementById('btnPlayPause');if(x)x.click();}
- }
-});
-</script>
-
-<style>#engine{display:none!important}#engineNav{display:none!important}</style>
-<script>
-// SAWA fix v3
-document.addEventListener('click',e=>{
- const b=e.target.closest('[data-toast]');if(!b)return;const t=b.dataset.toast;
- const u=document.getElementById('username'),pw=document.getElementById('password');
- if(t.includes('إنشاء الحساب')&&u&&pw){document.getElementById('accEmail').value=u.value;document.getElementById('accPass').value=pw.value;document.getElementById('btnRegister').click();}
- if(t.includes('استعادة')){alert('اكتب اسم المستخدم وكلم محمود يعملك باسورد جديد');}
-},true);
-</script>
-
-<script>
-// SAWA embed v4: move real engine cards into UI pages
-window.addEventListener('load',()=>{
- const move=(id,page)=>{const el=document.getElementById(id),pg=document.getElementById(page);if(el&&pg&&pg.tagName==='SECTION'){el.classList.remove('hidden');pg.appendChild(el);}};
- move('watchCard','watch');move('moviesCard','lottery');move('gamesCard','games');move('chatCard','chat');move('accountCard','settings');move('createCard','ourworld');move('joinCard','ourworld');move('roomCard','ourworld');
- document.querySelectorAll('[data-toast]').forEach(b=>{if(b.textContent.includes('تجريبي'))b.remove();});
-});
-</script>
-<style>#engine{display:block}#engine>*{display:none}#watchCard,#moviesCard,#gamesCard,#chatCard,#accountCard,#createCard,#joinCard,#roomCard{display:block!important}</style>
-
-<style>[data-page]{display:none}[data-page].active-page{display:block}</style>
-<script>
-// SAWA page switch v6
-function showPage(n){document.querySelectorAll('[data-page]').forEach(p=>p.classList.toggle('active-page',p.dataset.page===n));}
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)showPage(g.dataset.go);});
-window.addEventListener('load',()=>showPage('myworld'));
-</script>
-
-<style>#engine{display:none!important}</style>
-<script>
-// SAWA clean v7
-window.addEventListener('load',()=>{
- document.querySelectorAll('body > div:not(.app):not(#engine)').forEach(d=>{if(d.textContent.includes('سوا')&&d.querySelector('#accountCard'))d.style.display='none';});
-});
-</script>
-
-<script>
-// SAWA login feedback v8
-setInterval(()=>{const e=document.getElementById('lobbyErr');if(e&&e.textContent&&!e.dataset.shown){e.dataset.shown=1;alert(e.textContent);setTimeout(()=>delete e.dataset.shown,3000);}},500);
-</script>
-
-<script>
-// SAWA direct login v9
-document.addEventListener('click',e=>{
- if(e.target.closest('#uiLogin')){
-  const u=document.getElementById('username').value.trim(),pw=document.getElementById('password').value;
-  if(!u||!pw){alert('اكتب اسم المستخدم وكلمة المرور');return;}
-  document.getElementById('accEmail').value=u;document.getElementById('accPass').value=pw;
-  document.getElementById('btnLogin').click();
- }
-});
-</script>
-
-<script>
-// SAWA sections+lang v12
-const dict={'المشاهدة':'Watch','القرعة':'Draw','اللعب':'Play','شريكك':'Partner','الإعدادات':'Settings','دخول إلى SAWA':'Enter SAWA','إنشاء حساب جديد':'Create account','نسيت كلمة المرور؟':'Forgot password?'};
-let lang=localStorage.getItem('sawa-lang')||'ar';
-function applyLang2(){document.documentElement.lang=lang==='en'?'en':'ar';document.documentElement.dir=lang==='en'?'ltr':'rtl';
- document.querySelectorAll('button,h2,h3').forEach(el=>{if(!el.dataset.ar)el.dataset.ar=el.textContent.trim();const ar=el.dataset.ar;if(lang==='en'&&dict[ar])el.textContent=dict[ar];else if(lang==='ar')el.textContent=ar;});}
-document.addEventListener('click',e=>{if(e.target.textContent.includes('اللغة')||e.target.textContent.includes('Language')){lang=lang==='ar'?'en':'ar';localStorage.setItem('sawa-lang',lang);applyLang2();}});
-window.addEventListener('load',applyLang2);
-</script>
-
-<script>
-// SAWA wire all v13
-document.addEventListener('click',e=>{
- const t=e.target.textContent;
- const map={'إضافة فيلم':'btnAddMovie','إرسال':'btnChat','إنشاء غرفة':'btnCreate','دخول الغرفة':'btnJoin','تسجيل خروج':'btnLogout'};
- for(const k in map) if(t.includes(k)) document.getElementById(map[k])?.click();
-});
-</script>
-
-<script>
-// SAWA register v16
-document.addEventListener('click',e=>{
- if(e.target.textContent.includes('إنشاء حساب جديد')){
-  const u=document.getElementById('username').value.trim(),pw=document.getElementById('password').value;
-  if(!u||!pw){alert('اكتب اسم المستخدم وكلمة المرور الأول');return;}
-  document.getElementById('accEmail').value=u;document.getElementById('accPass').value=pw;
-  document.getElementById('btnRegister').click();
- }
-});
 </script>
 </body>
 </html>
