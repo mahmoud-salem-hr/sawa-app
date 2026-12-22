@@ -86,7 +86,7 @@ input[type=text]:focus{outline:2px solid rgba(139,92,246,.7)}
 <h1>🎬 سوا</h1><div style="text-align:center;color:#F5B942;font-weight:800;margin-bottom:6px">ليلتنا سوا 🍿</div>
 
 <div id="lobby">
-  <div class="card">
+  <div class="card" id="accountCard">
     <h2>👤 حسابي</h2>
     <div id="accountStatus" style="text-align:center;font-weight:800;color:#a7b2c5">دخول كضيف — اعمل حساب عشان أفلامك وصورتك يتحفظوا</div>
     <img id="myPhoto" class="hidden" style="width:84px;height:84px;border-radius:50%;object-fit:cover;display:block;margin:10px auto;border:3px solid #F5B942">
@@ -129,7 +129,7 @@ input[type=text]:focus{outline:2px solid rgba(139,92,246,.7)}
     <button class="alt hidden" id="btnRetryConn">🔁 إعادة محاولة الاتصال</button>
   </div>
 
-  <div class="card">
+  <div class="card" id="moviesCard">
     <h2>🍿 أفلامنا</h2>
     <div id="movieSyncStatus" style="text-align:center;font-weight:800;color:#a7b2c5;margin-bottom:6px">مستني صاحبك</div>
     <div class="row">
@@ -143,7 +143,7 @@ input[type=text]:focus{outline:2px solid rgba(139,92,246,.7)}
     <button class="green hidden" id="btnNewLottery">🎲 قرعة جديدة</button>
   </div>
 
-  <div class="card">
+  <div class="card" id="watchCard">
     <h2>▶️ نتفرج سوا</h2>
     <div id="watchTitle" style="text-align:center;font-weight:800;color:#F5B942"></div>
     <div id="playerWrap">
@@ -170,7 +170,7 @@ input[type=text]:focus{outline:2px solid rgba(139,92,246,.7)}
     <button class="green" id="btnStream">📡 شغّل عندي وابعتله</button>
   </div>
 
-  <div class="card">
+  <div class="card" id="chatCard">
     <h2>💬 شات</h2>
     <div class="chatbox" id="chatBox"></div>
     <div class="row">
@@ -179,7 +179,7 @@ input[type=text]:focus{outline:2px solid rgba(139,92,246,.7)}
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="gamesCard">
     <h2>🕹️ ألعاب</h2>
     <div class="tabs">
       <button data-game="fight" class="sel">🥊 خناقة</button>
@@ -1132,5 +1132,14 @@ renderMemScore();
  if(S.isHost)startPeer('sawa-room-'+S.code);else startPeer(null);
 }catch(e){try{localStorage.removeItem('sawa-session');}catch(_){}lobbyStatus('');}})();
 </script>
+
+<nav id="bottomNav" style="position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;justify-content:space-around;background:rgba(11,15,30,.92);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.1);padding:8px 4px calc(8px + env(safe-area-inset-bottom))">
+<button data-go="watchCard" style="width:auto;margin:0;background:none;box-shadow:none;font-size:13px">🎬<br>المشاهدة</button>
+<button data-go="moviesCard" style="width:auto;margin:0;background:none;box-shadow:none;font-size:13px">🎲<br>القرعة</button>
+<button data-go="gamesCard" style="width:auto;margin:0;background:none;box-shadow:none;font-size:13px">🕹️<br>اللعب</button>
+<button data-go="chatCard" style="width:auto;margin:0;background:none;box-shadow:none;font-size:13px">💬<br>شريكك</button>
+<button data-go="accountCard" style="width:auto;margin:0;background:none;box-shadow:none;font-size:13px">⚙️<br>الإعدادات</button>
+</nav>
+<script>document.querySelectorAll('#bottomNav button').forEach(b=>b.onclick=()=>{const el=document.getElementById(b.dataset.go);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});});</script>
 </body>
 </html>
