@@ -1,0 +1,1830 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080A10">
+<title>SAWA — A world of two</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
+:root{
+  color-scheme:dark;
+  --bg:#080A10;--bg-soft:#0D111B;--surface:#111724;--surface-2:#171F2E;--surface-3:#202A3B;
+  --line:rgba(229,235,255,.09);--line-strong:rgba(229,235,255,.15);
+  --text:#F3F5FA;--muted:#929CAF;--muted-2:#687487;
+  --gold:#DDBB83;--gold-soft:rgba(221,187,131,.13);
+  --violet:#B6A0FF;--violet-soft:rgba(182,160,255,.13);
+  --cyan:#7EDBD6;--cyan-soft:rgba(126,219,214,.12);
+  --rose:#E9B8D2;--green:#75D3A7;--red:#F08B91;
+  --r-xl:28px;--r-lg:22px;--r-md:16px;--r-sm:12px;
+  --shadow:0 30px 90px rgba(0,0,0,.42);
+  --font:"IBM Plex Sans Arabic",Inter,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+a{color:inherit;text-decoration:none}
+svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.app{min-height:100vh;position:relative;overflow:hidden}
+.ambient{position:fixed;inset:0;pointer-events:none;z-index:0;background:
+ radial-gradient(900px 580px at 90% -12%,rgba(221,187,131,.09),transparent 65%),
+ radial-gradient(700px 500px at -8% 90%,rgba(126,219,214,.045),transparent 65%),
+ linear-gradient(180deg,#080A10 0%,#090D16 100%)}
+.shell{position:relative;z-index:1;width:min(1480px,100%);margin:auto;padding:24px 42px 118px}
+.topbar{height:72px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);margin-bottom:34px}
+.brand{display:flex;align-items:center;gap:12px;direction:ltr;font-family:Inter,sans-serif;font-weight:800;letter-spacing:3px;font-size:17px}
+.brand-symbol{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;color:#15120D;background:linear-gradient(145deg,#F0D6A9,#B18B58);box-shadow:0 7px 28px rgba(221,187,131,.22)}
+.brand-symbol svg{width:22px;height:22px;stroke:#17130E;stroke-width:2.2}
+.top-right{display:flex;align-items:center;gap:16px}
+.top-link{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;border:0;background:none;padding:10px}
+.top-link:hover{color:var(--text)}
+.profile-chip{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border:1px solid var(--line);border-radius:99px;background:rgba(255,255,255,.025)}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#C8B19A,#665C78);color:white;font-weight:700;border:1px solid #ffffff30;overflow:hidden}
+.avatar.large{width:86px;height:86px;font-size:27px}
+.profile-name{font-size:12px;font-weight:600}
+.profile-state{font-size:10px;color:var(--muted)}
+.eyebrow{font:700 10px Inter,sans-serif;letter-spacing:2.4px;text-transform:uppercase;color:var(--gold)}
+.page{display:none;animation:pageIn .42s cubic-bezier(.2,.7,.2,1) both}
+.page.active{display:block}
+@keyframes pageIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+h1,h2,h3,p{margin-top:0}
+h1{font-size:clamp(38px,5vw,66px);line-height:1.13;letter-spacing:-1.8px;margin:12px 0 16px;font-weight:600}
+h2{font-size:clamp(26px,3vw,39px);line-height:1.2;letter-spacing:-.7px;margin:9px 0 10px;font-weight:600}
+h3{font-size:17px;margin:0 0 7px;font-weight:600}
+p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
+.muted{color:var(--muted)}.tiny{font-size:11px}.ltr{direction:ltr;font-family:Inter,sans-serif}
+.panel{background:linear-gradient(145deg,rgba(20,27,41,.94),rgba(14,19,30,.96));border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 18px 55px rgba(0,0,0,.18)}
+.panel-pad{padding:26px}
+.btn{min-height:46px;padding:0 19px;border-radius:13px;border:1px solid transparent;background:var(--gold);color:#19150F;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:transform .2s,filter .2s,border-color .2s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.btn svg{width:17px;height:17px}
+.btn.secondary{background:rgba(255,255,255,.035);border-color:var(--line-strong);color:var(--text)}
+.btn.ghost{background:transparent;color:var(--muted);border-color:var(--line)}
+.btn.violet{background:var(--violet);color:#171225}
+.btn.cyan{background:var(--cyan);color:#0B1919}
+.btn.block{width:100%}
+.icon-btn{width:42px;height:42px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--muted);display:grid;place-items:center}
+.icon-btn:hover{color:var(--text);border-color:var(--line-strong)}
+.field{display:grid;gap:8px;margin:16px 0}
+.field label{font-size:12px;color:#B8C0CE;font-weight:500}
+.input{width:100%;height:49px;border:1px solid var(--line-strong);border-radius:13px;background:#0B101A;color:var(--text);padding:0 15px;outline:none;transition:.2s}
+.input:focus{border-color:rgba(221,187,131,.65);box-shadow:0 0 0 4px rgba(221,187,131,.08)}
+.input::placeholder{color:#596476}
+.rule{height:1px;background:var(--line);margin:18px 0}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(255,255,255,.025);padding:7px 11px;border-radius:99px;font-size:10px;color:#B9C2D0;white-space:nowrap}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(117,211,167,.1)}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:20px;margin:8px 0 25px}
+.section-head p{font-size:13px}
+.grid-2{display:grid;grid-template-columns:1.12fr .88fr;gap:18px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stack{display:grid;gap:15px}
+.hero{min-height:390px;padding:clamp(28px,5vw,58px);position:relative;overflow:hidden;display:flex;align-items:center}
+.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.hero:before{width:460px;height:460px;border:1px solid rgba(221,187,131,.18);left:-100px;top:-190px;box-shadow:0 0 0 44px rgba(221,187,131,.035),0 0 0 90px rgba(221,187,131,.02)}
+.hero:after{width:240px;height:240px;left:10%;bottom:-190px;background:radial-gradient(circle,rgba(221,187,131,.16),transparent 70%);filter:blur(4px)}
+.hero-content{position:relative;z-index:1;max-width:620px}
+.hero p{max-width:500px}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:25px}
+.hero-side{display:grid;gap:15px}
+.info-card{padding:22px;min-height:176px;display:flex;flex-direction:column;justify-content:space-between}
+.info-top{display:flex;align-items:center;justify-content:space-between}
+.icon-box{width:43px;height:43px;border-radius:14px;background:var(--gold-soft);color:var(--gold);display:grid;place-items:center}
+.icon-box.violet{background:var(--violet-soft);color:var(--violet)}
+.icon-box.cyan{background:var(--cyan-soft);color:var(--cyan)}
+.icon-box svg{width:20px;height:20px}
+.world-switch{display:flex;gap:7px;padding:5px;border:1px solid var(--line);border-radius:14px;background:#0D121D}
+.world-switch button{border:0;background:transparent;color:var(--muted);padding:10px 15px;border-radius:10px;font-size:12px}
+.world-switch button.active{background:var(--gold-soft);color:var(--gold)}
+.quick-card{padding:20px;min-height:170px;display:flex;flex-direction:column;justify-content:space-between;transition:.22s}
+.quick-card:hover{transform:translateY(-3px);border-color:var(--line-strong)}
+.quick-card .btn{align-self:flex-start}
+.section-label{display:flex;align-items:center;gap:12px;margin:34px 0 16px}
+.section-label h3{margin:0}
+.section-label:after{content:"";height:1px;background:var(--line);flex:1}
+.feature-banner{padding:25px 28px;display:flex;justify-content:space-between;align-items:center;gap:20px;background:linear-gradient(105deg,rgba(221,187,131,.11),rgba(17,23,36,.7) 65%);border-color:rgba(221,187,131,.17)}
+.feature-banner p{font-size:12px}
+.feature-banner .icon-box{flex:none}
+.login-layout{min-height:calc(100vh - 160px);display:grid;grid-template-columns:1fr .82fr;gap:50px;align-items:center}
+.login-story{padding:30px 0}
+.login-story h1{max-width:600px}
+.login-orbit{width:min(420px,80%);aspect-ratio:1;border-radius:50%;border:1px solid rgba(221,187,131,.18);margin:40px auto 0;display:grid;place-items:center;position:relative;box-shadow:0 0 0 34px rgba(221,187,131,.025),0 0 0 70px rgba(221,187,131,.018)}
+.login-orbit:before,.login-orbit:after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(221,187,131,.12)}
+.login-orbit:before{inset:13%}.login-orbit:after{inset:27%}
+.orbit-core{width:116px;height:116px;border-radius:34px;background:linear-gradient(145deg,#EED7B0,#A98454);display:grid;place-items:center;color:#17130D;box-shadow:0 20px 80px rgba(221,187,131,.2);z-index:1}
+.orbit-core svg{width:54px;height:54px;stroke:#17130D;stroke-width:1.4}
+.login-card{padding:32px;max-width:460px;width:100%;justify-self:center}
+.login-card .brand{justify-content:center;margin-bottom:24px}
+.login-card h2{text-align:center;font-size:27px}
+.login-card>p{text-align:center;font-size:12px;margin-bottom:24px}
+.login-links{display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-size:11px;color:var(--muted)}
+.login-links button{background:none;border:0;color:inherit}
+.login-foot{text-align:center;border-top:1px solid var(--line);margin-top:22px;padding-top:18px;font-size:10px;color:var(--muted-2)}
+.world-hero{min-height:330px;padding:38px;position:relative;overflow:hidden;background:radial-gradient(550px 340px at 10% 15%,rgba(182,160,255,.15),transparent 70%),linear-gradient(125deg,#17162A,#111724 65%)}
+.world-hero:after{content:"";position:absolute;width:360px;height:360px;border-radius:50%;border:1px solid rgba(182,160,255,.19);left:-100px;bottom:-230px;box-shadow:0 0 0 40px rgba(182,160,255,.04),0 0 0 80px rgba(182,160,255,.025)}
+.world-hero>*{position:relative;z-index:1}
+.shared-accent{color:var(--violet)}
+.shared-card{background:linear-gradient(145deg,rgba(30,26,48,.96),rgba(16,19,31,.97));border-color:rgba(182,160,255,.15)}
+.shared-card .icon-box{background:var(--violet-soft);color:var(--violet)}
+.shared-list{display:flex;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
+.shared-list:last-child{border:0;padding-bottom:0}
+.thumb{width:54px;height:62px;border-radius:11px;flex:none;background:linear-gradient(145deg,#7E6C81,#242A3C);border:1px solid #ffffff18}
+.shared-list .grow{flex:1;min-width:0}
+.shared-list b{font-size:13px}.shared-list small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.cinema-page{--accent:var(--gold);background:radial-gradient(900px 550px at 70% -10%,rgba(221,187,131,.11),transparent 65%)}
+.cinema-page .panel{background:linear-gradient(145deg,#191A20,#101219);border-color:rgba(221,187,131,.16)}
+.cinema-page .eyebrow{color:var(--gold)}
+.player-frame{aspect-ratio:16/9;min-height:300px;border-radius:20px;border:1px solid rgba(221,187,131,.23);background:radial-gradient(ellipse at 50% 40%,#292832 0%,#101117 48%,#050609 100%);position:relative;display:grid;place-items:center;overflow:hidden;box-shadow:0 28px 80px #0008}
+.player-frame:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.78),transparent 43%)}
+.player-center{position:relative;z-index:1;width:68px;height:68px;border-radius:50%;border:1px solid rgba(221,187,131,.6);background:rgba(221,187,131,.14);color:var(--gold);display:grid;place-items:center}
+.player-center svg{width:25px;height:25px;fill:currentColor}
+.player-overlay{position:absolute;z-index:2;bottom:0;left:0;right:0;padding:20px 22px 17px}
+.progress{height:4px;border-radius:9px;background:#ffffff2a;overflow:hidden;margin-bottom:13px}
+.progress span{display:block;width:36%;height:100%;background:var(--gold);border-radius:9px}
+.player-controls{display:flex;align-items:center;gap:15px;font:11px Inter,sans-serif;color:#E8E8EC;direction:ltr}
+.player-controls .spacer{flex:1}
+.control-icon{border:0;background:none;color:inherit;padding:2px;display:grid;place-items:center}
+.control-icon svg{width:17px;height:17px}
+.cinema-aside{padding:23px}
+.cinema-aside .field{margin-top:22px}
+.movie-queue{margin-top:18px}
+.queue-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.queue-item:last-child{border:0}
+.queue-cover{width:42px;height:50px;border-radius:8px;background:linear-gradient(145deg,#A17A64,#2B3141);flex:none}
+.queue-item b{font-size:12px}.queue-item small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.lottery-page{background:radial-gradient(700px 450px at 50% 8%,rgba(182,160,255,.13),transparent 70%)}
+.lottery-page .panel{background:linear-gradient(145deg,#1A1929,#10131E);border-color:rgba(182,160,255,.16)}
+.lottery-stage{padding:30px;text-align:center;min-height:440px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lottery-ring{width:min(270px,65vw);aspect-ratio:1;padding:8px;border-radius:50%;background:conic-gradient(from 0deg,#B6A0FF,#7EDBD6,#E9B8D2,#DDBB83,#B6A0FF);box-shadow:0 0 75px rgba(182,160,255,.18);margin:20px 0}
+.lottery-core{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 25%,#27233D,#111421 72%);border:1px solid #ffffff25;display:grid;place-items:center}
+.lottery-core strong{font:700 48px Inter;color:var(--violet)}
+.lottery-result{font-size:17px;font-weight:600;margin:10px 0}
+.dream-page{background:radial-gradient(800px 520px at 20% -5%,rgba(233,184,210,.11),transparent 65%),radial-gradient(750px 500px at 90% 80%,rgba(182,160,255,.12),transparent 65%)}
+.dream-page .panel{background:linear-gradient(145deg,#211D32,#141827);border-color:rgba(233,184,210,.14)}
+.game-card{padding:18px;min-height:230px;display:flex;flex-direction:column;justify-content:space-between;transition:.22s}
+.game-card:hover{transform:translateY(-3px);border-color:rgba(182,160,255,.35)}
+.game-art{height:105px;border-radius:15px;margin-bottom:17px;position:relative;overflow:hidden;background:radial-gradient(circle at 25% 20%,#F0C5DA,transparent 40%),linear-gradient(135deg,#9C91D3,#485F83)}
+.game-art:after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;border:1px solid #ffffff55;right:18px;top:12px;box-shadow:0 0 0 15px #ffffff0b,0 0 0 30px #ffffff08}
+.game-card h3{font-size:15px}.game-card p{font-size:11px;margin-bottom:12px}
+.neon-page{background:radial-gradient(800px 550px at 50% 0%,rgba(126,219,214,.12),transparent 66%),radial-gradient(650px 450px at 100% 100%,rgba(182,160,255,.10),transparent 65%)}
+.neon-page .panel{background:linear-gradient(145deg,#101827,#0D1220);border-color:rgba(126,219,214,.17)}
+.neon-page .eyebrow{color:var(--cyan)}
+.chat-layout{display:grid;grid-template-columns:260px 1fr;gap:16px}
+.chat-side{padding:20px}
+.chat-person{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}
+.chat-window{min-height:430px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.chat-messages{flex:1;display:flex;flex-direction:column;gap:12px}
+.bubble{max-width:min(75%,460px);padding:12px 15px;border-radius:16px;background:#1B2333;border:1px solid #ffffff10;font-size:13px;line-height:1.65}
+.bubble.mine{align-self:flex-start;background:linear-gradient(130deg,#15343A,#172334);border-color:rgba(126,219,214,.24);border-bottom-right-radius:5px}
+.bubble.theirs{align-self:flex-end;background:linear-gradient(130deg,#24203A,#1A2030);border-color:rgba(182,160,255,.22);border-bottom-left-radius:5px}
+.chat-compose{display:flex;gap:9px;padding-top:16px;border-top:1px solid var(--line)}
+.chat-compose .input{flex:1}
+.partner-hero{padding:32px;display:flex;align-items:center;gap:24px;background:radial-gradient(500px 300px at 5% 0%,rgba(221,187,131,.1),transparent 70%),linear-gradient(140deg,#171D2B,#111724)}
+.partner-details{flex:1}
+.partner-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.settings-layout{display:grid;grid-template-columns:230px 1fr;gap:18px}
+.settings-menu{padding:12px;height:max-content}
+.settings-menu button{display:flex;align-items:center;gap:11px;width:100%;padding:13px;border:0;border-radius:11px;background:transparent;color:var(--muted);text-align:right;font-size:12px}
+.settings-menu button.active{background:var(--gold-soft);color:var(--gold)}
+.settings-content{padding:28px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:19px 0;border-bottom:1px solid var(--line)}
+.setting-row:last-child{border:0}
+.setting-row .desc{font-size:11px;color:var(--muted);margin-top:4px}
+.setting-control{width:min(340px,55%)}
+.toggle{width:42px;height:24px;border-radius:99px;background:#384255;border:0;position:relative}
+.toggle:after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;right:3px;transition:.2s}
+.toggle.on{background:#9276D8}.toggle.on:after{right:21px}
+.bottom-nav{position:fixed;z-index:30;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 32px));padding:8px;display:flex;justify-content:space-around;gap:4px;background:rgba(14,19,30,.91);border:1px solid rgba(255,255,255,.12);border-radius:20px;box-shadow:0 18px 60px rgba(0,0,0,.55);backdrop-filter:blur(24px)}
+.bottom-nav.hidden{display:none}
+.bottom-nav button{flex:1;min-width:0;min-height:58px;border:0;border-radius:13px;background:transparent;color:#8994A6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:10px;transition:.2s}
+.bottom-nav button svg{width:18px;height:18px}
+.bottom-nav button.active{background:var(--gold-soft);color:var(--gold)}
+.bottom-nav button.active[data-page="games"]{background:var(--violet-soft);color:var(--violet)}
+.bottom-nav button.active[data-page="chat"]{background:var(--cyan-soft);color:var(--cyan)}
+.mobile-world-tabs{display:none}
+.toast{position:fixed;z-index:50;top:18px;left:50%;transform:translateX(-50%) translateY(-20px);opacity:0;pointer-events:none;background:#182234;border:1px solid var(--line-strong);border-radius:12px;padding:12px 17px;font-size:12px;box-shadow:var(--shadow);transition:.25s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.demo-label{font-size:10px;color:#8E9AAE;border:1px dashed #ffffff26;padding:5px 9px;border-radius:8px}
+@media(max-width:980px){
+ .shell{padding:18px 24px 112px}.grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .login-layout{gap:25px}.login-orbit{width:300px}
+ .chat-layout{grid-template-columns:210px 1fr}
+}
+@media(max-width:720px){
+ .shell{padding:14px 15px 112px}.topbar{height:60px;margin-bottom:23px}
+ .top-link .top-link-text{display:none}.profile-name{font-size:11px}.profile-state{font-size:9px}
+ .grid-2,.grid-3{grid-template-columns:1fr}.grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hero{min-height:340px;padding:28px}.section-head{align-items:flex-start;flex-direction:column}
+ .login-layout{grid-template-columns:1fr;min-height:auto;gap:20px}.login-story{padding:12px 0 0;text-align:center}
+ .login-story h1{font-size:38px}.login-story p{max-width:480px;margin:auto}
+ .login-orbit{display:none}.login-card{max-width:480px}
+ .world-hero{min-height:300px;padding:27px}.feature-banner{align-items:flex-start;flex-direction:column}
+ .chat-layout{grid-template-columns:1fr}.chat-side{display:none}.chat-window{min-height:400px}
+ .settings-layout{grid-template-columns:1fr}.settings-menu{display:flex;overflow:auto;gap:5px}
+ .settings-menu button{white-space:nowrap;width:auto;flex:none}.settings-content{padding:20px}
+ .partner-hero{align-items:flex-start;flex-wrap:wrap;padding:24px}.partner-details{min-width:180px}
+ .setting-row{align-items:flex-start;flex-direction:column;gap:12px}.setting-control{width:100%}
+ .mobile-world-tabs{display:flex;margin-bottom:18px}
+}
+@media(max-width:420px){
+ .shell{padding-inline:12px}.grid-4{gap:10px}.game-card{padding:13px;min-height:205px}
+ .bottom-nav{width:calc(100% - 18px);bottom:max(8px,env(safe-area-inset-bottom));padding:5px}
+ .bottom-nav button{min-height:54px;font-size:9px}.bottom-nav button svg{width:17px;height:17px}
+ .login-card{padding:23px 19px}.player-frame{min-height:230px}
+ .player-controls{gap:10px}.partner-hero .avatar.large{width:68px;height:68px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+ <symbol id="i-sawa" viewBox="0 0 24 24"><path d="M18.5 6.5C16.8 4.8 14.8 4 12 4 7.5 4 4 6.2 4 9.3c0 2.7 2.2 3.8 7.8 4.7 5.1.8 8.2 1.8 8.2 5 0 3.1-3.5 5-8 5-3 0-5.6-.9-7.5-2.7"/><path d="M5.5 17.5c1.7 1.7 3.8 2.5 6.5 2.5"/></symbol>
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></symbol>
+ <symbol id="i-world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7z"/></symbol>
+ <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M7 7h.01M17 17h.01M17 7h.01M7 17h.01"/></symbol>
+ <symbol id="i-game" viewBox="0 0 24 24"><path d="M6 9h12a4 4 0 0 1 3.8 5l-1 3a2 2 0 0 1-3.2 1l-2.6-2H9l-2.6 2a2 2 0 0 1-3.2-1l-1-3A4 4 0 0 1 6 9Z"/><path d="M7 12v4M5 14h4M16 13h.01M19 15h.01"/></symbol>
+ <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 8.8c0 5.2-8.8 11-8.8 11S3.2 14 3.2 8.8A4.8 4.8 0 0 1 12 6.1a4.8 4.8 0 0 1 8.8 2.7Z"/></symbol>
+ <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2 1-1.4 2.4-1.5-.5a8 8 0 0 1-1.7 1l-.3 1.6h-2.8l-.3-1.6a8 8 0 0 1-1.7-1l-1.5.5-1.4-2.4 1.2-1a7 7 0 0 1 0-2l-1.2-1 1.4-2.4 1.5.5a8 8 0 0 1 1.7-1l.3-1.6h2.8l.3 1.6a8 8 0 0 1 1.7 1l1.5-.5 1.4 2.4-1.2 1a7 7 0 0 1 0 2Z"/></symbol>
+ <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+ <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8z"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+ <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></symbol>
+ <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM17 9a5 5 0 0 1 0 6M19 5a9 9 0 0 1 0 14"/></symbol>
+ <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></symbol>
+ <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="m17 10 4-3v10l-4-3z"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+<div class="app">
+<div class="ambient"></div><div class="toast" id="toast" role="status"></div>
+<main class="shell">
+<header class="topbar">
+ <div class="brand"><div class="brand-symbol"><svg><use href="#i-sawa"/></svg></div><span>SAWA</span></div>
+ <div class="top-right">
+  <button class="top-link" id="globeLang" type="button" aria-label="اللغة / Language" title="اللغة / Language"><svg><use href="#i-world"/></svg><span class="top-link-text">اللغة</span></button>
+  <button class="profile-chip" data-go="settings" style="background:none;border:0;color:inherit;cursor:pointer;display:flex;align-items:center;gap:9px;text-align:right"><div class="avatar" id="topAvatar">م</div><div><div class="profile-name">ملف الحساب</div><div class="profile-state">حسابي</div></div></button>
+ </div>
+</header>
+
+<section class="page active" id="login">
+ <div class="login-layout">
+  <div class="login-story">
+   <div class="eyebrow">A WORLD OF TWO</div>
+   <h1>مش مجرد تطبيق.<br><span style="color:var(--gold)">دي مساحتكم سوا.</span></h1>
+   <p>عالم شخصي ليك، وعالم مشترك ليكم. أفلام، لعب، وكلام — في تجربة واحدة معمولة عشان تجمعكم.</p>
+   <div class="login-orbit"><div class="orbit-core"><svg><use href="#i-sawa"/></svg></div></div>
+  </div>
+  <div class="panel login-card">
+   <div class="brand"><div class="brand-symbol"><svg><use href="#i-sawa"/></svg></div><span>SAWA</span></div>
+   <h2>أهلًا بعودتك</h2><p>سجّل دخولك وافتح عالمك.</p>
+   <div class="field"><label for="username">اسم المستخدم</label><input id="username" class="input" placeholder="اسم المستخدم" autocomplete="username" dir="ltr"></div>
+   <div class="field"><label for="password">كلمة المرور</label><input id="password" class="input" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="ltr"></div>
+   <label style="display:flex;align-items:center;gap:10px;margin:14px 2px;font-weight:800;cursor:pointer"><input type="checkbox" id="rememberMe" style="width:20px;height:20px;accent-color:#E9B76C"> تذكرني — ادخلني على طول المرة الجاية</label>
+   <button class="btn block" id="uiLogin">دخول إلى SAWA <svg><use href="#i-arrow"/></svg></button>
+   <div class="login-links"><button id="uiForgot">نسيت كلمة المرور؟</button><button id="uiRegister">إنشاء حساب جديد</button></div>
+   <div id="uiLoginErr" style="color:#ff8a8a;font-weight:800;text-align:center;min-height:22px"></div><div class="login-foot"><svg style="width:13px;height:13px;vertical-align:middle"><use href="#i-lock"/></svg> جلسة خاصة وآمنة — التجربة الكاملة للحسابات المسجلة</div>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="myworld">
+ <div class="panel panel-pad" id="profileHeader" style="display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap">
+  <img id="profilePhotoHeader" alt="صورتك" style="width:64px;height:64px;flex:0 0 auto;border-radius:50%;object-fit:cover;border:3px solid #E9B76C;display:none">
+  <div class="avatar large" id="profileAvatarHeader">م</div>
+  <div style="flex:1 1 140px;min-width:0;overflow:hidden"><div class="eyebrow">حسابك</div><h2 id="profileNameHeader" style="margin:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:22px">حسابي</h2><div class="tiny muted" id="profileUsernameHeader" dir="ltr" style="text-align:right"></div></div>
+  <button class="btn secondary" data-go="settings" style="flex:0 0 auto;white-space:nowrap">⚙️ الإعدادات</button>
+ </div>
+ <div class="mobile-world-tabs world-switch"><button class="active" data-go="myworld">MY WORLD</button><button data-go="ourworld">OUR WORLD</button></div>
+ <div class="grid-2">
+  <div class="panel hero">
+   <div class="hero-content">
+    <div class="eyebrow">MY WORLD <span style="opacity:.55">/ 01</span></div>
+    <h1>مساحتك.<br><span style="color:var(--gold)">اختياراتك.</span></h1>
+    <p>هنا تبدأ تجربتك الشخصية. حسابك، تفضيلاتك، والطريق لعالمكم المشترك.</p>
+    <div class="hero-actions"><button class="btn" data-go="ourworld">افتح عالمنا <svg><use href="#i-arrow"/></svg></button><button class="btn secondary" data-go="settings">إعدادات حسابك</button></div>
+   </div>
+  </div>
+  <div class="hero-side">
+   <div class="panel info-card"><div class="info-top"><div class="icon-box"><svg><use href="#i-user"/></svg></div><span class="pill">ملفك الشخصي</span></div><div><h3>مساحتك الخاصة</h3><p class="tiny">الاسم والصورة واللغة وتفضيلات الحساب.</p></div><button class="btn secondary" data-go="settings">إدارة الحساب</button></div>
+   <div class="panel info-card"><div class="info-top"><div class="icon-box violet"><svg><use href="#i-heart"/></svg></div><span class="pill">رابط ثابت</span></div><div><h3>شريكك في SAWA</h3><p class="tiny">شريك واحد في الوقت نفسه، وعلاقة مستقلة عن الغرفة.</p></div><button class="btn secondary" data-go="partner">عرض الشريك</button></div>
+  </div>
+ </div>
+ <div class="section-label"><h3>اختصاراتك</h3><span class="eyebrow">QUICK ACCESS</span></div>
+ <div class="grid-3">
+  <article class="panel quick-card"><div class="icon-box"><svg><use href="#i-film"/></svg></div><div><h3>غرفة المشاهدة</h3><p class="tiny">ارجعوا للفيلم وشغّلوا لحظتكم.</p></div><button class="btn secondary" data-go="watch">افتح المشاهدة</button></article>
+  <article class="panel quick-card"><div class="icon-box violet"><svg><use href="#i-dice"/></svg></div><div><h3>اختيار بالقرعة</h3><p class="tiny">سيبوا الاختيار للحظ من قائمتكم.</p></div><button class="btn secondary" data-go="lottery">ابدأوا القرعة</button></article>
+  <article class="panel quick-card"><div class="icon-box cyan"><svg><use href="#i-game"/></svg></div><div><h3>مساحة اللعب</h3><p class="tiny">أربع ألعابكم الحالية في مكان واحد.</p></div><button class="btn secondary" data-go="games">افتح الألعاب</button></article>
+ </div>
+</section>
+
+<section class="page" id="ourworld">
+ <div class="mobile-world-tabs world-switch"><button data-go="myworld">MY WORLD</button><button class="active" data-go="ourworld">OUR WORLD</button></div>
+ <div class="section-head"><div><div class="eyebrow">OUR WORLD / 02</div><h2>عالمكم المشترك.</h2><p>مساحة ثابتة تجمعكم، سواء كنتم داخل غرفة أو خارجها.</p></div><span class="pill"><i class="status-dot"></i> مساحة الشريكين</span></div>
+ <div class="grid-2">
+  <div class="panel world-hero"><div class="eyebrow">JUST THE TWO OF YOU</div><h1>كل حاجة<br><span class="shared-accent">بتحلى سوا.</span></h1><p>اختاروا فيلم، العبوا جولة، أو افتحوا كلامكم. كل ده من مكان واحد.</p><div class="hero-actions"><button class="btn violet" data-go="watch">ابدأوا المشاهدة <svg><use href="#i-arrow"/></svg></button><button class="btn secondary" data-go="chat">افتحوا الشات</button></div></div>
+  <div class="panel shared-card panel-pad"><div class="info-top"><div><div class="eyebrow" style="color:var(--violet)">YOUR SHARED SPACE</div><h3 style="margin-top:9px">مساحتكم</h3></div><div class="icon-box"><svg><use href="#i-heart"/></svg></div></div>
+   <div class="shared-list"><div class="thumb"></div><div class="grow"><b>قائمة أفلامنا</b><small>القائمة المشتركة بين الحسابين</small></div><button class="icon-btn" data-go="lottery"><svg><use href="#i-arrow"/></svg></button></div>
+   <div class="shared-list"><div class="thumb" style="background:linear-gradient(145deg,#B9A2E7,#313B5C)"></div><div class="grow"><b>ألعابنا</b><small>ألعاب موجودة في التطبيق</small></div><button class="icon-btn" data-go="games"><svg><use href="#i-arrow"/></svg></button></div>
+   <div class="shared-list"><div class="thumb" style="background:linear-gradient(145deg,#70C9C6,#243C4B)"></div><div class="grow"><b>كلامنا</b><small>مساحة التواصل الخاصة</small></div><button class="icon-btn" data-go="chat"><svg><use href="#i-arrow"/></svg></button></div>
+  </div>
+ </div>
+ <div class="section-label"><h3>ابدأوا من هنا</h3><span class="eyebrow">TOGETHER</span></div>
+ <div class="grid-3">
+  <article class="panel quick-card shared-card"><div class="icon-box"><svg><use href="#i-film"/></svg></div><div><h3>سينما هادية</h3><p class="tiny">شاشة مشاهدة مصممة عشان تركزوا في الفيلم.</p></div><button class="btn violet" data-go="watch">المشاهدة</button></article>
+  <article class="panel quick-card shared-card"><div class="icon-box"><svg><use href="#i-dice"/></svg></div><div><h3>الاختيار عليكم؟</h3><p class="tiny">خلّوا القرعة تختار من القائمة.</p></div><button class="btn violet" data-go="lottery">القرعة</button></article>
+  <article class="panel quick-card shared-card"><div class="icon-box"><svg><use href="#i-game"/></svg></div><div><h3>جولة لعب</h3><p class="tiny">ادخلوا على الألعاب المتاحة.</p></div><button class="btn violet" data-go="games">اللعب</button></article>
+ </div>
+ <p class="tiny" style="margin-top:18px"></p>
+</section>
+
+<section class="page cinema-page" id="watch">
+ <div class="section-head"><div><div class="eyebrow">CINEMA EXPERIENCE / 01</div><h2>الفيلم هو الحكاية.</h2><p>واجهة سينمائية هادئة؛ أقل عناصر ممكنة وأكبر مساحة للمشاهدة.</p></div><span class="pill"><i class="status-dot"></i> حالة الاتصال</span></div>
+ <div class="grid-2">
+  <div class="player-frame" id="playerFrame">
+   <button class="player-center"><svg><use href="#i-play"/></svg></button>
+   <div class="player-overlay"><div class="progress"><span></span></div><div class="player-controls"><button class="control-icon"><svg><use href="#i-play"/></svg></button><button class="control-icon"><svg><use href="#i-volume"/></svg></button><span>00:00 / 00:00</span><span class="spacer"></span><button class="control-icon"><svg><use href="#i-mic"/></svg></button><button class="control-icon"><svg><use href="#i-camera"/></svg></button><button class="control-icon"><svg><use href="#i-expand"/></svg></button></div></div>
+  </div>
+  <aside class="panel cinema-aside">
+   <div class="eyebrow">TONIGHT'S SESSION</div><h3 style="font-size:21px;margin-top:10px">اختاروا فيلمكم</h3><p class="tiny">أضيفوا فيلمًا إلى القائمة المشتركة أو اختاروا واحدًا موجودًا بالفعل.</p>
+   <div class="field"><label>اسم الفيلم</label><input class="input" placeholder="اكتب اسم الفيلم هنا"></div><button class="btn block"><svg><use href="#i-plus"/></svg> أضف للقائمة</button>
+   <div class="rule"></div><div class="info-top"><b style="font-size:12px">قائمة أفلامنا</b><span class="pill"></span></div>
+   <div class="movie-queue"><div class="queue-item"><div class="queue-cover"></div><div><b></b><small></small></div></div><div class="queue-item"><div class="queue-cover" style="background:linear-gradient(145deg,#777D9D,#252B3B)"></div><div><b></b><small></small></div></div></div>
+  </aside>
+ </div>
+</section>
+
+<section class="page lottery-page" id="lottery">
+ <div class="section-head"><div><div class="eyebrow" style="color:var(--violet)">THE PICK / 02</div><h2>سيبوها للحظ.</h2><p>قرعة مشتركة تختار من قائمة أفلامكم الحالية.</p></div><span class="pill">نتيجة واحدة للطرفين</span></div>
+ <div class="grid-2">
+  <div class="panel lottery-stage"><div class="eyebrow" style="color:var(--violet)">TONIGHT'S PICK</div><div class="lottery-ring"><div class="lottery-core"><div><strong>?</strong><div class="tiny muted">اختيار الليلة</div></div></div></div><div class="lottery-result" id="lotteryResultUI">مستعدين للاختيار؟</div><button class="btn violet" id="drawButton">ابدأوا القرعة</button><p class="tiny" style="margin-top:14px">النتيجة واحدة للطرفين.</p></div>
+  <div class="panel panel-pad"><div class="eyebrow" style="color:var(--violet)">SHARED MOVIE LIST</div><h3 style="margin-top:9px">قائمة أفلامكم</h3><p class="tiny">قائمتكم المشتركة.</p><div class="rule"></div><div class="shared-list"><div class="thumb"></div><div class="grow"><b></b><small></small></div><span class="pill">مشترك</span></div><div class="shared-list"><div class="thumb"></div><div class="grow"><b></b><small></small></div><span class="pill">مشترك</span></div><div class="shared-list"><div class="thumb"></div><div class="grow"><b></b><small></small></div><span class="pill">مشترك</span></div></div>
+ </div>
+</section>
+
+<section class="page dream-page" id="games">
+ <div class="section-head"><div><div class="eyebrow" style="color:var(--rose)">DREAMSCAPE / 03</div><h2>اللعب بطريقتكم.</h2><p>مساحة خفيفة وحالمة، </p></div><span class="pill">GAME HUB</span></div>
+ <div class="grid-4">
+  <article class="panel game-card"><div><div class="game-art"></div><h3>خناقة الستيك مان</h3><p>اسم ووصف اللعبة الفعلية .</p></div><button class="btn violet">فتح اللعبة</button></article>
+  <article class="panel game-card"><div><div class="game-art" style="background:radial-gradient(circle at 75% 20%,#F0D4A7,transparent 40%),linear-gradient(135deg,#B68B9F,#515B7D)"></div><h3>مطبخ سوا</h3><p>اسم ووصف اللعبة الفعلية .</p></div><button class="btn violet">فتح اللعبة</button></article>
+  <article class="panel game-card"><div><div class="game-art" style="background:radial-gradient(circle at 25% 20%,#A7E3DA,transparent 40%),linear-gradient(135deg,#7C8CC2,#394E6B)"></div><h3>سباق الجري</h3><p>اسم ووصف اللعبة الفعلية .</p></div><button class="btn violet">فتح اللعبة</button></article>
+  <article class="panel game-card"><div><div class="game-art" style="background:radial-gradient(circle at 75% 20%,#EFC1D9,transparent 40%),linear-gradient(135deg,#A58CC4,#4E597A)"></div><h3>لعبة الذاكرة</h3><p>اسم ووصف اللعبة الفعلية .</p></div><button class="btn violet">فتح اللعبة</button></article>
+ </div>
+ <div class="panel feature-banner" style="margin-top:18px"><div><div class="eyebrow" style="color:var(--rose)">PLAY TOGETHER</div><h3 style="margin-top:8px">كل جولة ليها حكاية.</h3><p>حافظوا على نتائج اللعب والمزامنة  الحالي.</p></div><div class="icon-box violet"><svg><use href="#i-game"/></svg></div></div>
+</section>
+
+<section class="page neon-page" id="chat">
+ <div class="section-head"><div><div class="eyebrow">NEON CONNECTION / 04</div><h2>المسافة مش في الكلام.</h2><p>شات مستقبلي بتوهج خفيف، وقراءة مريحة من غير زحمة.</p></div><span class="pill"><i class="status-dot"></i> حالة الاتصال</span></div>
+ <div class="chat-layout">
+  <aside class="panel chat-side"><div class="eyebrow" style="color:var(--cyan)">YOUR CONNECTION</div><div class="chat-person"><div class="avatar">ش</div><div><b style="font-size:12px">الشريك</b><div class="tiny muted">شريكك</div></div></div><p class="tiny" style="margin-top:17px">المحادثة الخاصة بين الحسابين.</p></aside>
+  <div class="panel chat-window"><div class="info-top"><div><b style="font-size:13px">المحادثة</b><div class="tiny muted">محادثتكم الخاصة</div></div><span class="pill">CHAT</span></div><div class="rule"></div><div class="chat-messages"><div class="bubble theirs">مساحة الرسائل الواردة .</div><div class="bubble mine"></div></div><div class="chat-compose"><input class="input" placeholder="اكتب رسالة…"><button class="btn cyan">إرسال</button></div></div>
+ </div>
+</section>
+
+<section class="page" id="partner">
+ <div class="section-head"><div><div class="eyebrow">YOUR PERSON</div><h2>شريكك في SAWA.</h2><p>علاقة ثابتة بين حسابين، مستقلة عن الغرفة المؤقتة.</p></div><span class="pill"><i class="status-dot"></i> حالة الارتباط</span></div>
+ <div class="panel partner-hero"><div class="avatar large">ش</div><div class="partner-details"><div class="eyebrow">CONNECTED PARTNER</div><h2 style="margin:8px 0" id="uiPartnerName">لسه مفيش شريك ثابت</h2><p>صورة واسم وحالة الشراكة من شريكك.</p><div class="partner-actions"><button class="btn violet" data-go="ourworld">افتحوا عالمكم</button><button class="btn secondary" id="btnUnlinkPartner" style="display:none">فك الارتباط</button></div>
+<div id="partnerRequestBox" style="margin-top:18px">
+ <div style="display:flex;gap:9px;flex-wrap:wrap"><input class="input" id="partnerUsernameInput" placeholder="اسم مستخدم الشريك" dir="ltr" style="flex:1;min-width:180px"><button class="btn violet" id="btnSendPartnerRequest">ابعت طلب شراكة 💞</button></div>
+ <div id="partnerMsg" style="margin-top:10px;font-weight:800;color:#E9B76C"></div>
+ <div id="incomingPartnerRequests" style="margin-top:14px"></div>
+ <div id="outgoingPartnerRequests" style="margin-top:14px"></div>
+</div></div><span class="pill">شريك واحد</span></div>
+ <div class="grid-2" style="margin-top:17px"><div class="panel panel-pad"><div class="icon-box violet"><svg><use href="#i-world"/></svg></div><h3 style="margin-top:18px">OUR WORLD</h3><p>مساحتكم الدائمة لا تنتهي عند الخروج من الغرفة.</p><button class="btn secondary" style="margin-top:18px" data-go="ourworld">فتح العالم المشترك</button></div><div class="panel panel-pad"><div class="icon-box"><svg><use href="#i-lock"/></svg></div><h3 style="margin-top:18px">إدارة الارتباط</h3><p>فك الارتباط يحتاج تأكيدًا واضحًا، وبعده يمكن ربط شريك جديد.</p><button class="btn secondary" style="margin-top:18px">إعدادات الارتباط</button></div></div>
+</section>
+
+<section class="page" id="settings">
+ <div class="section-head"><div><div class="eyebrow">ACCOUNT PREFERENCES</div><h2>إعدادات عالمك.</h2><p>تحكم في حسابك وتجربتك من مكان واحد.</p></div></div>
+ <div class="settings-layout">
+  <aside class="panel settings-menu"><button class="active"><svg><use href="#i-user"/></svg> الحساب الشخصي</button><button><svg><use href="#i-world"/></svg> اللغة والمظهر</button><button data-go="partner"><svg><use href="#i-heart"/></svg> الشريك الثابت</button><button><svg><use href="#i-lock"/></svg> الأمان والجلسة</button></aside>
+  <div class="panel settings-content">
+   <div class="eyebrow">PROFILE</div><h3 style="margin-top:9px">بيانات الحساب</h3>
+   <div style="display:flex;align-items:center;gap:16px;margin:16px 0">
+    <img id="settingsPhoto" alt="صورتك" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid #E9B76C;display:none">
+    <div class="avatar large" id="settingsAvatar">م</div>
+    <div><h3 id="settingsName" style="margin:0">حسابي</h3><div class="tiny muted" id="settingsUsername" dir="ltr" style="text-align:right"></div></div>
+   </div>
+   <div class="setting-row"><div><b>الاسم الظاهر</b><div class="desc">الاسم الذي يظهر للشريك داخل التطبيق، ولا يغيّر Username.</div></div><div class="setting-control" style="display:flex;gap:8px"><input class="input" id="uiSetName" placeholder="اسمك" style="flex:1"><button class="btn secondary" id="uiSaveName">حفظ</button></div></div>
+   <div class="setting-row"><div><b>صورة الحساب</b><div class="desc">تظهر في ملفك وعالمكم المشترك.</div></div><button class="btn secondary" id="uiChangePhoto" type="button">تغيير الصورة</button><input type="file" id="uiPhotoInput" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;overflow:hidden"></div>
+   <div class="setting-row"><div><b>لغة التطبيق</b><div class="desc">عربية RTL أو English LTR بشكل كامل.</div></div><select class="input setting-control" id="uiLang" aria-label="لغة التطبيق"><option value="ar">العربية</option><option value="en">English</option></select></div>
+   <div class="setting-row"><div><b>الشريك الثابت</b><div class="desc">حساب واحد فقط في الوقت نفسه.</div></div><button class="btn violet" data-go="partner">إدارة الشريك</button></div>
+   <div id="settingsStatus" class="tiny" style="min-height:18px;color:var(--gold);font-weight:700"></div><div class="setting-row"><div><b>تسجيل الخروج</b><div class="desc">إنهاء الجلسة وتنظيف بيانات الحساب من الواجهة.</div></div><button class="btn ghost" id="uiLogout">تسجيل الخروج</button></div>
+  </div>
+ </div>
+</section>
+</main>
+
+<nav class="bottom-nav hidden" id="bottomNav" aria-label="التنقل الرئيسي">
+ <button data-page="watch"><svg><use href="#i-film"/></svg><span>المشاهدة</span></button>
+ <button data-page="lottery"><svg><use href="#i-dice"/></svg><span>القرعة</span></button>
+ <button data-page="games"><svg><use href="#i-game"/></svg><span>اللعب</span></button>
+ <button data-page="partner"><svg><use href="#i-heart"/></svg><span>شريكك</span></button>
+ <button data-page="settings"><svg><use href="#i-settings"/></svg><span>الإعدادات</span></button>
+</nav>
+</div>
+<script>
+const pages=[...document.querySelectorAll('.page')];
+const nav=document.getElementById('bottomNav');
+const toastEl=document.getElementById('toast');
+let toastTimer;
+function toast(message){
+ toastEl.textContent=message;toastEl.classList.add('show');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2600);
+}
+function showPage(id){
+ const target=document.getElementById(id);if(!target)return;
+ pages.forEach(p=>p.classList.toggle('active',p.id===id));
+ nav.classList.toggle('hidden',id==='login');
+ nav.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
+ document.body.dataset.theme=id==='watch'?'cinema':id==='games'?'dream':id==='chat'?'neon':'base';
+ window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',()=>showPage(el.dataset.go)));
+nav.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',()=>showPage(el.dataset.page)));
+</script>
+<div id="engine" style="display:none">
+<div class="wrap">
+<h1>🎬 سوا</h1><div style="text-align:center;color:#F5B942;font-weight:800;margin-bottom:6px">ليلتنا سوا 🍿</div>
+
+<div id="lobby">
+  <div class="card" id="accountCard">
+    <h2>👤 حسابي</h2>
+    <div id="accountStatus" style="text-align:center;font-weight:800;color:#a7b2c5">دخول كضيف — اعمل حساب عشان أفلامك وصورتك يتحفظوا</div>
+    <img id="myPhoto" class="hidden" style="width:84px;height:84px;border-radius:50%;object-fit:cover;display:block;margin:10px auto;border:3px solid #F5B942">
+    <input type="text" id="accEmail" placeholder="اسم المستخدم" style="direction:ltr;text-align:left">
+    <input type="text" id="accPass" placeholder="كلمة السر" style="-webkit-text-security:disc">
+    <div class="row"><button class="green" id="btnLogin">دخول</button><button class="alt" id="btnRegister">حساب جديد</button></div>
+    <label class="file">🖼️ حط صورتك<input type="file" id="photoInput" accept="image/*" class="hidden"></label>
+    <button class="ghost hidden" id="btnLogout">خروج من الحساب</button>
+    
+<div id="settingsBox" class="hidden" style="margin-top:14px;text-align:right">
+<h3 style="margin:8px 0">⚙️ الإعدادات</h3>
+<input type="text" id="setName" placeholder="غيّر اسمك">
+<button class="alt" id="btnSetName">حفظ الاسم</button>
+<label class="file">🖼️ غيّر صورتك<input type="file" id="photoInput2" accept="image/*" class="hidden"></label>
+<button class="ghost" id="btnLang">🌐 اللغة: عربي / English</button>
+<input type="text" id="setPartner" placeholder="اسم الشريك الثابت (يوزر)">
+<button class="green" id="btnSetPartner">💞 ابعت طلب شراكة</button>
+<div id="partnerStatus" style="text-align:center;color:#A78BFA;font-weight:800"></div>
+</div>
+<button class="ghost" id="btnGuest">ادخل كضيف من غير حساب</button>
+  </div>
+  
+<div id="worlds" class="hidden" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0">
+<button id="btnMyWorld" style="padding:26px 8px;border-radius:22px;background:linear-gradient(135deg,#A78BFA,#6D28D9)">🌍<br>MY WORLD<br><small>عالمي</small></button>
+<button id="btnOurWorld" style="padding:26px 8px;border-radius:22px;background:linear-gradient(135deg,#E9B76C,#FF6B6B);color:#1A1205">💞<br>OUR WORLD<br><small>عالمنا</small></button>
+</div>
+<script>
+setInterval(()=>{const lo=document.getElementById('btnLogout');const w=document.getElementById('worlds');if(lo&&w&&!lo.classList.contains('hidden'))w.classList.remove('hidden');},600);
+document.addEventListener('click',e=>{
+ if(e.target.closest&&e.target.closest('#btnMyWorld')){document.getElementById('accountCard').scrollIntoView({behavior:'smooth'});}
+ if(e.target.closest&&e.target.closest('#btnOurWorld')){const c=document.getElementById('createCard');c.classList.remove('hidden');document.getElementById('joinCard').classList.remove('hidden');c.scrollIntoView({behavior:'smooth'});}
+});
+</script>
+<div class="card hidden" id="createCard">
+    <h2>🎬 ليلتكم تبدأ هنا</h2>
+    <input type="text" id="myName" placeholder="اسمك" maxlength="24" class="hidden">
+    <button class="alt" id="btnCreate">🎟️ اعمل غرفة جديدة</button>
+  </div>
+  <div class="card hidden" id="joinCard">
+    <h2>أو صاحبك عمل الغرفة؟</h2>
+    <input type="text" class="code" id="joinCode" placeholder="CODE" maxlength="6">
+    <button class="green" id="btnJoin">ادخل 🚪</button>
+  </div>
+  <div class="ok" id="lobbyStatus"></div>
+  <div class="err" id="lobbyErr"></div>
+  <button class="alt hidden" id="btnLobbyRetry">🔁 إعادة محاولة الاتصال</button>
+</div>
+
+<div id="room" class="hidden">
+  <div class="card" id="roomHead">
+    <div class="bigcode" id="roomCodeShow"></div>
+    <div class="row">
+      <button class="ghost" id="btnCopyCode">انسخ الكود</button>
+      <button class="ghost" id="btnCopyLink">انسخ اللينك</button>
+    </div>
+    <div class="names">
+      <div class="seat on" id="seatMe">أنا</div>
+      <div class="seat" id="seatPeer">مستني صاحبك…</div>
+    </div>
+    <button class="red" id="btnExit">🚪 اخرج واقفل المايك والكاميرا</button>
+    <div class="ok" id="roomOk"></div>
+    <div class="err" id="roomErr"></div>
+    <button class="alt hidden" id="btnRetryConn">🔁 إعادة محاولة الاتصال</button>
+  </div>
+
+  <div class="card" id="moviesCard">
+    <h2>🍿 أفلامنا</h2>
+    <div id="movieSyncStatus" style="text-align:center;font-weight:800;color:#a7b2c5;margin-bottom:6px">مستني صاحبك</div>
+    <div class="row">
+      <input type="text" id="movieInput" placeholder="اسم فيلم" style="flex:3">
+      <button class="alt" id="btnAddMovie" style="flex:1">ضيف ➕</button>
+    </div>
+    <div id="movieList"></div>
+    <h2 style="margin-top:16px">🎲 قرعة</h2>
+    <div id="pickStatus" style="text-align:center;font-weight:700">دوس على فيلم من اللي فوق عشان تختاره</div>
+    <div id="lotteryResult"></div>
+    <button class="green hidden" id="btnNewLottery">🎲 قرعة جديدة</button>
+  </div>
+
+  <div class="card" id="watchCard">
+    <h2>▶️ نتفرج سوا</h2>
+    <div id="watchTitle" style="text-align:center;font-weight:800;color:#F5B942"></div>
+    <div id="playerWrap">
+      <div id="playerPlaceholder">🎬</div>
+      <video id="watchVideo" playsinline class="hidden"></video>
+      <video id="remoteWatch" autoplay playsinline class="hidden"></video>
+      <video id="remoteVideo" autoplay playsinline class="pip hidden"></video>
+      <video id="localVideo" autoplay playsinline muted class="pip hidden"></video>
+      <button id="btnUnmute" class="hidden" style="position:absolute;z-index:8;top:42%;left:50%;transform:translateX(-50%);width:auto;background:#F5B942;color:#101c33">🔊 شغّل الصوت</button>
+      <div id="playerControls">
+        <button id="btnPlayPause">▶️</button>
+        <button id="btnBack10">⏪ 10</button>
+        <input type="range" id="seekBar" min="0" max="0" step="0.1" value="0">
+        <span id="timeLabel">0:00 / 0:00</span>
+        <button id="btnFwd10">10 ⏩</button>
+        <button id="btnFullscreen">⛶ كبّر</button>
+      </div>
+    </div>
+    <div class="row">
+      <button class="ghost" id="btnMic">🎤 شغّل المايك</button>
+      <button class="ghost" id="btnCam">📷 شغّل الكاميرا</button>
+    </div>
+    <label class="file">📁 اختار الفيلم من موبايلك<input type="file" id="fileInput" accept="video/*" class="hidden"></label>
+    <button class="green" id="btnStream">📡 شغّل عندي وابعتله</button>
+  </div>
+
+  <div class="card" id="chatCard">
+    <h2>💬 شات</h2>
+    <div class="chatbox" id="chatBox"></div>
+    <div class="row">
+      <input type="text" id="chatInput" placeholder="اكتب…" style="flex:3">
+      <button class="alt" id="btnChat" style="flex:1">ابعت</button>
+    </div>
+  </div>
+
+  <div class="card" id="gamesCard">
+    <h2>🕹️ ألعاب</h2>
+    <div class="tabs">
+      <button data-game="fight" class="sel">🥊 خناقة</button>
+      <button data-game="kitchen">🍔 مطبخ</button>
+      <button data-game="race">🏃 سباق</button>
+      <button data-game="memory">🧠 ذاكرة</button>
+    </div>
+
+    <div id="game-fight">
+      <canvas id="fightCanvas" width="520" height="240"></canvas>
+      <div id="hpMeLabel" style="font-weight:800"></div>
+      <div class="hpbar"><i id="hpMe" style="width:100%"></i></div>
+      <div id="hpPeerLabel" style="font-weight:800"></div>
+      <div class="hpbar enemy"><i id="hpPeer" style="width:100%"></i></div>
+      <div class="score" id="fightMsg"></div>
+      <div class="row">
+        <button class="alt" data-move="punch">👊 لكمة</button>
+        <button class="alt" data-move="kick">🦵 شلوت</button>
+      </div>
+      <div class="row">
+        <button class="ghost" data-move="block">🛡️ صد</button>
+        <button class="ghost" data-move="dodge">💨 زوغان</button>
+      </div>
+      <button class="green hidden" id="btnFightAgain">🔁 جولة جديدة</button>
+    </div>
+
+    <div id="game-kitchen" class="hidden">
+      <canvas id="kitchenCanvas" width="520" height="170"></canvas>
+      <div class="score" id="kitchenOrder"></div>
+      <div class="score" id="kitchenScore">النقط: 0</div>
+      <div class="row" id="kitchenBtns"></div>
+    </div>
+
+    <div id="game-race" class="hidden">
+      <canvas id="raceCanvas" width="520" height="190"></canvas>
+      <div class="score" id="raceMsg"></div>
+      <button class="alt" id="btnRaceTap" style="font-size:22px;padding:20px">🏃 اجري! دوس بسرعة</button>
+      <button class="green" id="btnRaceAgain">🔁 سباق جديد</button>
+    </div>
+
+    <div id="game-memory" class="hidden">
+      <div class="score" id="memoryMsg">دوس ابدأ وبص على الترتيب</div>
+      <div class="score" id="memoryScore" style="font-size:17px"></div>
+      <div class="memgrid" id="memGrid"></div>
+      <button class="alt" id="btnMemoryStart">▶️ ابدأ</button>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const S={peer:null,conn:null,isHost:false,code:'',myName:'',peerName:'',peerId:'',
+ myMovies:[],peerMovies:[],myPick:'',peerPick:'',avStream:null,avCall:null,watchCall:null,
+ applyingRemote:false,streaming:false,receiving:false,watchStream:null,inWatchCall:null,leaving:false,remoteState:{duration:0,currentTime:0,paused:true,ts:0},
+ partnerId:'',uid:'',peerUid:'',fbReady:false,inRoom:false,connectedOnce:false,joining:false,reconnecting:false,reconnectTries:0,reconnectTimer:null,joinTimer:null,lastSeen:0,lotteryBusy:false,hostIdRetries:0,byeReceived:false};
+function showErr(el,msg){el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',6000);}
+function showOk(msg){const e=$('roomOk');e.textContent=msg;e.style.display='block';setTimeout(()=>e.style.display='none',3500);}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function send(obj){if(S.conn&&S.conn.open)S.conn.send(obj);}
+try{S.myMovies=JSON.parse(localStorage.getItem('sawa-my-movies')||'[]');if(!Array.isArray(S.myMovies))S.myMovies=[];}catch(e){S.myMovies=[];}
+try{S.myPick=localStorage.getItem('sawa-my-pick')||'';}catch(e){}
+function saveMyPick(){try{localStorage.setItem('sawa-my-pick',S.myPick||'');}catch(e){}
+ if(S.uid&&S.code&&typeof firebase!=='undefined'&&S.fbReady){
+   const field=S.isHost?'state.hostPick':'state.guestPick';
+   const upd={};upd[field]=S.myPick||'';
+   firebase.firestore().collection('rooms').doc(S.code).update(upd).catch(()=>{});
+ }}
+function saveMyMovies(){try{localStorage.setItem('sawa-my-movies',JSON.stringify(S.myMovies));}catch(e){}if(typeof saveAccountData==='function')saveAccountData();}
+function syncMovies(){send({t:'movies',list:S.myMovies});}
+function updateMovieSyncStatus(){
+ const el=$('movieSyncStatus');if(!el)return;
+ const on=!!(S.conn&&S.conn.open&&S.peerName);
+ el.textContent=on?'🟢 متصل — الأفلام بتتشارك':'مستني صاحبك';
+ el.style.color=on?'#16a37a':'#a7b2c5';
+}
+setInterval(()=>{if(S.conn&&S.conn.open){send({t:'ping'});if(!S.streaming&&!S.receiving){syncMovies();send({t:'movies-request'});}}updateMovieSyncStatus();},3000);
+function genCode(){const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+
+const qs=new URLSearchParams(location.search);
+if(qs.get('room'))$('joinCode').value=qs.get('room').toUpperCase().slice(0,6);
+
+
+/* ===== Firebase room admission (server-side security) =====
+   Anonymous Auth = device identity. Firestore rooms/{code} transaction
+   admits exactly host + one guest; a third person is rejected by the
+   transaction AND by Firestore rules. PeerJS is transport only and is
+   started only after Firestore admits this device. If Firebase/Auth is
+   unavailable or Anonymous Auth is not enabled, entry FAILS SAFE:
+   no room is entered and PeerJS is never started. */
+const FB_CONFIG={"apiKey": "AIzaSyD-3cLv3nMtTgDh8LjCIQnCMyV5o36FHA4", "appId": "1:170837456036:web:5b45610ce6a2008df96231", "authDomain": "sawa-app-22ebb.firebaseapp.com", "messagingSenderId": "170837456036", "projectId": "sawa-app-22ebb", "storageBucket": "sawa-app-22ebb.firebasestorage.app"};
+let fbAuthPromise=null;
+function ensureAuth(){
+ if(fbAuthPromise)return fbAuthPromise;
+ fbAuthPromise=(async()=>{
+   if(typeof firebase==='undefined')throw {code:'fb-missing'};
+   if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
+   const auth=firebase.auth();
+   const restored=await new Promise(r=>{const un=auth.onAuthStateChanged(u=>{un();r(u);});});
+   const user=restored||(await auth.signInAnonymously()).user;
+   if(user&&!user.isAnonymous)setTimeout(()=>loadAccountData(user),0);
+   S.uid=user.uid;S.fbReady=true;
+   return S.uid;
+ })().catch(e=>{fbAuthPromise=null;throw e;});
+ return fbAuthPromise;
+}
+function fbErrMsg(e){
+ const c=(e&&e.code)||'';
+ if(c==='room-not-found')return 'الكود ده مش موجود، اتأكد منه وجرّب تاني';
+ if(c==='room-full')return 'الغرفة مليانة، فيها اتنين خلاص';
+ if(c==='auth/operation-not-allowed')return 'تسجيل الدخول المجهول مش مفعّل لسه في Firebase، الغرفة مش هتفتح لحد ما يتفعّل';
+ if(c==='permission-denied')return 'الغرفة مليانة أو الكود غلط';
+ if(c==='fb-missing')return 'خدمة الأمان مش محمّلة، حدّث الصفحة وجرّب تاني';
+ return 'مش عارفين نتحقق من الغرفة دلوقتي، اتأكد من النت وجرّب تاني';
+}
+async function createRoomFlow(){
+ S.myName=$('myName').value.trim()||'أنا';S.isHost=true;
+ $('btnCreate').disabled=$('btnJoin').disabled=true;$('btnLobbyRetry').classList.add('hidden');
+ lobbyStatus('بيعمل غرفة آمنة…');
+ try{
+   await ensureAuth();
+   const db=firebase.firestore();
+   for(let attempt=0;attempt<6;attempt++){
+     S.code=genCode();
+     const ref=db.collection('rooms').doc(S.code);
+     try{
+       await db.runTransaction(async tx=>{
+         const snap=await tx.get(ref);
+         if(snap.exists)throw {code:'code-taken'};
+         tx.set(ref,{hostUid:S.uid,guestUid:null,hostName:S.myName,guestName:null,
+           status:'waiting',guestConfirmed:false,guestClaimAt:null,state:{hostPick:S.myPick||'',guestPick:''},
+           createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+       });
+       lobbyStatus('');$('roomCodeShow').textContent=S.code;startPeer('sawa-room-'+S.code);return;
+     }catch(e){if(e.code!=='code-taken')throw e;}
+   }
+   throw {code:'code-taken'};
+ }catch(e){
+   $('btnCreate').disabled=$('btnJoin').disabled=false;lobbyStatus('');
+   $('btnLobbyRetry').classList.remove('hidden');showErr($('lobbyErr'),fbErrMsg(e));
+ }
+}
+async function joinRoomFlow(){
+ S.myName=$('myName').value.trim()||'أنا';S.isHost=false;
+ S.code=$('joinCode').value.trim().toUpperCase();
+ if(S.code.length!==6){showErr($('lobbyErr'),'اكتب كود الغرفة ٦ حروف/أرقام');return;}
+ $('btnCreate').disabled=$('btnJoin').disabled=true;$('btnLobbyRetry').classList.add('hidden');
+ lobbyStatus('بيتحقق من الكود…');
+ try{
+   await ensureAuth();
+   const db=firebase.firestore();const ref=db.collection('rooms').doc(S.code);
+   const data=await db.runTransaction(async tx=>{
+     const snap=await tx.get(ref);
+     if(!snap.exists)throw {code:'room-not-found'};
+     const d=snap.data();
+     if(d.hostUid===S.uid)throw {code:'room-full'}; // you are the host of this room
+     const claimAge=d.guestClaimAt&&d.guestClaimAt.toMillis?Date.now()-d.guestClaimAt.toMillis():1e9;
+     const staleClaim=d.guestUid&&d.guestUid!==S.uid&&!d.guestConfirmed&&claimAge>30000;
+     if(d.guestUid&&d.guestUid!==S.uid&&!staleClaim)throw {code:'room-full'}; // third person rejected; stale unconfirmed claim expires
+     if(!d.guestUid||staleClaim)tx.update(ref,{guestUid:S.uid,guestName:S.myName,status:'joining',guestConfirmed:false,guestClaimAt:firebase.firestore.FieldValue.serverTimestamp()});
+     return d;
+   });
+   if(data.state){S.peerPick=data.state.hostPick||'';}
+   lobbyStatus('');startPeer(null);
+ }catch(e){
+   $('btnCreate').disabled=$('btnJoin').disabled=false;lobbyStatus('');
+   $('btnLobbyRetry').classList.remove('hidden');showErr($('lobbyErr'),fbErrMsg(e));
+ }
+}
+async function verifyMembership(){
+ // Reconnect path: membership must still be ours in Firestore.
+ await ensureAuth();
+ const db=firebase.firestore();const ref=db.collection('rooms').doc(S.code);
+ const snap=await ref.get();
+ if(!snap.exists){
+   if(S.isHost){ // host room doc gone (closed) -> recreate same code as host
+     await db.runTransaction(async tx=>{
+       const cur=await tx.get(ref);
+       if(!cur.exists)tx.set(ref,{hostUid:S.uid,guestUid:null,hostName:S.myName,guestName:null,
+         status:'waiting',guestConfirmed:false,guestClaimAt:null,state:{hostPick:S.myPick||'',guestPick:''},
+         createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+     });
+     return true;
+   }
+   throw {code:'room-not-found'};
+ }
+ const d=snap.data();
+ const mine=S.isHost?d.hostUid===S.uid:d.guestUid===S.uid;
+ if(!mine)throw {code:'room-full'};
+ if(d.state){S.peerPick=(S.isHost?d.state.guestPick:d.state.hostPick)||S.peerPick;}
+ return true;
+}
+async function firestoreLeave(){
+ if(!S.uid||!S.code||typeof firebase==='undefined'||!S.fbReady)return;
+ const ref=firebase.firestore().collection('rooms').doc(S.code);
+ try{
+   if(S.isHost)await ref.delete();
+   else await ref.update({guestUid:null,guestName:null,status:'waiting'});
+ }catch(e){}
+}
+
+$('btnCreate').onclick=()=>{createRoomFlow();};
+$('btnJoin').onclick=()=>{joinRoomFlow();};
+function lobbyStatus(msg){const e=$('lobbyStatus');if(!msg){e.style.display='none';return;}e.textContent=msg;e.style.display='block';}
+function failJoin(msg){
+ clearTimeout(S.joinTimer);S.joining=false;S.reconnecting=false;
+ if(!S.isHost&&!S.connectedOnce)firestoreLeave(); // release claimed seat so room is not phantom-full
+ try{if(S.conn)S.conn.close();}catch(e){}
+ try{if(S.peer)S.peer.destroy();}catch(e){}
+ S.conn=null;S.peer=null;S.partnerId='';S.inRoom=false;
+ $('room').classList.add('hidden');$('lobby').classList.remove('hidden');const bn2=document.getElementById('bottomNav');if(bn2)bn2.classList.add('hidden');
+ $('btnCreate').disabled=$('btnJoin').disabled=false;
+ $('btnLobbyRetry').classList.remove('hidden');
+ lobbyStatus('');showErr($('lobbyErr'),msg);
+}
+$('btnLobbyRetry').onclick=()=>{if(S.isHost)createRoomFlow();else joinRoomFlow();};
+$('btnRetryConn').onclick=()=>{$('btnRetryConn').classList.add('hidden');forceReconnect();};
+function iceWatch(pc){
+ if(!pc||pc._sawaIce)return;pc._sawaIce=true;
+ pc.addEventListener('iceconnectionstatechange',()=>{
+   if(pc.iceConnectionState==='failed'){
+     const msg='الاتصال المباشر فشل (الشبكة مانعاه). جرّب شبكة تانية أو دوس إعادة محاولة';
+     if(S.inRoom){showErr($('roomErr'),msg);$('btnRetryConn').classList.remove('hidden');}
+     else failJoin(msg);
+   }
+ });
+}
+function startPeer(id){
+ S.leaving=false;S.byeReceived=false;
+ if(typeof Peer==='undefined'){showErr($('lobbyErr'),'النت ضعيف، حدّث الصفحة وجرّب تاني');return;}
+ $('btnCreate').disabled=$('btnJoin').disabled=true;
+ $('btnLobbyRetry').classList.add('hidden');
+ if(!S.isHost&&!S.inRoom){S.joining=true;lobbyStatus('بيتصل بالغرفة '+S.code+'…');
+   clearTimeout(S.joinTimer);
+   S.joinTimer=setTimeout(()=>{if(S.joining)failJoin('الكود ده مش موجود، اتأكد منه وجرّب تاني');},12000);}
+ S.peer=id?new Peer(id):new Peer();
+ S.peer.on('open',()=>{
+   S.hostIdRetries=0;
+   if(S.isHost){enterRoom();}
+   else{
+     S.peerId='sawa-room-'+S.code;
+     const c=S.peer.connect(S.peerId,{reliable:true});
+     wireConn(c);
+   }
+ });
+ S.peer.on('connection',c=>{
+   // Only host accepts, and only one partner. Third party gets room-full.
+   const partnerAlive=S.conn&&S.conn.open&&(Date.now()-S.lastSeen<6000);
+   if(!S.isHost||(partnerAlive&&c.peer!==S.partnerId)){
+     c.on('open',()=>{try{c.send({t:'room-full'});}catch(e){}setTimeout(()=>{try{c.close();}catch(e){}},350);});
+     return;
+   }
+   if(S.conn&&c.peer!==S.partnerId){try{S.conn.close();}catch(e){}} // stale partner replaced on reconnect
+   wireConn(c);
+ });
+ S.peer.on('call',call=>{
+   if(S.partnerId&&call.peer!==S.partnerId){try{call.close();}catch(e){}return;} // third party media rejected
+   const type=(call.metadata&&call.metadata.type)||'av';
+   if(type==='watch'){call.answer();S.inWatchCall=call;S.receiving=true;call.on('stream',st=>{
+     const v=$('remoteWatch');v.srcObject=st;v.classList.remove('hidden');
+     $('watchVideo').classList.add('hidden');$('playerPlaceholder').classList.add('hidden');
+     playWithSound(v);updateControlsUI();
+   });call.on('close',()=>{if(S.inWatchCall===call)S.inWatchCall=null;S.receiving=false;clearVideo($('remoteWatch'));updateControlsUI();});
+   call.on('error',()=>{S.receiving=false;clearVideo($('remoteWatch'));});}
+   else{call.answer(S.avStream||undefined);S.avCall=call;call.on('stream',st=>{
+     const v=$('remoteVideo');v.srcObject=st;v.classList.remove('hidden');playWithSound(v);
+   });call.on('close',()=>{if(S.avCall===call){S.avCall=null;clearVideo($('remoteVideo'));}});
+   call.on('error',()=>{if(S.avCall===call)clearVideo($('remoteVideo'));});}
+   if(call.peerConnection)iceWatch(call.peerConnection);
+ });
+ S.peer.on('disconnected',()=>{
+   if(S.leaving)return;
+   showConnStatus('الاتصال بالسيرفر قطع… بنحاول نرجع');
+   try{S.peer.reconnect();}catch(e){scheduleReconnect();}
+ });
+ S.peer.on('error',e=>{
+   if(e.type==='unavailable-id'&&S.isHost){
+     if(S.reconnecting&&S.hostIdRetries<15){S.hostIdRetries++;showConnStatus('بنرجع بنفس الكود '+S.code+'…');
+       setTimeout(()=>{if(!S.leaving)startPeer('sawa-room-'+S.code);},3000);return;}
+     if(!S.inRoom){try{S.peer.destroy();}catch(x){}firestoreLeave().then(()=>createRoomFlow());return;}
+   }
+   if(e.type==='peer-unavailable'&&!S.isHost){
+     if(S.reconnecting){scheduleReconnect();return;}
+     failJoin('الكود ده مش موجود، اتأكد منه وجرّب تاني');return;
+   }
+   if(!S.inRoom){failJoin('حصلت مشكلة في الاتصال، جرّب تاني');}
+   else{showErr($('roomErr'),'حصلت مشكلة في الاتصال');$('btnRetryConn').classList.remove('hidden');}
+ });
+}
+function showConnStatus(msg){
+ if(S.inRoom)showOk(msg);else lobbyStatus(msg);
+}
+function playWithSound(v){
+ v.muted=false;
+ const pr=v.play();
+ if(pr&&pr.catch)pr.catch(()=>{ // autoplay with sound blocked
+   v.muted=true;v.play().catch(()=>{});
+   $('btnUnmute').classList.remove('hidden');
+ });
+}
+$('btnUnmute').onclick=()=>{
+ [$('remoteWatch'),$('remoteVideo')].forEach(v=>{if(v.srcObject){v.muted=false;v.play().catch(()=>{});}});
+ $('btnUnmute').classList.add('hidden');
+};
+function scheduleReconnect(){
+ if(S.leaving||S.byeReceived||!S.inRoom)return;
+ if(S.reconnectTimer)return;
+ if(S.reconnectTries>=10){showErr($('roomErr'),'مش عارفين نرجع للغرفة. اتأكد من النت ودوس إعادة محاولة');
+   $('btnRetryConn').classList.remove('hidden');S.reconnecting=false;return;}
+ S.reconnecting=true;
+ showConnStatus('الاتصال قطع… بنحاول نرجع لنفس الغرفة ('+(S.reconnectTries+1)+')');
+ S.reconnectTimer=setTimeout(()=>{S.reconnectTimer=null;S.reconnectTries++;attemptReconnect();},4000);
+}
+async function attemptReconnect(){
+ if(S.leaving||!S.inRoom)return;
+ try{await verifyMembership();}
+ catch(e){S.reconnecting=false;showErr($('roomErr'),fbErrMsg(e));
+   $('btnRetryConn').classList.remove('hidden');return;}
+ if(S.conn&&S.conn.open){S.reconnecting=false;S.reconnectTries=0;return;}
+ if(S.isHost){
+   if(!S.peer||S.peer.destroyed){startPeer('sawa-room-'+S.code);}
+   else if(S.peer.disconnected){try{S.peer.reconnect();}catch(e){}}
+   // host waits for partner to rejoin same code
+   setTimeout(()=>{if(S.reconnecting&&!(S.conn&&S.conn.open))scheduleReconnect();},5000);
+ }else{
+   if(!S.peer||S.peer.destroyed){startPeer(null);}
+   else{
+     if(S.peer.disconnected){try{S.peer.reconnect();}catch(e){}}
+     const c=S.peer.connect('sawa-room-'+S.code,{reliable:true});
+     wireConn(c);
+     setTimeout(()=>{if(S.reconnecting&&!(S.conn&&S.conn.open))scheduleReconnect();},6000);
+   }
+ }
+}
+function forceReconnect(){
+ S.reconnectTries=0;S.byeReceived=false;
+ try{if(S.conn)S.conn.close();}catch(e){}
+ S.conn=null;S.partnerId='';
+ attemptReconnect();
+}
+window.addEventListener('online',()=>{
+ if(S.inRoom&&!S.leaving&&!(S.conn&&S.conn.open)){S.reconnectTries=0;scheduleReconnect();}
+});
+function enterRoom(){const bn=document.getElementById('bottomNav');if(bn)bn.classList.remove('hidden');
+ S.inRoom=true;lobbyStatus('');try{localStorage.setItem('sawa-session',JSON.stringify({code:S.code,isHost:S.isHost,name:S.myName}));}catch(e){}
+ $('lobby').classList.add('hidden');$('room').classList.remove('hidden');
+ $('roomCodeShow').textContent=S.code;
+ $('seatMe').textContent='🟢 '+S.myName;
+ $('hpMeLabel').textContent=S.myName;$('hpPeerLabel').textContent='صاحبك';
+ renderMovies();updateMovieSyncStatus();drawFightLoop();drawKitchen();drawRace();const wc=document.getElementById('watchCard');if(wc)wc.classList.remove('hidden');
+}
+function wireConn(c){
+ S.conn=c;S.partnerId=c.peer;S.lastSeen=Date.now();
+ if(c.peerConnection)iceWatch(c.peerConnection);
+ c.on('open',()=>{
+   S.lastSeen=Date.now();
+   if(c.peerConnection)iceWatch(c.peerConnection);
+   if(!S.isHost&&!S.inRoom)lobbyStatus('وصلنا للغرفة، مستني التأكيد…');
+   send({t:'hello',name:S.myName,movies:S.myMovies,pick:S.myPick,uid:S.uid});
+   syncMovies();send({t:'movies-request'});updateMovieSyncStatus();showOk('اتصلتوا ببعض ✅');
+   if(S.avStream&&S.avStream.getTracks().some(t=>t.readyState==='live'))startAVCall(); // mic/cam opened before partner arrived
+ });
+ c.on('data',d=>{S.lastSeen=Date.now();onData(d);});
+ c.on('close',()=>{
+   if(S.conn===c){S.conn=null;}
+   if(S.leaving)return;
+   if(!S.connectedOnce&&!S.isHost){failJoin('الكود ده مش موجود، اتأكد منه وجرّب تاني');return;}
+   partnerLeft(true);
+   if(!S.byeReceived)scheduleReconnect();
+ });
+ c.on('error',()=>{
+   if(!S.connectedOnce&&!S.isHost){failJoin('الكود ده مش موجود، اتأكد منه وجرّب تاني');return;}
+   showErr($('roomErr'),'الاتصال قطع، بنحاول نرجع…');scheduleReconnect();
+ });
+}
+function startAVCall(){
+ if(!S.peer||!S.partnerId||!S.avStream)return;
+ if(S.avCall){try{S.avCall.close();}catch(e){}}
+ S.avCall=S.peer.call(S.partnerId,S.avStream,{metadata:{type:'av'}});
+ if(S.avCall.peerConnection)iceWatch(S.avCall.peerConnection);
+ const call=S.avCall;
+ call.on('stream',rs=>{const v=$('remoteVideo');v.srcObject=rs;v.classList.remove('hidden');playWithSound(v);});
+ call.on('close',()=>{if(S.avCall===call){S.avCall=null;clearVideo($('remoteVideo'));}});
+ call.on('error',()=>{if(S.avCall===call)clearVideo($('remoteVideo'));});
+}
+$('btnCopyCode').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(S.code).then(()=>showOk('الكود اتنسخ ✅'));
+$('btnCopyLink').onclick=()=>{
+ const link=location.origin+location.pathname+'?room='+S.code;
+ if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>showOk('اللينك اتنسخ، ابعته لصاحبك ✅'));
+};
+function verifyPartnerUid(uid){
+ // PeerJS partner must be the Firestore member of the other seat.
+ if(!uid||!S.fbReady)return true; // legacy/no-fb: admission already gated entry
+ S.peerUid=uid;
+ const ref=firebase.firestore().collection('rooms').doc(S.code);
+ ref.get().then(snap=>{
+   if(!snap.exists)return;
+   const d=snap.data();
+   const expected=S.isHost?d.guestUid:d.hostUid;
+   if(expected&&expected!==uid){
+     showErr($('roomErr'),'الشخص المتصل مش عضو الغرفة، قفلنا الاتصال');
+     try{if(S.conn)S.conn.close();}catch(e){}
+     partnerLeft(false);
+   }
+ }).catch(()=>{});
+ return true;
+}
+function onData(d){
+ if(!d||!d.t)return;
+ if(d.t==='ping')return;
+ if(d.t==='room-full'){
+   if(S.reconnecting){try{if(S.conn)S.conn.close();}catch(e){}S.conn=null;scheduleReconnect();}
+   else if(!S.connectedOnce)failJoin('الغرفة مليانة، فيها اتنين خلاص');
+   return;}
+ if(d.t==='av-off'){const v=$('remoteVideo');
+   if(d.kind==='video')clearVideo(v);else v.muted=true;return;}
+ if(d.t==='av-on'){if(d.kind==='audio')$('remoteVideo').muted=false;return;}
+ if(d.t==='lottery-reset'){resetLottery(false);return;}
+ if(d.t==='kitchen-action'){if(S.isHost){applyKitchen(d.ing);send({t:'kitchen',state:kitchen});}return;}
+ if(d.t==='memory-start'){if(S.isHost)startMemoryShared();return;}
+ if(d.t==='memory-seq'){playMemorySeq(d.seq,d.level);return;}
+ if(d.t==='memory-done'){memPeerLevel=d.level;memPeerDone=true;renderMemScore();
+   if(S.isHost)maybeNextMemory();return;}
+ if(d.t==='memory-fail'){memPeerDone=true;memPeerFailed=true;renderMemScore();
+   if(S.isHost)maybeNextMemory();return;}
+ if(d.t==='memory-over'){memLock=true;memSeq=[];
+   $('memoryMsg').textContent='خلصت الذاكرة — مستواك '+memLevel+' ومستوى صاحبك '+memPeerLevel;return;}
+ if(d.t==='hello'){if(!verifyPartnerUid(d.uid))return;S.connectedOnce=true;S.reconnecting=false;S.reconnectTries=0;$('btnRetryConn').classList.add('hidden');S.peerName=d.name;S.peerMovies=d.movies||[];S.peerPick=d.pick||'';
+   $('seatPeer').textContent='🟢 '+S.peerName;$('seatPeer').classList.add('on');
+   $('hpPeerLabel').textContent=S.peerName;renderMovies();updateMovieSyncStatus();
+   send({t:'hello-ack',name:S.myName,movies:S.myMovies,pick:S.myPick,uid:S.uid});syncMovies();send({t:'movies-request'});
+   updatePickStatus();maybeLottery();
+   if(S.isHost)send({t:'kitchen',state:kitchen});
+   if(S.avStream&&S.avStream.getTracks().some(t=>t.readyState==='live')&&!S.avCall)startAVCall();}
+ else if(d.t==='hello-ack'){if(!verifyPartnerUid(d.uid))return;S.connectedOnce=true;try{firebase.firestore().collection('rooms').doc(S.code).update({guestConfirmed:true,status:'full'});}catch(e){}S.reconnecting=false;S.reconnectTries=0;
+   clearTimeout(S.joinTimer);S.joining=false;if(!S.inRoom)enterRoom();
+   $('btnRetryConn').classList.add('hidden');S.peerName=d.name;S.peerMovies=d.movies||[];S.peerPick=d.pick||'';
+   $('seatPeer').textContent='🟢 '+S.peerName;$('seatPeer').classList.add('on');
+   $('hpPeerLabel').textContent=S.peerName;renderMovies();updateMovieSyncStatus();syncMovies();updatePickStatus();maybeLottery();}
+ else if(d.t==='movies'){S.peerMovies=Array.isArray(d.list)?d.list:[];renderMovies();updateMovieSyncStatus();}
+ else if(d.t==='movies-request'){syncMovies();}
+ else if(d.t==='pick'){S.peerPick=d.title;updatePickStatus();maybeLottery();}
+ else if(d.t==='lottery'){showLottery(d);}
+ else if(d.t==='chat'){addChat(S.peerName||'صاحبك',d.text);}
+ else if(d.t==='watch'){applyWatch(d);}
+ else if(d.t==='control'){applyControl(d);}
+ else if(d.t==='state'){S.remoteState=d;updateControlsUI();}
+ else if(d.t==='fight-move'){fight.peerMove=d.move;maybeResolveFight();}
+ else if(d.t==='fight-result'){applyFightResult(d);}
+ else if(d.t==='fight-reset'){resetFight(false);}
+ else if(d.t==='kitchen'){kitchen=d.state;renderKitchen();}
+ else if(d.t==='race'){race.peer=d.pos;drawRace();checkRaceEnd();}
+ else if(d.t==='race-reset'){race.me=0;race.peer=0;race.done=false;$('raceMsg').textContent='';drawRace();}
+ else if(d.t==='bye'){S.byeReceived=true;partnerLeft(false);}
+ else if(d.t==='memory-score'){addChat('🧠', (S.peerName||'صاحبك')+' وصل لمستوى '+d.level);}
+}
+/* ===== Movies + lottery ===== */
+function merged(){
+ const seen=new Set(),out=[];
+ S.myMovies.forEach(t=>{const k='me|'+t;if(!seen.has(k)){seen.add(k);out.push({title:t,owner:S.myName,mine:true});}});
+ S.peerMovies.forEach(t=>{const k='peer|'+t;if(!seen.has(k)){seen.add(k);out.push({title:t,owner:S.peerName||'صاحبك',mine:false});}});
+ return out;
+}
+function renderMovies(){
+ const list=$('movieList');list.innerHTML='';
+ merged().forEach(m=>{
+   const div=document.createElement('div');div.className='movie'+(S.myPick===m.title?' picked':'');
+   div.innerHTML='<b>'+esc(m.title)+'</b><small>'+esc(m.owner)+'</small>'+(m.mine?'<button class="red" style="width:auto;margin:0;padding:6px 10px" title="شيل">✖</button>':'');
+   div.onclick=()=>{S.myPick=m.title;saveMyPick();S.lotteryBusy=false;$('btnNewLottery').classList.add('hidden');
+     $('lotteryResult').textContent='';send({t:'pick',title:m.title});renderMovies();updatePickStatus();maybeLottery();};
+   const del=div.querySelector('button');
+   if(del)del.onclick=e=>{e.stopPropagation();S.myMovies=S.myMovies.filter(t=>t!==m.title);saveMyMovies();syncMovies();renderMovies();};
+   list.appendChild(div);
+ });
+}
+$('btnAddMovie').onclick=addMovie;
+$('movieInput').addEventListener('keydown',e=>{if(e.key==='Enter')addMovie();});
+function addMovie(){
+ const v=$('movieInput').value.trim();if(!v)return;
+ if(!S.myMovies.includes(v))S.myMovies.push(v);
+ $('movieInput').value='';saveMyMovies();syncMovies();renderMovies();
+}
+function updatePickStatus(){
+ $('pickStatus').textContent=
+  (S.myPick?'اخترت: '+S.myPick:'لسه مخترتش')+' • '+
+  (S.peerPick?(S.peerName||'صاحبك')+' اختار: '+S.peerPick:'مستني صاحبك يختار');
+}
+function maybeLottery(){
+ if(S.lotteryBusy||!S.myPick||!S.peerPick)return;
+ if(!S.isHost&&S.peerName)return; // host decides, guest waits
+ const same=S.myPick===S.peerPick;
+ const winnerIsMe=same?null:Math.random()<0.5;
+ const film=same?S.myPick:(winnerIsMe?S.myPick:S.peerPick);
+ S.lotteryBusy=true;
+ const res={t:'lottery',same:same,film:film,hostWon:winnerIsMe===null?null:(S.isHost?winnerIsMe:!winnerIsMe)};
+ send(res);showLottery(res);
+}
+function showLottery(d){
+ S.lotteryBusy=true;
+ $('watchTitle').textContent='🎬 '+d.film;
+ if(d.same){$('lotteryResult').textContent='اتفقتوا! هتتفرجوا على: '+d.film;
+   $('seatMe').innerHTML='🟢 '+esc(S.myName);$('seatPeer').innerHTML='🟢 '+esc(S.peerName);}
+ else{
+   const iWon=S.isHost?d.hostWon:!d.hostWon;
+   $('lotteryResult').textContent='🎲 الفيلم الكسبان: '+d.film;
+   $('seatMe').innerHTML='🟢 '+esc(S.myName)+' <span class="'+(iWon?'win':'lose')+'">'+(iWon?'وين 🏆':'لوز')+'</span>';
+   $('seatPeer').innerHTML='🟢 '+esc(S.peerName)+' <span class="'+(iWon?'lose':'win')+'">'+(iWon?'لوز':'وين 🏆')+'</span>';
+ }
+ S.myPick='';S.peerPick='';saveMyPick();renderMovies();updatePickStatus();
+ $('btnNewLottery').classList.remove('hidden');
+}
+function resetLottery(broadcast){
+ S.myPick='';S.peerPick='';saveMyPick();S.lotteryBusy=false;
+ $('lotteryResult').textContent='';$('btnNewLottery').classList.add('hidden');
+ $('seatMe').innerHTML='🟢 '+esc(S.myName);
+ if(S.peerName)$('seatPeer').innerHTML='🟢 '+esc(S.peerName);
+ renderMovies();updatePickStatus();
+ if(broadcast)send({t:'lottery-reset'});
+}
+$('btnNewLottery').onclick=()=>resetLottery(true);
+/* ===== Watch sync ===== */
+const vid=$('watchVideo');
+$('fileInput').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ vid.src=URL.createObjectURL(f);vid.classList.remove('hidden');$('remoteWatch').classList.add('hidden');$('playerPlaceholder').classList.add('hidden');S.receiving=false;updateControlsUI();
+ $('watchTitle').textContent='🎬 '+f.name.replace(/\.[^.]+$/,'');
+};
+['play','pause','seeked'].forEach(ev=>vid.addEventListener(ev,()=>{
+ if(S.applyingRemote||!vid.src)return;
+ send({t:'watch',action:ev==='seeked'?'seek':ev,time:vid.currentTime,ts:Date.now()});
+}));
+function applyWatch(d){
+ if(!vid.src)return;
+ S.applyingRemote=true;
+ const drift=(Date.now()-d.ts)/1000;
+ if(d.action==='play'){vid.currentTime=d.time+drift;vid.play().catch(()=>{});}
+ else if(d.action==='pause'){vid.currentTime=d.time;vid.pause();}
+ else if(d.action==='seek'){vid.currentTime=d.time;}
+ setTimeout(()=>S.applyingRemote=false,400);
+}
+$('btnStream').onclick=()=>{
+ if(!vid.src){showErr($('roomErr'),'اختار الفيلم من موبايلك الأول');return;}
+ if(!vid.captureStream){showErr($('roomErr'),'متصفحك مش بيدعم البث، افتح اللينك في Chrome');return;}
+ if(!S.peerId){showErr($('roomErr'),'مستني صاحبك يدخل الأول');return;}
+ try{
+   const st=vid.captureStream();S.watchStream=st;st.getVideoTracks().forEach(t=>{try{t.contentHint='motion';}catch(e){}});
+   S.watchCall=S.peer.call(S.peerId,st,{metadata:{type:'watch'}});
+   S.watchCall.on('close',()=>{S.streaming=false;stopTracks(S.watchStream);S.watchStream=null;});
+   S.streaming=true;vid.play().catch(()=>{});broadcastState();showOk('بتبث الفيلم لصاحبك 📡');
+ }catch(e){showErr($('roomErr'),'البث مش شغال على المتصفح ده، جرّب Chrome');}
+};
+
+/* ===== Player controls (host + guest) ===== */
+function fmtTime(x){x=Math.max(0,Math.floor(x||0));const h=Math.floor(x/3600),m=Math.floor(x%3600/60),sec=x%60;
+ return (h?h+':':'')+m+':'+String(sec).padStart(2,'0');}
+function playerState(){
+ if(S.receiving){const r=S.remoteState;
+   const cur=r.paused?r.currentTime:r.currentTime+(Date.now()-r.ts)/1000;
+   return{duration:r.duration||0,currentTime:Math.min(cur,r.duration||cur),paused:r.paused};}
+ return{duration:isFinite(vid.duration)?vid.duration:0,currentTime:vid.currentTime||0,paused:vid.paused};
+}
+let seekDragging=false;
+function updateControlsUI(){
+ const st=playerState(),bar=$('seekBar');
+ bar.max=st.duration||0;
+ if(!seekDragging)bar.value=st.currentTime||0;
+ $('timeLabel').textContent=fmtTime(st.currentTime)+' / '+fmtTime(st.duration);
+ $('btnPlayPause').textContent=st.paused?'▶️':'⏸️';
+}
+function broadcastState(){
+ if(!vid.src||S.receiving)return;
+ send({t:'state',duration:isFinite(vid.duration)?vid.duration:0,
+   currentTime:vid.currentTime||0,paused:vid.paused,ts:Date.now()});
+}
+setInterval(()=>{if(S.streaming||S.receiving||!vid.paused)broadcastState();updateControlsUI();},700);
+vid.addEventListener('loadedmetadata',()=>{broadcastState();updateControlsUI();});
+function doControl(action,time){
+ if(S.receiving){ // guest controls host film
+   send({t:'control',action:action,time:time});
+   if(action==='play')S.remoteState.paused=false;
+   if(action==='pause')S.remoteState.paused=true;
+   if(action==='seek'){S.remoteState.currentTime=time;S.remoteState.ts=Date.now();}
+   updateControlsUI();return;
+ }
+ if(!vid.src){showErr($('roomErr'),'اختار الفيلم من موبايلك الأول');return;}
+ if(action==='play')vid.play().catch(()=>{});
+ else if(action==='pause')vid.pause();
+ else if(action==='seek')vid.currentTime=Math.max(0,Math.min(time,vid.duration||time));
+ broadcastState();updateControlsUI();
+}
+function applyControl(d){ // host applies guest control
+ if(!vid.src)return;
+ if(d.action==='play')vid.play().catch(()=>{});
+ else if(d.action==='pause')vid.pause();
+ else if(d.action==='seek')vid.currentTime=Math.max(0,Math.min(d.time||0,vid.duration||d.time||0));
+ setTimeout(broadcastState,150);updateControlsUI();
+}
+$('btnPlayPause').onclick=()=>doControl(playerState().paused?'play':'pause');
+$('btnBack10').onclick=()=>doControl('seek',playerState().currentTime-10);
+$('btnFwd10').onclick=()=>doControl('seek',playerState().currentTime+10);
+const seekBarEl=$('seekBar');
+seekBarEl.addEventListener('pointerdown',()=>seekDragging=true);
+seekBarEl.addEventListener('input',()=>{
+ $('timeLabel').textContent=fmtTime(+seekBarEl.value)+' / '+fmtTime(playerState().duration);});
+seekBarEl.addEventListener('change',()=>{seekDragging=false;doControl('seek',+seekBarEl.value);});
+$('btnFullscreen').onclick=()=>{
+ const w=$('playerWrap');
+ if(document.fullscreenElement||document.webkitFullscreenElement){
+   (document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+ const req=w.requestFullscreen||w.webkitRequestFullscreen;
+ if(req)req.call(w);
+ else if($('remoteWatch').webkitEnterFullscreen&&S.receiving)$('remoteWatch').webkitEnterFullscreen();
+ else if(vid.webkitEnterFullscreen)vid.webkitEnterFullscreen();
+};
+/* ===== Mic / camera ===== */
+async function toggleAV(kind){
+ const btn=kind==='audio'?$('btnMic'):$('btnCam');
+ const track=S.avStream&&S.avStream.getTracks().find(t=>t.kind===kind);
+ if(track){track.stop();S.avStream.removeTrack(track);send({t:'av-off',kind:kind});
+   btn.textContent=kind==='audio'?'🎤 شغّل المايك':'📷 شغّل الكاميرا';
+   if(kind==='video')$('localVideo').classList.add('hidden');return;}
+ btn.textContent='بيطلب الإذن…';
+ try{
+   const st=await navigator.mediaDevices.getUserMedia(kind==='audio'?{audio:true}:{video:true,audio:!!(S.avStream&&S.avStream.getAudioTracks().length)});
+   if(!S.avStream)S.avStream=new MediaStream();
+   st.getTracks().forEach(t=>{const old=S.avStream.getTracks().find(x=>x.kind===t.kind);if(old){old.stop();S.avStream.removeTrack(old);}S.avStream.addTrack(t);
+     t.onended=()=>send({t:'av-off',kind:t.kind});});
+   send({t:'av-on',kind:kind});
+   btn.textContent=kind==='audio'?'🔇 اقفل المايك':'🚫 اقفل الكاميرا';
+   if(kind==='video'){const lv=$('localVideo');lv.srcObject=S.avStream;lv.classList.remove('hidden');}
+   if(S.partnerId&&S.conn&&S.conn.open)startAVCall();
+   else showOk('هيتبعت لصاحبك أول ما يدخل الغرفة');
+ }catch(e){
+   btn.textContent=kind==='audio'?'🎤 شغّل المايك':'📷 شغّل الكاميرا';
+   showErr($('roomErr'),'الإذن اترفض أو نافذة الإذن مظهرتش. افتح اللينك في Chrome (مش من جوه واتساب) واسمح بالمايك والكاميرا من إعدادات الموقع 🔒 وبعدين دوس تاني');
+ }
+}
+$('btnMic').onclick=()=>toggleAV('audio');
+$('btnCam').onclick=()=>toggleAV('video');
+/* ===== Exit cleanup ===== */
+function stopTracks(stream){if(stream)stream.getTracks().forEach(t=>{try{t.stop();}catch(e){}});}
+function clearVideo(v){try{v.pause();}catch(e){}v.srcObject=null;v.classList.add('hidden');}
+function partnerLeft(dropped){
+ if(!dropped){try{if(S.conn)S.conn.close();}catch(e){}S.conn=null;S.lastSeen=0;S.byeReceived=false;}
+ S.receiving=false;S.streaming=false;
+ [S.avCall,S.watchCall,S.inWatchCall].forEach(c=>{try{if(c)c.close();}catch(e){}});
+ S.avCall=S.watchCall=S.inWatchCall=null;
+ stopTracks(S.watchStream);S.watchStream=null;
+ clearVideo($('remoteVideo'));clearVideo($('remoteWatch'));
+ $('seatPeer').textContent='صاحبك خرج';$('seatPeer').classList.remove('on');
+ S.peerName='';S.peerId='';S.partnerId='';S.peerMovies=[];S.peerPick='';renderMovies();updateControlsUI();updateMovieSyncStatus();
+ if(dropped&&!S.byeReceived)$('seatPeer').textContent='الاتصال قطع… بنحاول نرجع';
+}
+function cleanup(sendBye,returnHome){
+ if(S.leaving)return;S.leaving=true;
+ // 1) kill mic/cam/movie capture FIRST so voice stops instantly
+ stopTracks(S.avStream);S.avStream=null;
+ stopTracks(S.watchStream);S.watchStream=null;
+ clearVideo($('localVideo'));clearVideo($('remoteVideo'));clearVideo($('remoteWatch'));
+ try{vid.pause();}catch(e){}
+ S.streaming=false;S.receiving=false;
+ $('btnMic').textContent='🎤 شغّل المايك';$('btnCam').textContent='📷 شغّل الكاميرا';
+ // 2) tell partner, then close calls/connection/peer
+ if(sendBye)send({t:'bye'});
+ const finish=()=>{
+   [S.avCall,S.watchCall,S.inWatchCall].forEach(c=>{try{if(c)c.close();}catch(e){}});
+   S.avCall=S.watchCall=S.inWatchCall=null;
+   try{if(S.conn)S.conn.close();}catch(e){}
+   try{if(S.peer)S.peer.destroy();}catch(e){}
+   S.conn=null;S.peer=null;S.peerId='';S.partnerId='';S.peerName='';S.peerMovies=[];S.peerPick='';
+   S.inRoom=false;S.connectedOnce=false;S.reconnecting=false;clearTimeout(S.reconnectTimer);S.reconnectTimer=null;
+   if(returnHome){
+     $('room').classList.add('hidden');$('lobby').classList.remove('hidden');const bn2=document.getElementById('bottomNav');if(bn2)bn2.classList.add('hidden');
+     $('btnCreate').disabled=$('btnJoin').disabled=false;
+     $('seatPeer').textContent='مستني صاحبك…';$('seatPeer').classList.remove('on');
+   }
+ };
+ if(returnHome)setTimeout(finish,300);else finish(); // small delay lets 'bye' flush on button exit
+}
+$('btnExit').onclick=()=>{try{localStorage.removeItem('sawa-session');}catch(e){}firestoreLeave();cleanup(true,true);};
+window.addEventListener('pagehide',()=>cleanup(false,false)); // refresh/close: stop media, keep seat for rejoin
+/* ===== Chat ===== */
+function addChat(who,text){
+ const box=$('chatBox');const div=document.createElement('div');
+ div.innerHTML='<b>'+esc(who)+':</b> '+esc(text);box.appendChild(div);box.scrollTop=box.scrollHeight;
+}
+$('btnChat').onclick=sendChat;
+$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
+function sendChat(){const v=$('chatInput').value.trim();if(!v)return;
+ addChat(S.myName,v);send({t:'chat',text:v});$('chatInput').value='';}
+/* ===== Games tabs ===== */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('sel'));
+ b.classList.add('sel');
+ ['fight','kitchen','race','memory'].forEach(g=>$('game-'+g).classList.toggle('hidden',g!==b.dataset.game));
+});
+function drawStick(ctx,x,y,color,pose,dir,t){
+ const bounce=Math.abs(Math.sin(t/180))*6;
+ const lunge=pose==='punch'||pose==='kick'?Math.sin(Math.min(1,(Date.now()-poseStart)/450)*Math.PI)*46*dir:0;
+ const dodge=pose==='dodge'?-Math.sin(Math.min(1,(Date.now()-poseStart)/450)*Math.PI)*34*dir:0;
+ const cx=x+lunge+dodge,cy=y-bounce;
+ ctx.strokeStyle=color;ctx.lineWidth=6;ctx.lineCap='round';
+ ctx.beginPath();ctx.arc(cx,cy-58,15,0,7);ctx.stroke();           // head
+ ctx.beginPath();ctx.moveTo(cx,cy-43);ctx.lineTo(cx,cy);ctx.stroke(); // body
+ const armSwing=Math.sin(t/150)*10;
+ if(pose==='punch'){ctx.beginPath();ctx.moveTo(cx,cy-34);ctx.lineTo(cx+52*dir,cy-40);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx,cy-34);ctx.lineTo(cx-18*dir,cy-14);ctx.stroke();}
+ else if(pose==='block'){ctx.beginPath();ctx.moveTo(cx,cy-34);ctx.lineTo(cx+20*dir,cy-48);ctx.lineTo(cx+20*dir,cy-16);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx,cy-34);ctx.lineTo(cx-16*dir,cy-16);ctx.stroke();}
+ else{ctx.beginPath();ctx.moveTo(cx,cy-34);ctx.lineTo(cx+24*dir,cy-26+armSwing);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx,cy-34);ctx.lineTo(cx-22*dir,cy-26-armSwing);ctx.stroke();}
+ if(pose==='kick'){ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+54*dir,cy-22);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx-14*dir,cy+38);ctx.stroke();}
+ else{ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+20*dir,cy+38);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx-20*dir,cy+38);ctx.stroke();}
+}
+let poseStart=0;
+/* ===== Fight ===== */
+const fight={myHP:100,peerHP:100,myMove:'',peerMove:'',myPose:'idle',peerPose:'idle',dmgText:'',dmgUntil:0,over:false};
+function drawFightLoop(){
+ const cv=$('fightCanvas');if(!cv)return;const ctx=cv.getContext('2d');
+ function frame(t){
+   ctx.clearRect(0,0,520,240);
+   ctx.fillStyle='#16264a';ctx.fillRect(0,196,520,44);
+   drawStick(ctx,140,158,'#2ecc71',fight.myPose,1,t);
+   drawStick(ctx,380,158,'#f5c518',fight.peerPose,-1,t+300);
+   ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';ctx.textAlign='center';
+   ctx.fillText(S.myName||'أنا',140,228);
+   ctx.fillText(S.peerName||'البوت 🤖',380,228);
+   if(Date.now()<fight.dmgUntil){ctx.fillStyle='#ffdf6b';ctx.font='900 34px system-ui';
+     ctx.fillText(fight.dmgText,260,70);}
+   requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+}
+document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{
+ if(fight.over||fight.myMove)return;
+ fight.myMove=b.dataset.move;
+ $('fightMsg').textContent='اخترت حركتك…';
+ if(S.peerName){send({t:'fight-move',move:fight.myMove});maybeResolveFight();}
+ else{ // solo vs bot
+   fight.peerMove=['punch','kick','block','dodge'][Math.floor(Math.random()*4)];
+   resolveFight(true);
+ }
+});
+function maybeResolveFight(){
+ if(!fight.myMove||!fight.peerMove)return;
+ if(S.isHost)resolveFight(true);
+}
+function damage(att,def){
+ if(att==='block'||att==='dodge')return 0;
+ const base=att==='punch'?10:16;
+ if(def==='block')return Math.round(base*0.25);
+ if(def==='dodge')return Math.random()<0.6?0:base;
+ return base;
+}
+function resolveFight(broadcast){
+ const dmgToPeer=damage(fight.myMove,fight.peerMove);
+ const dmgToMe=damage(fight.peerMove,fight.myMove);
+ const res={t:'fight-result',hostMove:S.isHost?fight.myMove:fight.peerMove,
+   guestMove:S.isHost?fight.peerMove:fight.myMove,
+   dmgToHost:S.isHost?dmgToMe:dmgToPeer,dmgToGuest:S.isHost?dmgToPeer:dmgToMe};
+ if(broadcast&&S.peerName)send(res);
+ applyFightResult(res);
+}
+function applyFightResult(d){
+ const myMove=S.isHost?d.hostMove:d.guestMove;
+ const peerMove=S.isHost?d.guestMove:d.hostMove;
+ const dmgToMe=S.isHost?d.dmgToHost:d.dmgToGuest;
+ const dmgToPeer=S.isHost?d.dmgToGuest:d.dmgToHost;
+ fight.myHP=Math.max(0,fight.myHP-dmgToMe);
+ fight.peerHP=Math.max(0,fight.peerHP-dmgToPeer);
+ fight.myPose=myMove;fight.peerPose=peerMove;poseStart=Date.now();
+ fight.dmgText='💥 -'+dmgToPeer+' / -'+dmgToMe;fight.dmgUntil=Date.now()+2200;
+ setTimeout(()=>{fight.myPose='idle';fight.peerPose='idle';},650);
+ $('hpMe').style.width=fight.myHP+'%';$('hpPeer').style.width=fight.peerHP+'%';
+ fight.myMove='';fight.peerMove='';
+ if(fight.myHP<=0||fight.peerHP<=0){
+   fight.over=true;
+   $('fightMsg').textContent=fight.peerHP<=0&&fight.myHP>0?'🏆 وين! كسبت':(fight.myHP<=0&&fight.peerHP>0?'لوز… خسرت':'تعادل!');
+   $('btnFightAgain').classList.remove('hidden');
+ }else $('fightMsg').textContent='اختار حركتك الجاية';
+}
+$('btnFightAgain').onclick=()=>{resetFight(true);send({t:'fight-reset'});};
+function resetFight(local){
+ fight.myHP=100;fight.peerHP=100;fight.myMove='';fight.peerMove='';fight.over=false;
+ $('hpMe').style.width='100%';$('hpPeer').style.width='100%';
+ $('fightMsg').textContent='';$('btnFightAgain').classList.add('hidden');
+}
+/* ===== Kitchen co-op ===== */
+const ING=['🍞','🥩','🧀','🍅','🥬','🍟'];
+let kitchen={score:0,order:[],progress:0};
+function newOrder(){kitchen.order=[0,1,2].map(()=>ING[Math.floor(Math.random()*ING.length)]);kitchen.progress=0;}
+newOrder();
+function applyKitchen(ing){
+ if(ing===kitchen.order[kitchen.progress]){
+   kitchen.progress++;
+   if(kitchen.progress>=kitchen.order.length){kitchen.score+=10;newOrder();showOk('طلب خلص! +10 🍔');}
+ }else kitchen.score=Math.max(0,kitchen.score-2);
+ renderKitchen();
+}
+ING.forEach(ing=>{
+ const b=document.createElement('button');b.className='ghost';b.textContent=ing;b.style.fontSize='26px';
+ b.onclick=()=>{
+   if(S.peerName&&!S.isHost){send({t:'kitchen-action',ing:ing});return;} // host decides
+   applyKitchen(ing);
+   if(S.peerName)send({t:'kitchen',state:kitchen});
+ };
+ $('kitchenBtns').appendChild(b);
+});
+function renderKitchen(){
+ $('kitchenOrder').textContent='الطلب: '+kitchen.order.map((x,i)=>i<kitchen.progress?'✅':x).join(' ');
+ $('kitchenScore').textContent='النقط: '+kitchen.score;
+ drawKitchen();
+}
+function drawKitchen(){
+ const cv=$('kitchenCanvas');if(!cv)return;const ctx=cv.getContext('2d');
+ ctx.clearRect(0,0,520,170);ctx.fillStyle='#16264a';ctx.fillRect(0,128,520,42);
+ drawStick(ctx,170,92,'#2ecc71','idle',1,performance.now());
+ drawStick(ctx,350,92,'#f5c518','idle',-1,performance.now()+300);
+ ctx.font='34px system-ui';ctx.textAlign='center';ctx.fillText('🍔',260,80);
+}
+setInterval(()=>{if(!$('game-kitchen').classList.contains('hidden'))drawKitchen();},120);
+renderKitchen();
+/* ===== Race ===== */
+const race={me:0,peer:0,done:false,botTimer:null};
+function drawRace(){
+ const cv=$('raceCanvas');if(!cv)return;const ctx=cv.getContext('2d');
+ ctx.clearRect(0,0,520,190);
+ ctx.fillStyle='#16264a';ctx.fillRect(0,78,520,8);ctx.fillRect(0,162,520,8);
+ ctx.fillStyle='#f5c518';ctx.fillRect(478,20,6,150);
+ drawStick(ctx,40+race.me*4.3,52,'#2ecc71','idle',1,performance.now());
+ drawStick(ctx,40+race.peer*4.3,136,'#f5c518','idle',1,performance.now()+300);
+ ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.textAlign='left';
+ ctx.fillText(S.myName||'أنا',8,24);ctx.fillText(S.peerName||'البوت 🤖',8,108);
+}
+$('btnRaceTap').onclick=()=>{
+ if(race.done)return;
+ race.me=Math.min(100,race.me+2);
+ if(!S.peerName&&!race.botTimer){
+   race.botTimer=setInterval(()=>{race.peer=Math.min(100,race.peer+1.6);drawRace();checkRaceEnd();},180);
+ }
+ send({t:'race',pos:race.me});drawRace();checkRaceEnd();
+};
+function checkRaceEnd(){
+ if(race.done)return;
+ if(race.me>=100||race.peer>=100){race.done=true;
+   $('raceMsg').textContent=race.me>=100&&race.peer<100?'🏆 وين! وصلت الأول':'لوز… هو وصل الأول';
+   if(race.botTimer){clearInterval(race.botTimer);race.botTimer=null;}}
+}
+$('btnRaceAgain').onclick=()=>{
+ race.me=0;race.peer=0;race.done=false;$('raceMsg').textContent='';
+ if(race.botTimer){clearInterval(race.botTimer);race.botTimer=null;}
+ send({t:'race-reset'});drawRace();
+};
+setInterval(()=>{if(!$('game-race').classList.contains('hidden'))drawRace();},120);
+/* ===== Memory ===== */
+const MEM=['🟢','🟡','🔵','🔴'];
+let memSeq=[],memIdx=0,memLevel=0,memPeerLevel=0,memLock=false,memMyDone=false,memPeerDone=false,memMyFailed=false,memPeerFailed=false;
+MEM.forEach((m,i)=>{
+ const b=document.createElement('button');b.textContent=m;b.className='ghost';b.id='mem'+i;
+ b.onclick=()=>{
+   if(memLock||!memSeq.length||memMyDone)return;
+   flashMem(i);
+   if(i===memSeq[memIdx]){memIdx++;
+     if(memIdx>=memSeq.length){memLevel=memSeq.length;memMyDone=true;renderMemScore();
+       if(S.peerName){send({t:'memory-done',level:memLevel});
+         $('memoryMsg').textContent='✅ مستوى '+memLevel+' — مستني صاحبك';
+         if(S.isHost)maybeNextMemory();}
+       else{$('memoryMsg').textContent='✅ مستوى '+memLevel+' — بص على اللي جاي';setTimeout(nextMemSolo,800);}}}
+   else{memMyDone=true;memMyFailed=true;renderMemScore();
+     $('memoryMsg').textContent='❌ غلط! وصلت لمستوى '+memLevel;
+     if(S.peerName){send({t:'memory-fail',level:memLevel});if(S.isHost)maybeNextMemory();}
+     else memSeq=[];}
+ };
+ $('memGrid').appendChild(b);
+});
+function flashMem(i){const b=$('mem'+i);b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),380);}
+function renderMemScore(){
+ $('memoryScore').textContent=S.peerName?('مستواك: '+memLevel+' • مستوى '+(S.peerName||'صاحبك')+': '+memPeerLevel):('مستواك: '+memLevel);
+}
+function playMemorySeq(seq,level){
+ memSeq=seq.slice();memIdx=0;memMyDone=false;memMyFailed=false;memLock=true;
+ $('memoryMsg').textContent='بص على الترتيب… مستوى '+level;
+ memSeq.forEach((x,i)=>setTimeout(()=>flashMem(x),550*(i+1)));
+ setTimeout(()=>{memLock=false;$('memoryMsg').textContent='كرر الترتيب 👆';},550*memSeq.length+450);
+ renderMemScore();
+}
+function startMemoryShared(){ // host only: one sequence for both
+ memSeq=[];memLevel=0;memPeerLevel=0;memPeerDone=false;memPeerFailed=false;
+ nextMemoryShared();
+}
+function nextMemoryShared(){
+ memSeq.push(Math.floor(Math.random()*4));
+ memPeerDone=false;memPeerFailed=false;
+ send({t:'memory-seq',seq:memSeq,level:memSeq.length});
+ playMemorySeq(memSeq,memSeq.length);
+}
+function maybeNextMemory(){ // host: advance when both finished this level
+ if(!memMyDone||!memPeerDone)return;
+ if(memMyFailed||memPeerFailed){
+   send({t:'memory-over'});
+   memLock=true;const lv=memLevel,pv=memPeerLevel;memSeq=[];
+   $('memoryMsg').textContent='خلصت الذاكرة — مستواك '+lv+' ومستوى صاحبك '+pv;
+   return;
+ }
+ setTimeout(nextMemoryShared,900);
+}
+function nextMemSolo(){
+ memSeq.push(Math.floor(Math.random()*4));
+ playMemorySeq(memSeq,memSeq.length);
+}
+$('btnMemoryStart').onclick=()=>{
+ if(S.peerName&&!S.isHost){send({t:'memory-start'});$('memoryMsg').textContent='طلبت البدء من صاحبك…';return;}
+ if(S.peerName){startMemoryShared();return;}
+ memSeq=[];memLevel=0;memPeerLevel=0;nextMemSolo();
+};
+
+/* ===== Account: email login, saved movies + photo ===== */
+async function saveAccountData(){
+ if(!S.accountUid||typeof firebase==='undefined')return;
+ try{const data={movies:S.myMovies||[],partner:S.partner||localStorage.getItem('sawa-partner')||'',lang:localStorage.getItem('sawa-lang')||'ar',username:(firebase.auth().currentUser&&firebase.auth().currentUser.email||'').replace('@sawa.app',''),updatedAt:firebase.firestore.FieldValue.serverTimestamp()};if(S.myName)data.name=S.myName;if(S.myPhoto)data.photo=S.myPhoto;await firebase.firestore().collection('users').doc(S.accountUid).set(data,{merge:true});}catch(e){}
+}
+async function loadAccountData(user){
+ S.accountUid=user.uid;S.uid=user.uid;
+ try{const snap=await firebase.firestore().collection('users').doc(user.uid).get();
+  if(snap.exists){const d=snap.data();if(d.name){S.myName=d.name;$('myName').value=d.name;}
+   if(Array.isArray(d.movies)&&d.movies.length){S.myMovies=d.movies;saveMyMovies();}
+   /* partner mirror ignored: partnerLinks is source of truth */ if(d.lang)localStorage.setItem('sawa-lang',d.lang); if(d.photo){S.myPhoto=d.photo;try{localStorage.setItem('sawa-photo-'+user.uid,d.photo);}catch(e){}const im=$('myPhoto');im.src=d.photo;im.classList.remove('hidden');}if(typeof updateProfileUI==='function')updateProfileUI();}
+ }catch(e){}
+ $('accountStatus').textContent='أهلاً بيك يا '+user.email.replace('@sawa.app','')+' 👋 — أفلامك وصورتك محفوظين';if(!$('myName').value){$('myName').value=user.email.replace('@sawa.app','');S.myName=$('myName').value;}
+ $('btnLogout').classList.remove('hidden');$('accEmail').classList.add('hidden');$('accPass').classList.add('hidden');$('btnLogin').classList.add('hidden');$('btnRegister').classList.add('hidden');$('btnGuest').classList.add('hidden');$('createCard').classList.remove('hidden');$('joinCard').classList.remove('hidden');renderMovies();
+}
+function accountErr(e){const c=(e&&e.code)||'';
+ if(c.includes('user-not-found'))return 'الحساب ده مش متسجل، دوس إنشاء حساب جديد';
+ if(c.includes('wrong-password'))return 'كلمة السر غلط';
+ if(c.includes('invalid-credential'))return 'اسم المستخدم أو كلمة السر غلط، أو الحساب مش متسجل';
+ if(c.includes('email-already'))return 'اسم المستخدم ده متاخد، دوس دخول أو اختار اسم تاني';
+ if(c.includes('weak-password'))return 'كلمة السر قصيرة، خليها 6 حروف على الأقل';
+ if(c.includes('invalid-email'))return 'اكتب اسم مستخدم صح (حروف إنجليزي وأرقام)';
+ return 'خطأ: '+(e.code||e.message);}
+$('btnRegister').onclick=async()=>{try{await ensureAuth();const cred=await firebase.auth().createUserWithEmailAndPassword($('accEmail').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,'')+'@sawa.app',$('accPass').value);S.myName=$('myName').value.trim()||S.myName;await loadAccountData(cred.user);await saveAccountData();showOk('اتعمل حسابك ✅');}catch(e){showErr($('lobbyErr'),accountErr(e));}};
+$('btnLogin').onclick=async()=>{try{await ensureAuth();const cred=await firebase.auth().signInWithEmailAndPassword($('accEmail').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,'')+'@sawa.app',$('accPass').value);await loadAccountData(cred.user);showOk('أهلاً بيك ✅');}catch(e){showErr($('lobbyErr'),accountErr(e));}};
+$('btnLogout').onclick=async()=>{try{await firebase.auth().signOut();}catch(e){}S.accountUid='';fbAuthPromise=null;$('accountStatus').textContent='دخول كضيف — اعمل حساب عشان أفلامك وصورتك يتحفظوا';$('btnLogout').classList.add('hidden');};
+$('photoInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,256/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);S.myPhoto=c.toDataURL('image/jpeg',.8);const im=$('myPhoto');im.src=S.myPhoto;im.classList.remove('hidden');saveAccountData();showOk('صورتك اتحفظت ✅');};img.src=URL.createObjectURL(f);};
+
+$('btnGuest').onclick=()=>{$('createCard').classList.remove('hidden');$('joinCard').classList.remove('hidden');$('myName').classList.remove('hidden');};
+renderMemScore();ensureAuth().catch(()=>{});
+localStorage.removeItem('sawa-session');
+</script>
+
+<style>
+#engine{display:none!important}
+#accountCard{display:none!important}
+#settingsPhoto,#settingsAvatar{cursor:pointer}
+#profileAvatarHeader{width:64px;height:64px;font-size:22px;flex:0 0 auto}
+#profileHeader .btn{position:static!important}
+@media(max-width:480px){#profileHeader{gap:10px}#profileNameHeader{font-size:19px!important}}
+.card{background:linear-gradient(145deg,#171D2E,#101625);border:1px solid #ffffff1c;border-radius:20px;padding:18px;margin:16px 0;color:#F5F5FA}
+.card input{width:100%;padding:12px;border-radius:12px;border:1px solid #ffffff2a;background:#0B0F1E;color:#fff;margin:6px 0}
+.card button{padding:11px 16px;border-radius:12px;border:0;background:#E9B76C;color:#1A1205;font-weight:800;margin:4px;cursor:pointer}
+.card .ghost,.card .alt{background:#232B45;color:#fff}.card .green{background:#2FBF71;color:#fff}.card .red{background:#E5484D;color:#fff}
+.hidden{display:none!important}.chatbox{max-height:300px;overflow:auto}.memgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+canvas{max-width:100%;height:auto;background:#0B0F1E;border-radius:14px}
+body:not(.authed) .topbar{visibility:hidden}
+</style>
+<script>
+// SAWA clean integration (single layer)
+(function(){
+const $=id=>document.getElementById(id);
+let authed=false;
+// move real engine cards into UI pages, remove dummy panels they replace
+const move=(id,page)=>{const el=$(id),pg=$(page);if(el&&pg){el.classList.remove('hidden');pg.appendChild(el);}};
+move('createCard','ourworld');move('joinCard','ourworld');move('roomHead','ourworld');
+move('watchCard','watch');move('moviesCard','lottery');move('gamesCard','games');move('chatCard','chat');/* accountCard stays in hidden engine: settings uses new UI only */
+document.querySelectorAll('.movie-queue,.chat-messages').forEach(e=>e.remove());
+// hide duplicate dummy controls in watch/chat/settings (real cards below them work)
+const watchAside=document.querySelector('#watch .cinema-aside');if(watchAside)watchAside.remove();
+const pf=$('playerFrame');if(pf)pf.remove();
+const chatWin=document.querySelector('#chat .chat-window');if(chatWin)chatWin.remove();
+// navigation: one page, gated by auth
+window.showPage=function(id){
+ if(!authed&&id!=='login')id='login';
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
+ $('bottomNav').classList.toggle('hidden',!authed);
+ document.querySelectorAll('#bottomNav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
+ document.body.dataset.theme=id==='watch'?'cinema':id==='games'?'dream':id==='chat'?'neon':'base';
+ window.scrollTo(0,0);
+};
+document.addEventListener('click',e=>{
+ const go=e.target.closest('[data-go]');if(go){showPage(go.dataset.go);return;}
+ const pg=e.target.closest('#bottomNav [data-page]');if(pg){showPage(pg.dataset.page);return;}
+});
+// auth UI
+function creds(){const u=$('username').value.trim(),pw=$('password').value;
+ if(!u||!pw){$('uiLoginErr').textContent='اكتب اسم المستخدم وكلمة المرور الأول';return null;}
+ $('accEmail').value=u;$('accPass').value=pw;$('uiLoginErr').textContent='';return true;}
+$('uiLogin').onclick=()=>{if(creds())$('btnLogin').click();};
+$('uiRegister').onclick=()=>{if(creds())$('btnRegister').click();};
+$('uiForgot').onclick=()=>{$('uiLoginErr').textContent='اكتب اسم المستخدم وكلم محمود يعملك باسورد جديد';};
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')$('uiLogin').click();});
+// surface engine errors in login UI (no alert spam)
+new MutationObserver(()=>{const t=$('lobbyErr').textContent;if(t&&!authed)$('uiLoginErr').textContent=t;}).observe($('lobbyErr'),{childList:true,characterData:true,subtree:true});
+// auth state -> worlds
+function onAuth(user){
+ authed=!!(user&&!user.isAnonymous);
+ document.body.classList.toggle('authed',authed);
+ if(authed){
+   const name=(typeof S!=='undefined'&&S.myName)||user.email.replace('@sawa.app','');
+   document.querySelector('.profile-name').textContent=name;
+   document.querySelector('.profile-state').textContent=user.email.replace('@sawa.app','');
+   const sn=$('uiSetName');if(sn&&!sn.value)sn.value=name;
+   startPartnerListeners(user);applyLang(localStorage.getItem('sawa-lang')||'ar');
+const gl=$('globeLang');if(gl)gl.onclick=()=>applyLang(localStorage.getItem('sawa-lang')==='en'?'ar':'en');
+   if(document.querySelector('.page.active')?.id==='login')showPage('myworld');else showPage(document.querySelector('.page.active')?.id||'myworld');
+ }else{stopPartnerListeners();showPage('login');}
+}
+if(typeof firebase!=='undefined'){try{if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);firebase.auth().onAuthStateChanged(u=>{setTimeout(()=>onAuth(u),600);});}catch(e){}}
+// partner UI — mutual request/accept (Firestore: usernames + partnerRequests + partnerLinks + partnerships)
+// Source of truth is partnerLinks/{uid}; one link doc per user => second partner impossible (create fails if exists).
+let partnerState={link:null,incoming:[],outgoing:[],unsubs:[],me:null,myUsername:''};
+function pErr(e){return (e&&e.code==='permission-denied')?'الشراكة لسه مش مفعّلة، جرّب تاني بعد شوية':(e&&(e.code||e.message)||'خطأ');}
+function pMsg(t){const el=$('partnerMsg');if(el)el.textContent=t||'';const ps=$('partnerStatus');if(ps)ps.textContent=t||'';}
+function cleanUsername(v){return (v||'').trim().toLowerCase().replace(/[^a-z0-9._-]/g,'');}
+function pairId(a,b){return [a,b].sort().join('_');}
+async function ensureUsernameDir(user){
+ const username=cleanUsername((user.email||'').replace('@sawa.app',''));if(!username)return;
+ const ref=firebase.firestore().collection('usernames').doc(username);
+ const snap=await ref.get();
+ if(!snap.exists)await ref.set({uid:user.uid,username,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+}
+function renderPartner(){
+ const link=partnerState.link;
+ $('uiPartnerName').textContent=link?('شريكك: '+link.partnerUsername):'لسه مفيش شريك ثابت';
+ const un=$('btnUnlinkPartner');if(un)un.style.display=link?'':'none';
+ const box=$('partnerRequestBox');if(box)box.style.display=link?'none':'';
+ if(typeof S!=='undefined'){S.partner=link?link.partnerUsername:'';if(link)localStorage.setItem('sawa-partner',link.partnerUsername);else localStorage.removeItem('sawa-partner');}
+ const inc=$('incomingPartnerRequests'),out=$('outgoingPartnerRequests');
+ if(inc)inc.innerHTML=partnerState.incoming.map(r=>'<div class="panel panel-pad" style="margin:8px 0"><b>'+r.fromUsername+'</b> عايز يبقى شريكك الثابت 💞<div style="display:flex;gap:8px;margin-top:10px"><button class="btn violet" data-accept-partner="'+r.id+'">اقبل ✅</button><button class="btn secondary" data-reject-partner="'+r.id+'">ارفض</button></div></div>').join('');
+ if(out)out.innerHTML=partnerState.outgoing.map(r=>'<div class="panel panel-pad" style="margin:8px 0">طلبك لـ <b>'+r.toUsername+'</b> مستني القبول…<div style="margin-top:10px"><button class="btn secondary" data-cancel-partner="'+r.id+'">الغي الطلب</button></div></div>').join('');
+}
+function updatePartnerUI(){renderPartner();}
+async function sendPartnerRequest(raw){
+ const db=firebase.firestore(),me=partnerState.me;
+ if(!me){pMsg('سجل دخول الأول');return;}
+ if(partnerState.link){pMsg('عندك شريك ثابت خلاص، فك الارتباط الأول لو عايز تغيّر');return;}
+ const target=cleanUsername(raw);
+ if(!target){pMsg('اكتب اسم مستخدم الشريك');return;}
+ if(target===partnerState.myUsername){pMsg('مش هينفع تبقى شريك نفسك 😄');return;}
+ try{
+  const dir=await db.collection('usernames').doc(target).get();
+  if(!dir.exists){pMsg('الحساب ده مش متسجل');return;}
+  const toUid=dir.data().uid;
+  const theirLink=await db.collection('partnerLinks').doc(toUid).get().catch(()=>null);
+  if(theirLink&&theirLink.exists){pMsg('الشخص ده عنده شريك ثابت خلاص');return;}
+  const reverse=await db.collection('partnerRequests').doc(toUid+'_'+me.uid).get();
+  if(reverse.exists&&reverse.data().status==='pending'){pMsg('هو بعتلك طلب أصلاً، اقبله من تحت 👇');return;}
+  await db.collection('partnerRequests').doc(me.uid+'_'+toUid).set({fromUid:me.uid,toUid,fromUsername:partnerState.myUsername,toUsername:target,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  pMsg('اتبعث طلب الشراكة لـ '+target+' 💞 مستني قبوله');
+ }catch(e){pMsg('مش عارفين نبعت الطلب: '+pErr(e));}
+}
+async function acceptPartnerRequest(reqId){
+ const db=firebase.firestore(),me=partnerState.me;
+ const req=partnerState.incoming.find(r=>r.id===reqId);if(!req||!me)return;
+ if(partnerState.link){pMsg('عندك شريك ثابت خلاص');return;}
+ try{
+  await db.runTransaction(async tx=>{
+   const myLinkRef=db.collection('partnerLinks').doc(me.uid);
+   const theirLinkRef=db.collection('partnerLinks').doc(req.fromUid);
+   const reqRef=db.collection('partnerRequests').doc(reqId);
+   const [myLink,theirLink,reqSnap]=await Promise.all([tx.get(myLinkRef),tx.get(theirLinkRef),tx.get(reqRef)]);
+   if(!reqSnap.exists||reqSnap.data().status!=='pending')throw new Error('الطلب ده مش موجود أو اتلغى');
+   if(myLink.exists)throw new Error('عندك شريك ثابت خلاص');
+   if(theirLink.exists)throw new Error('الشخص ده بقى عنده شريك خلاص');
+   const pid=pairId(me.uid,req.fromUid),now=firebase.firestore.FieldValue.serverTimestamp();
+   tx.set(db.collection('partnerships').doc(pid),{members:[req.fromUid,me.uid],usernames:[req.fromUsername,partnerState.myUsername],status:'active',createdAt:now});
+   tx.set(myLinkRef,{partnerUid:req.fromUid,partnerUsername:req.fromUsername,partnershipId:pid,createdAt:now});
+   tx.set(theirLinkRef,{partnerUid:me.uid,partnerUsername:partnerState.myUsername,partnershipId:pid,createdAt:now});
+   tx.update(reqRef,{status:'accepted',respondedAt:now});
+  });
+  if(typeof S!=='undefined'){S.partner=req.fromUsername;saveAccountData();}
+  pMsg('بقيتوا شركاء ثابتين 💞');
+ }catch(e){pMsg(e.code?pErr(e):e.message);}
+}
+async function rejectPartnerRequest(reqId){
+ try{await firebase.firestore().collection('partnerRequests').doc(reqId).update({status:'rejected',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});pMsg('رفضت الطلب');}
+ catch(e){pMsg('مش عارفين نرفض: '+pErr(e));}
+}
+async function cancelPartnerRequest(reqId){
+ try{await firebase.firestore().collection('partnerRequests').doc(reqId).delete();pMsg('اتلغى الطلب');}
+ catch(e){pMsg('مش عارفين نلغي: '+pErr(e));}
+}
+async function unlinkPartner(){
+ const db=firebase.firestore(),me=partnerState.me,link=partnerState.link;
+ if(!me||!link)return;
+ if(!confirm('متأكد إنك عايز تفك الارتباط مع '+link.partnerUsername+'؟'))return;
+ try{
+  await db.runTransaction(async tx=>{
+   tx.delete(db.collection('partnerLinks').doc(me.uid));
+   tx.delete(db.collection('partnerLinks').doc(link.partnerUid));
+   tx.delete(db.collection('partnerships').doc(link.partnershipId||pairId(me.uid,link.partnerUid)));
+  });
+  if(typeof S!=='undefined'){S.partner='';localStorage.removeItem('sawa-partner');saveAccountData();}
+  pMsg('اتفك الارتباط، تقدر تبعت طلب لشريك جديد');
+ }catch(e){pMsg('مش عارفين نفك الارتباط: '+pErr(e));}
+}
+function startPartnerListeners(user){
+ partnerState.unsubs.forEach(u=>{try{u();}catch(e){}});partnerState.unsubs=[];
+ partnerState.me=user;partnerState.myUsername=cleanUsername((user.email||'').replace('@sawa.app',''));
+ partnerState.link=null;partnerState.incoming=[];partnerState.outgoing=[];renderPartner();
+ ensureUsernameDir(user).catch(()=>{});
+ const db=firebase.firestore();
+ partnerState.unsubs.push(db.collection('partnerLinks').doc(user.uid).onSnapshot(snap=>{
+   partnerState.link=snap.exists?snap.data():null;renderPartner();
+   if(typeof S!=='undefined'&&S.accountUid)saveAccountData();
+ },()=>{}));
+ partnerState.unsubs.push(db.collection('partnerRequests').where('toUid','==',user.uid).where('status','==','pending')
+   .onSnapshot(q=>{partnerState.incoming=q.docs.map(d=>({id:d.id,...d.data()}));renderPartner();},()=>{}));
+ partnerState.unsubs.push(db.collection('partnerRequests').where('fromUid','==',user.uid).where('status','==','pending')
+   .onSnapshot(q=>{partnerState.outgoing=q.docs.map(d=>({id:d.id,...d.data()}));renderPartner();},()=>{}));
+}
+function stopPartnerListeners(){
+ partnerState.unsubs.forEach(u=>{try{u();}catch(e){}});partnerState.unsubs=[];
+ partnerState.me=null;partnerState.link=null;partnerState.incoming=[];partnerState.outgoing=[];renderPartner();
+}
+document.addEventListener('click',e=>{
+ const acc=e.target.closest('[data-accept-partner]');if(acc){acceptPartnerRequest(acc.dataset.acceptPartner);return;}
+ const rej=e.target.closest('[data-reject-partner]');if(rej){rejectPartnerRequest(rej.dataset.rejectPartner);return;}
+ const can=e.target.closest('[data-cancel-partner]');if(can){cancelPartnerRequest(can.dataset.cancelPartner);return;}
+ if(e.target.closest('#btnSendPartnerRequest')){sendPartnerRequest($('partnerUsernameInput').value);return;}
+ if(e.target.closest('#btnUnlinkPartner')){unlinkPartner();return;}
+});
+// settings: name / language / logout wiring to engine
+const uiName=$('uiSetName');
+if(uiName)uiName.addEventListener('change',()=>{const v=uiName.value.trim();if(v){$('setName').value=v;$('btnSetName').click();document.querySelector('.profile-name').textContent=v;}});
+// language: dictionary on text nodes of buttons/headings, preserve icons by only replacing exact trimmed matches in leaf spans/buttons without svg
+const DICT={'المشاهدة':'Watch','القرعة':'Lottery','اللعب':'Games','شريكك':'Partner','الإعدادات':'Settings','عالمنا المشترك':'Our World','دخول إلى SAWA':'Enter SAWA','إنشاء حساب جديد':'Create account','نسيت كلمة المرور؟':'Forgot password?','أهلًا بعودتك':'Welcome back','اسم المستخدم':'Username','كلمة المرور':'Password','افتح عالمنا':'Open Our World','إعدادات حسابك':'Account settings','إدارة الحساب':'Manage account','عرض الشريك':'View partner','افتح المشاهدة':'Open Watch','ابدأوا القرعة':'Start Lottery','افتح الألعاب':'Open Games','ابدأوا المشاهدة':'Start Watching','افتحوا الشات':'Open Chat','المشاهدة ':'Watch','تسجيل الخروج':'Log out','إدارة الشريك':'Manage partner','فتح العالم المشترك':'Open Our World','إعدادات الارتباط':'Link settings','افتحوا عالمكم':'Open your world','إدارة الشراكة':'Manage partnership','الحساب الشخصي':'Profile','اللغة والمظهر':'Language','الشريك الثابت':'Fixed partner','الأمان والجلسة':'Security'};
+const REV={};Object.entries(DICT).forEach(([a,b])=>REV[b]=a);
+function applyLang(l){
+ localStorage.setItem('sawa-lang',l);
+ document.documentElement.lang=l==='en'?'en':'ar-EG';
+ document.documentElement.dir=l==='en'?'ltr':'rtl';
+ const sel=$('uiLang');if(sel)sel.value=l;
+ document.querySelectorAll('button span,button,h1,h2,h3,label,.eyebrow').forEach(el=>{
+   if(el.querySelector('svg')&&el.tagName==='BUTTON')return;
+   const t=el.textContent.trim();
+   if(l==='en'&&DICT[t])el.textContent=DICT[t];
+   if(l==='ar'&&REV[t])el.textContent=REV[t];
+ });
+ if(typeof S!=='undefined'&&S.accountUid&&typeof saveAccountData==='function')saveAccountData();
+}
+const sel=$('uiLang');if(sel)sel.onchange=()=>applyLang(sel.value);
+applyLang(localStorage.getItem('sawa-lang')||'ar');
+const gl=$('globeLang');if(gl)gl.onclick=()=>applyLang(localStorage.getItem('sawa-lang')==='en'?'ar':'en');
+// lottery button -> engine pick flow: if movies exist, prompt pick via movie list; else message
+const draw=$('drawButton');
+if(draw)draw.onclick=()=>{
+ const list=$('movieList');
+ if(!list||!list.children.length){$('lotteryResultUI').textContent='ضيفوا أفلام الأول من قائمة أفلامنا تحت';return;}
+ $('lotteryResultUI').textContent='اختار فيلمك من القائمة تحت، ولما شريكك يختار هتطلع النتيجة سوا';
+ list.scrollIntoView({behavior:'smooth'});
+};
+new MutationObserver(()=>{const t=$('lotteryResult').textContent;if(t)$('lotteryResultUI').textContent=t;}).observe($('lotteryResult'),{childList:true,characterData:true,subtree:true});
+// games cards -> engine game tabs
+const gameIds=['fight','kitchen','race','memory'];
+document.querySelectorAll('#games .game-card button').forEach((b,i)=>{b.onclick=()=>{
+ document.querySelectorAll('#gamesCard [data-game]').forEach(x=>{if(x.dataset.game===gameIds[i])x.click();});
+ $('gamesCard').scrollIntoView({behavior:'smooth'});
+};});
+// chat partner label sync
+setInterval(()=>{if(typeof S!=='undefined'&&S.peerName){const el=document.querySelector('#chat .chat-person b');if(el)el.textContent=S.peerName;}},2000);
+
+// settings engine buttons (handlers were in removed patch layers)
+const bsn=$('btnSetName');if(bsn)bsn.onclick=()=>{const v=$('setName').value.trim();if(v){S.myName=v;$('myName').value=v;saveAccountData();const u=$('uiSetName');if(u)u.value=v;document.querySelector('.profile-name').textContent=v;}};
+const bsp=$('btnSetPartner');if(bsp)bsp.onclick=()=>sendPartnerRequest($('setPartner').value);
+const bl=$('btnLang');if(bl)bl.onclick=()=>applyLang(localStorage.getItem('sawa-lang')==='en'?'ar':'en');
+const blo=$('btnLogout');if(blo){const orig=blo.onclick;blo.onclick=async()=>{if(orig)await orig();localStorage.removeItem('sawa-partner');showPage('login');};}
+
+// remember-me + visible profile (name/photo/username)
+function updateProfileUI(){
+ const user=(typeof firebase!=='undefined'&&firebase.auth&&firebase.auth().currentUser)||null;
+ const username=user&&user.email?user.email.replace('@sawa.app',''):'';
+ const name=(typeof S!=='undefined'&&S.myName)||username||'حسابي';
+ let photo=(typeof S!=='undefined'&&S.myPhoto)||'';if(!photo&&user){try{photo=localStorage.getItem('sawa-photo-'+user.uid)||'';if(photo&&typeof S!=='undefined')S.myPhoto=photo;}catch(e){}}
+ if(!photo&&user&&!window.__photoFetch){window.__photoFetch=user.uid;firebase.firestore().collection('users').doc(user.uid).get().then(snap=>{if(snap.exists&&snap.data().photo){S.myPhoto=snap.data().photo;try{localStorage.setItem('sawa-photo-'+user.uid,S.myPhoto);}catch(e){}updateProfileUI();}}).catch(()=>{});}
+ [['profileNameHeader',name],['settingsName',name]].forEach(([id,v])=>{const e=$(id);if(e)e.textContent=v;});
+ [['profileUsernameHeader',username?'@'+username:''],['settingsUsername',username?'@'+username:'']].forEach(([id,v])=>{const e=$(id);if(e)e.textContent=v;});
+ const pn=document.querySelector('.profile-name');if(pn)pn.textContent=name;
+ const ps=document.querySelector('.profile-state');if(ps)ps.textContent=username?'@'+username:'حسابي';
+ [['profilePhotoHeader','profileAvatarHeader'],['settingsPhoto','settingsAvatar']].forEach(([imgId,avId])=>{
+   const im=$(imgId),av=$(avId);
+   if(im&&photo){im.src=photo;im.style.display='block';if(av)av.style.display='none';}
+   else{if(im)im.style.display='none';if(av){av.style.display='grid';av.textContent=(name||'م').trim().charAt(0)||'م';}}
+ });
+ const top=$('topAvatar');
+ if(top){if(photo)top.innerHTML='<img src="'+photo+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';else top.textContent=(name||'م').trim().charAt(0)||'م';}
+ const sn=$('uiSetName');if(sn&&document.activeElement!==sn&&name)sn.value=name;
+}
+setInterval(updateProfileUI,1200);
+async function applyRememberChoice(){
+ const cb=$('rememberMe');const remember=!!(cb&&cb.checked);
+ localStorage.setItem('sawa-remember',remember?'1':'0');
+ sessionStorage.setItem('sawa-just-logged','1');
+ try{
+   if(typeof firebase!=='undefined'&&firebase.auth){
+     if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
+     const P=firebase.auth.Auth.Persistence;
+     await firebase.auth().setPersistence(remember?P.LOCAL:P.NONE);
+   }
+ }catch(e){}
+}
+// override login/register to set persistence first (NONE = password every time/refresh)
+$('uiLogin').onclick=async()=>{if(creds()){await applyRememberChoice();$('btnLogin').click();}};
+$('uiRegister').onclick=async()=>{if(creds()){await applyRememberChoice();$('btnRegister').click();}};
+// restore checkbox state
+const rcb=$('rememberMe');if(rcb)rcb.checked=localStorage.getItem('sawa-remember')==='1';
+// if a previous LOCAL session exists but remember was not chosen, don't auto-enter
+if(typeof firebase!=='undefined'&&firebase.auth){
+ try{
+  if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
+  firebase.auth().onAuthStateChanged(u=>{
+    if(u&&!u.isAnonymous&&localStorage.getItem('sawa-remember')!=='1'&&sessionStorage.getItem('sawa-just-logged')!=='1'){
+      firebase.auth().signOut().catch(()=>{});
+    }else if(u&&!u.isAnonymous){setTimeout(updateProfileUI,800);}
+  });
+ }catch(e){}
+}
+// settings photo/logout wiring
+function settingsMsg(m){const e=$('settingsStatus');if(e)e.textContent=m;if(typeof toast==='function')toast(m);}
+async function handlePhotoFile(f){
+ if(!f)return;
+ try{
+  const url=URL.createObjectURL(f);const img=new Image();
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
+  const c=document.createElement('canvas');const sc=Math.min(1,256/Math.max(img.width,img.height));
+  c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  S.myPhoto=c.toDataURL('image/jpeg',.8);try{if(S.accountUid)localStorage.setItem('sawa-photo-'+S.accountUid,S.myPhoto);}catch(e){}
+  const im=$('myPhoto');if(im){im.src=S.myPhoto;im.classList.remove('hidden');}
+  await saveAccountData();updateProfileUI();settingsMsg('صورتك اتحفظت ✅');
+ }catch(e){settingsMsg('معرفناش نحفظ الصورة، جرّب صورة تانية');}
+}
+const ucp=$('uiChangePhoto');if(ucp)ucp.onclick=()=>{const f=$('uiPhotoInput');if(f)f.click();};
+['settingsPhoto','settingsAvatar'].forEach(id=>{const e=$(id);if(e)e.onclick=()=>{const f=$('uiPhotoInput');if(f)f.click();};});
+const upi=$('uiPhotoInput');if(upi)upi.onchange=e=>{handlePhotoFile(e.target.files[0]);e.target.value='';};
+// both legacy inputs also work directly if ever shown
+['photoInput','photoInput2'].forEach(id=>{const e=$(id);if(e)e.onchange=ev=>{handlePhotoFile(ev.target.files[0]);ev.target.value='';};});
+const usn=$('uiSaveName');if(usn)usn.onclick=()=>{const v=$('uiSetName').value.trim();if(!v){settingsMsg('اكتب اسمك الأول');return;}$('setName').value=v;$('btnSetName').click();updateProfileUI();settingsMsg('اسمك اتحفظ ✅');};
+const ulo=$('uiLogout');if(ulo)ulo.onclick=()=>{sessionStorage.removeItem('sawa-just-logged');const b=$('btnLogout');if(b)b.click();showPage('login');};
+updateProfileUI();
+
+showPage('login');
+})();
+</script>
+</body>
+</html>
