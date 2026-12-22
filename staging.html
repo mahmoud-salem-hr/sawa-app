@@ -1566,5 +1566,19 @@ document.addEventListener('click',e=>{
  else if(t.includes('إضافة الفيلم')||t.includes('اللعبة')||t.includes('الشات')||t.includes('الفيديو')){showEngine();}
 },true);
 </script>
+
+<script>
+// SAWA wiring v2 full
+document.addEventListener('click',e=>{
+ const go=e.target.closest('[data-go]');
+ if(go){const map={watch:'watchCard',lottery:'moviesCard',games:'gamesCard',chat:'chatCard',settings:'accountCard',partner:'chatCard',myworld:'accountCard',ourworld:'createCard'};
+  const id=map[go.dataset.go];if(id){document.getElementById('engine').style.display='block';const el=document.getElementById(id);if(el){el.classList.remove('hidden');el.scrollIntoView({behavior:'smooth'});}}}
+ const b=e.target.closest('[data-toast]');if(b){const t=b.dataset.toast;
+  if(t.includes('ملء الشاشة')){const x=document.getElementById('btnFullscreen');if(x)x.click();}
+  if(t.includes('الصوت')){const x=document.getElementById('btnUnmute');if(x)x.click();}
+  if(t.includes('تشغيل / إيقاف')){const x=document.getElementById('btnPlayPause');if(x)x.click();}
+ }
+});
+</script>
 </body>
 </html>
