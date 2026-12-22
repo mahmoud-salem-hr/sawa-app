@@ -1591,5 +1591,15 @@ document.addEventListener('click',e=>{
  if(t.includes('استعادة')){alert('اكتب اسم المستخدم وكلم محمود يعملك باسورد جديد');}
 },true);
 </script>
+
+<script>
+// SAWA embed v4: move real engine cards into UI pages
+window.addEventListener('load',()=>{
+ const move=(id,page)=>{const el=document.getElementById(id),pg=document.querySelector('[data-page="'+page+'"]');if(el&&pg){el.classList.remove('hidden');pg.appendChild(el);}};
+ move('watchCard','watch');move('moviesCard','lottery');move('gamesCard','games');move('chatCard','chat');move('accountCard','settings');move('createCard','ourworld');move('joinCard','ourworld');move('roomCard','ourworld');
+ document.querySelectorAll('[data-toast]').forEach(b=>{if(b.textContent.includes('تجريبي'))b.remove();});
+});
+</script>
+<style>#engine{display:block}#engine>*{display:none}#watchCard,#moviesCard,#gamesCard,#chatCard,#accountCard,#createCard,#joinCard,#roomCard{display:block!important}</style>
 </body>
 </html>
