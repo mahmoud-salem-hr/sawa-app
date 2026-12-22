@@ -1150,13 +1150,7 @@ $('photoInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=ne
 
 $('btnGuest').onclick=()=>{$('createCard').classList.remove('hidden');$('joinCard').classList.remove('hidden');$('myName').classList.remove('hidden');};
 renderMemScore();ensureAuth().catch(()=>{});
-/* Restore session after refresh: same device rejoins same room/seat */
-(async()=>{try{const sess=JSON.parse(localStorage.getItem('sawa-session')||'null');if(!sess||!sess.code)return;
- S.code=sess.code;S.isHost=!!sess.isHost;S.myName=sess.name||'أنا';$('myName').value=S.myName;$('joinCode').value=S.code;
- lobbyStatus('بنرجعك لنفس الغرفة '+S.code+'…');S.reconnecting=true;
- await verifyMembership();enterRoom();S.connectedOnce=true;
- if(S.isHost)startPeer('sawa-room-'+S.code);else startPeer(null);
-}catch(e){try{localStorage.removeItem('sawa-session');}catch(_){}lobbyStatus('');}})();
+localStorage.removeItem('sawa-session');
 </script>
 
 <nav id="bottomNav" class="hidden" style="position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;justify-content:space-around;background:rgba(11,15,30,.92);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.1);padding:8px 4px calc(8px + env(safe-area-inset-bottom))">
