@@ -1494,7 +1494,7 @@ function accountErr(e){const c=(e&&e.code)||'';
  if(c.includes('email-already'))return 'اسم المستخدم ده متاخد، دوس دخول أو اختار اسم تاني';
  if(c.includes('weak-password'))return 'كلمة السر قصيرة، خليها 6 حروف على الأقل';
  if(c.includes('invalid-email'))return 'اكتب اسم مستخدم صح (حروف إنجليزي وأرقام)';
- return 'مش عارفين ندخل دلوقتي، اتأكد من النت وجرّب تاني';}
+ return 'خطأ: '+(e.code||e.message);}
 $('btnRegister').onclick=async()=>{try{await ensureAuth();const cred=await firebase.auth().createUserWithEmailAndPassword($('accEmail').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,'')+'@sawa.app',$('accPass').value);S.myName=$('myName').value.trim()||S.myName;await loadAccountData(cred.user);await saveAccountData();showOk('اتعمل حسابك ✅');}catch(e){showErr($('lobbyErr'),accountErr(e));}};
 $('btnLogin').onclick=async()=>{try{await ensureAuth();const cred=await firebase.auth().signInWithEmailAndPassword($('accEmail').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,'')+'@sawa.app',$('accPass').value);await loadAccountData(cred.user);showOk('أهلاً بيك ✅');}catch(e){showErr($('lobbyErr'),accountErr(e));}};
 $('btnLogout').onclick=async()=>{try{await firebase.auth().signOut();}catch(e){}S.accountUid='';fbAuthPromise=null;$('accountStatus').textContent='دخول كضيف — اعمل حساب عشان أفلامك وصورتك يتحفظوا';$('btnLogout').classList.add('hidden');};
