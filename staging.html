@@ -1494,7 +1494,9 @@ async function loadAccountData(user){
  $('btnLogout').classList.remove('hidden');$('accEmail').classList.add('hidden');$('accPass').classList.add('hidden');$('btnLogin').classList.add('hidden');$('btnRegister').classList.add('hidden');$('btnGuest').classList.add('hidden');$('createCard').classList.remove('hidden');$('joinCard').classList.remove('hidden');renderMovies();
 }
 function accountErr(e){const c=(e&&e.code)||'';
- if(c.includes('wrong-password')||c.includes('invalid-credential'))return 'اسم المستخدم أو كلمة السر غلط';
+ if(c.includes('user-not-found'))return 'الحساب ده مش متسجل، دوس إنشاء حساب جديد';
+ if(c.includes('wrong-password'))return 'كلمة السر غلط';
+ if(c.includes('invalid-credential'))return 'اسم المستخدم أو كلمة السر غلط، أو الحساب مش متسجل';
  if(c.includes('email-already'))return 'اسم المستخدم ده متاخد، دوس دخول أو اختار اسم تاني';
  if(c.includes('weak-password'))return 'كلمة السر قصيرة، خليها 6 حروف على الأقل';
  if(c.includes('invalid-email'))return 'اكتب اسم مستخدم صح (حروف إنجليزي وأرقام)';
