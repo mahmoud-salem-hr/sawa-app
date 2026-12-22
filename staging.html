@@ -4,38 +4,40 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>سوا 🎬</title>
+<meta name="theme-color" content="#101525">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2724%27 fill=%27%23101525%27/%3E%3Ccircle cx=%2738%27 cy=%2750%27 r=%2726%27 fill=%27%238B5CF6%27 opacity=%27.85%27/%3E%3Ccircle cx=%2762%27 cy=%2750%27 r=%2726%27 fill=%27%23FF6B6B%27 opacity=%27.85%27/%3E%3Cpath d=%27M44 36 L68 50 L44 64 Z%27 fill=%27%23F5B942%27/%3E%3C/svg%3E">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif;background:#101c33;color:#f4f6fa;min-height:100vh}
+body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif;background:#101525;color:#f4f6fa;min-height:100vh}
 .wrap{max-width:560px;margin:0 auto;padding:16px 14px 40px}
 h1{text-align:center;font-size:34px;margin:14px 0 4px}
 h2{font-size:19px;margin:0 0 10px}
-.card{background:#1a2a4a;border:1px solid #2c4470;border-radius:16px;padding:16px;margin:14px 0}
-input[type=text]{width:100%;padding:14px;border-radius:12px;border:1px solid #2c4470;background:#0d1730;color:#fff;font-size:17px;margin:6px 0}
+.card{background:#1B2438;border:1px solid #2E3A55;border-radius:16px;padding:16px;margin:14px 0}
+input[type=text]{width:100%;padding:14px;border-radius:12px;border:1px solid #2E3A55;background:#121A2E;color:#fff;font-size:17px;margin:6px 0}
 input.code{text-align:center;letter-spacing:6px;font-size:24px;font-weight:800;text-transform:uppercase;direction:ltr}
-button{border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:700;cursor:pointer;background:#2563eb;color:#fff;width:100%;margin:6px 0}
+button{border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:700;cursor:pointer;background:#8B5CF6;color:#fff;width:100%;margin:6px 0}
 button:active{transform:scale(.98)}
-button.alt{background:#f5c518;color:#101c33}
-button.green{background:#16a37a}
+button.alt{background:#F5B942;color:#101c33}
+button.green{background:#FF6B6B}
 button.red{background:#c0392b}
-button.ghost{background:#24365e}
+button.ghost{background:#232F4A}
 button:disabled{opacity:.45}
 .row{display:flex;gap:8px}.row>*{flex:1}
-.bigcode{text-align:center;font-size:42px;font-weight:900;letter-spacing:8px;direction:ltr;color:#f5c518;margin:6px 0}
+.bigcode{text-align:center;font-size:42px;font-weight:900;letter-spacing:8px;direction:ltr;color:#F5B942;margin:6px 0}
 .names{display:flex;gap:8px}
-.seat{flex:1;background:#0d1730;border-radius:12px;padding:12px;text-align:center;font-weight:800;font-size:17px;border:2px solid #2c4470}
-.seat.on{border-color:#16a37a}
+.seat{flex:1;background:#121A2E;border-radius:12px;padding:12px;text-align:center;font-weight:800;font-size:17px;border:2px solid #2c4470}
+.seat.on{border-color:#FF6B6B}
 .seat .win{color:#16a37a}.seat .lose{color:#e74c3c}
 .err{background:#5a1f1f;border:1px solid #c0392b;border-radius:12px;padding:12px;margin:10px 0;display:none;font-weight:700}
 .ok{background:#14402f;border:1px solid #16a37a;border-radius:12px;padding:12px;margin:10px 0;display:none;font-weight:700}
-.movie{display:flex;justify-content:space-between;align-items:center;background:#0d1730;border-radius:12px;padding:12px;margin:6px 0;cursor:pointer;border:2px solid transparent}
-.movie.picked{border-color:#f5c518}
+.movie{display:flex;justify-content:space-between;align-items:center;background:#121A2E;border-radius:12px;padding:12px;margin:6px 0;cursor:pointer;border:2px solid transparent}
+.movie.picked{border-color:#F5B942}
 .movie small{color:#a7b2c5}
-#lotteryResult{text-align:center;font-size:22px;font-weight:900;min-height:34px;color:#f5c518}
+#lotteryResult{text-align:center;font-size:22px;font-weight:900;min-height:34px;color:#F5B942}
 video{width:100%;border-radius:14px;background:#000}
 #playerWrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
 #playerWrap:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:0}
@@ -47,20 +49,20 @@ video{width:100%;border-radius:14px;background:#000}
 #localVideo{bottom:64px;inset-inline-end:10px;width:20%}
 #playerControls{position:absolute;bottom:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:6px;padding:8px;background:linear-gradient(transparent,rgba(0,0,0,.85))}
 #playerControls button{width:auto;margin:0;padding:9px 11px;font-size:15px;background:rgba(36,54,94,.9)}
-#seekBar{flex:1;accent-color:#f5c518;direction:ltr}
+#seekBar{flex:1;accent-color:#F5B942;direction:ltr}
 #timeLabel{font-size:13px;font-weight:800;direction:ltr;white-space:nowrap}
-.chatbox{height:150px;overflow-y:auto;background:#0d1730;border-radius:12px;padding:10px}
+.chatbox{height:150px;overflow-y:auto;background:#121A2E;border-radius:12px;padding:10px}
 .chatbox div{margin:5px 0}.chatbox b{color:#7fb3ff}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tabs button{flex:1 1 22%;padding:11px 4px;font-size:14px}
-.tabs button.sel{background:#f5c518;color:#101c33}
-canvas{width:100%;background:#0d1730;border-radius:14px}
-.hpbar{height:16px;background:#0d1730;border-radius:8px;overflow:hidden;margin:4px 0}
-.hpbar i{display:block;height:100%;background:#16a37a;transition:width .4s}
+.tabs button.sel{background:#F5B942;color:#101c33}
+canvas{width:100%;background:#121A2E;border-radius:14px}
+.hpbar{height:16px;background:#121A2E;border-radius:8px;overflow:hidden;margin:4px 0}
+.hpbar i{display:block;height:100%;background:#FF6B6B;transition:width .4s}
 .hpbar.enemy i{background:#e74c3c}
 .score{text-align:center;font-size:22px;font-weight:900}
 .hidden{display:none!important}
-label.file{display:block;text-align:center;background:#24365e;border-radius:12px;padding:14px;font-weight:700;cursor:pointer;margin:6px 0}
+label.file{display:block;text-align:center;background:#232F4A;border-radius:12px;padding:14px;font-weight:700;cursor:pointer;margin:6px 0}
 .memgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .memgrid button{height:84px;font-size:34px;opacity:.55}
 .memgrid button.flash{opacity:1;transform:scale(1.05)}
@@ -68,7 +70,7 @@ label.file{display:block;text-align:center;background:#24365e;border-radius:12px
 </head>
 <body>
 <div class="wrap">
-<h1>🎬 سوا</h1>
+<h1>🎬 سوا</h1><div style="text-align:center;color:#F5B942;font-weight:800;margin-bottom:6px">ليلتنا سوا 🍿</div>
 
 <div id="lobby">
   <div class="card">
@@ -119,14 +121,14 @@ label.file{display:block;text-align:center;background:#24365e;border-radius:12px
 
   <div class="card">
     <h2>▶️ نتفرج سوا</h2>
-    <div id="watchTitle" style="text-align:center;font-weight:800;color:#f5c518"></div>
+    <div id="watchTitle" style="text-align:center;font-weight:800;color:#F5B942"></div>
     <div id="playerWrap">
       <div id="playerPlaceholder">🎬</div>
       <video id="watchVideo" playsinline class="hidden"></video>
       <video id="remoteWatch" autoplay playsinline class="hidden"></video>
       <video id="remoteVideo" autoplay playsinline class="pip hidden"></video>
       <video id="localVideo" autoplay playsinline muted class="pip hidden"></video>
-      <button id="btnUnmute" class="hidden" style="position:absolute;z-index:8;top:42%;left:50%;transform:translateX(-50%);width:auto;background:#f5c518;color:#101c33">🔊 شغّل الصوت</button>
+      <button id="btnUnmute" class="hidden" style="position:absolute;z-index:8;top:42%;left:50%;transform:translateX(-50%);width:auto;background:#F5B942;color:#101c33">🔊 شغّل الصوت</button>
       <div id="playerControls">
         <button id="btnPlayPause">▶️</button>
         <button id="btnBack10">⏪ 10</button>
