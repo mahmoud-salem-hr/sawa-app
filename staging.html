@@ -87,6 +87,11 @@ h1{font-size:56px}
 .card{border-radius:26px;padding:22px}
 #welcomeSplash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(800px 500px at 50% 20%,rgba(167,139,250,.4),transparent),#080A12;color:#fff;text-align:center;transition:opacity .8s}
 #welcomeSplash h1{font-size:64px}
+
+body.mode-watch{background:radial-gradient(900px 500px at 50% -10%,rgba(233,183,108,.18),transparent),#080A12}
+body.mode-games{background:radial-gradient(800px 500px at 20% 0%,rgba(255,182,213,.35),transparent),radial-gradient(800px 500px at 90% 20%,rgba(167,139,250,.35),transparent),#14102B}
+body.mode-chat{background:radial-gradient(800px 500px at 50% 0%,rgba(0,255,255,.25),transparent),radial-gradient(700px 500px at 90% 90%,rgba(255,0,255,.2),transparent),#050510}
+body{transition:background .6s}
 </style>
 </head>
 <body>
@@ -1182,5 +1187,7 @@ const savedPartner=localStorage.getItem('sawa-partner');if(savedPartner){const e
 const p2=document.getElementById('photoInput2');if(p2)p2.onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,256/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);try{S.myPhoto=c.toDataURL('image/jpeg',.8);const im=document.getElementById('myPhoto');im.src=S.myPhoto;im.classList.remove('hidden');saveAccountData();}catch(_){}alert('صورتك اتحفظت ✅');};img.src=URL.createObjectURL(f);};
 })();
 </script>
+
+<script>document.querySelectorAll('#bottomNav button').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.go;document.body.className=id==='gamesCard'?'mode-games':id==='chatCard'?'mode-chat':'mode-watch';}));</script>
 </body>
 </html>
