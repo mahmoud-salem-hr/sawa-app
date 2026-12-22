@@ -1609,5 +1609,13 @@ function showPage(n){document.querySelectorAll('[data-page]').forEach(p=>p.class
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)showPage(g.dataset.go);});
 window.addEventListener('load',()=>showPage('myworld'));
 </script>
+
+<style>#engine{display:none!important}</style>
+<script>
+// SAWA clean v7
+window.addEventListener('load',()=>{
+ document.querySelectorAll('body > div:not(.app):not(#engine)').forEach(d=>{if(d.textContent.includes('سوا')&&d.querySelector('#accountCard'))d.style.display='none';});
+});
+</script>
 </body>
 </html>
