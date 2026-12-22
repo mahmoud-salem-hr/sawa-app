@@ -282,7 +282,7 @@ async function createRoomFlow(){
          const snap=await tx.get(ref);
          if(snap.exists)throw {code:'code-taken'};
          tx.set(ref,{hostUid:S.uid,guestUid:null,hostName:S.myName,guestName:null,
-           status:'waiting',state:{hostPick:S.myPick||'',guestPick:''},
+           status:'waiting',guestConfirmed:false,guestClaimAt:null,state:{hostPick:S.myPick||'',guestPick:''},
            createdAt:firebase.firestore.FieldValue.serverTimestamp()});
        });
        lobbyStatus('');startPeer('sawa-room-'+S.code);return;
@@ -308,8 +308,10 @@ async function joinRoomFlow(){
      if(!snap.exists)throw {code:'room-not-found'};
      const d=snap.data();
      if(d.hostUid===S.uid)throw {code:'room-full'}; // you are the host of this room
-     if(d.guestUid&&d.guestUid!==S.uid)throw {code:'room-full'}; // third person rejected
-     if(!d.guestUid)tx.update(ref,{guestUid:S.uid,guestName:S.myName,status:'full'});
+     const claimAge=d.guestClaimAt&&d.guestClaimAt.toMillis?Date.now()-d.guestClaimAt.toMillis():1e9;
+     const staleClaim=d.guestUid&&d.guestUid!==S.uid&&!d.guestConfirmed&&claimAge>30000;
+     if(d.guestUid&&d.guestUid!==S.uid&&!staleClaim)throw {code:'room-full'}; // third person rejected; stale unconfirmed claim expires
+     if(!d.guestUid||staleClaim)tx.update(ref,{guestUid:S.uid,guestName:S.myName,status:'joining',guestConfirmed:false,guestClaimAt:firebase.firestore.FieldValue.serverTimestamp()});
      return d;
    });
    if(data.state){S.peerPick=data.state.hostPick||'';}
@@ -329,7 +331,7 @@ async function verifyMembership(){
      await db.runTransaction(async tx=>{
        const cur=await tx.get(ref);
        if(!cur.exists)tx.set(ref,{hostUid:S.uid,guestUid:null,hostName:S.myName,guestName:null,
-         status:'waiting',state:{hostPick:S.myPick||'',guestPick:''},
+         status:'waiting',guestConfirmed:false,guestClaimAt:null,state:{hostPick:S.myPick||'',guestPick:''},
          createdAt:firebase.firestore.FieldValue.serverTimestamp()});
      });
      return true;
@@ -584,7 +586,7 @@ function onData(d){
    updatePickStatus();maybeLottery();
    if(S.isHost)send({t:'kitchen',state:kitchen});
    if(S.avStream&&S.avStream.getTracks().some(t=>t.readyState==='live')&&!S.avCall)startAVCall();}
- else if(d.t==='hello-ack'){if(!verifyPartnerUid(d.uid))return;S.connectedOnce=true;S.reconnecting=false;S.reconnectTries=0;
+ else if(d.t==='hello-ack'){if(!verifyPartnerUid(d.uid))return;S.connectedOnce=true;try{firebase.firestore().collection('rooms').doc(S.code).update({guestConfirmed:true,status:'full'});}catch(e){}S.reconnecting=false;S.reconnectTries=0;
    clearTimeout(S.joinTimer);S.joining=false;if(!S.inRoom)enterRoom();
    $('btnRetryConn').classList.add('hidden');S.peerName=d.name;S.peerMovies=d.movies||[];S.peerPick=d.pick||'';
    $('seatPeer').textContent='🟢 '+S.peerName;$('seatPeer').classList.add('on');
