@@ -1638,5 +1638,15 @@ document.addEventListener('click',e=>{
  }
 });
 </script>
+
+<script>
+// SAWA sections+lang v12
+const dict={'المشاهدة':'Watch','القرعة':'Draw','اللعب':'Play','شريكك':'Partner','الإعدادات':'Settings','دخول إلى SAWA':'Enter SAWA','إنشاء حساب جديد':'Create account','نسيت كلمة المرور؟':'Forgot password?'};
+let lang=localStorage.getItem('sawa-lang')||'ar';
+function applyLang2(){document.documentElement.lang=lang==='en'?'en':'ar';document.documentElement.dir=lang==='en'?'ltr':'rtl';
+ document.querySelectorAll('button,h2,h3').forEach(el=>{if(!el.dataset.ar)el.dataset.ar=el.textContent.trim();const ar=el.dataset.ar;if(lang==='en'&&dict[ar])el.textContent=dict[ar];else if(lang==='ar')el.textContent=ar;});}
+document.addEventListener('click',e=>{if(e.target.textContent.includes('اللغة')||e.target.textContent.includes('Language')){lang=lang==='ar'?'en':'ar';localStorage.setItem('sawa-lang',lang);applyLang2();}});
+window.addEventListener('load',applyLang2);
+</script>
 </body>
 </html>
