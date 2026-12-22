@@ -74,6 +74,16 @@ label.file{display:block;text-align:center;background:#232F4A;border-radius:12px
 
 <div id="lobby">
   <div class="card">
+    <h2>👤 حسابي</h2>
+    <div id="accountStatus" style="text-align:center;font-weight:800;color:#a7b2c5">دخول كضيف — اعمل حساب عشان أفلامك وصورتك يتحفظوا</div>
+    <img id="myPhoto" class="hidden" style="width:84px;height:84px;border-radius:50%;object-fit:cover;display:block;margin:10px auto;border:3px solid #F5B942">
+    <input type="text" id="accEmail" placeholder="الإيميل" style="direction:ltr;text-align:left">
+    <input type="text" id="accPass" placeholder="كلمة السر" style="-webkit-text-security:disc">
+    <div class="row"><button class="green" id="btnLogin">دخول</button><button class="alt" id="btnRegister">حساب جديد</button></div>
+    <label class="file">🖼️ حط صورتك<input type="file" id="photoInput" accept="image/*" class="hidden"></label>
+    <button class="ghost hidden" id="btnLogout">خروج من الحساب</button>
+  </div>
+  <div class="card">
     <h2>اسمك إيه؟</h2>
     <input type="text" id="myName" placeholder="اسمك" maxlength="24">
     <button class="alt" id="btnCreate">🎟️ اعمل غرفة جديدة</button>
@@ -224,7 +234,7 @@ function saveMyPick(){try{localStorage.setItem('sawa-my-pick',S.myPick||'');}cat
    const upd={};upd[field]=S.myPick||'';
    firebase.firestore().collection('rooms').doc(S.code).update(upd).catch(()=>{});
  }}
-function saveMyMovies(){try{localStorage.setItem('sawa-my-movies',JSON.stringify(S.myMovies));}catch(e){}}
+function saveMyMovies(){try{localStorage.setItem('sawa-my-movies',JSON.stringify(S.myMovies));}catch(e){}if(typeof saveAccountData==='function')saveAccountData();}
 function syncMovies(){send({t:'movies',list:S.myMovies});}
 function updateMovieSyncStatus(){
  const el=$('movieSyncStatus');if(!el)return;
@@ -1071,6 +1081,33 @@ $('btnMemoryStart').onclick=()=>{
  if(S.peerName){startMemoryShared();return;}
  memSeq=[];memLevel=0;memPeerLevel=0;nextMemSolo();
 };
+
+/* ===== Account: email login, saved movies + photo ===== */
+async function saveAccountData(){
+ if(!S.accountUid||typeof firebase==='undefined')return;
+ try{await firebase.firestore().collection('users').doc(S.accountUid).set({name:S.myName||'',movies:S.myMovies||[],photo:S.myPhoto||'',updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});}catch(e){}
+}
+async function loadAccountData(user){
+ S.accountUid=user.uid;S.uid=user.uid;
+ try{const snap=await firebase.firestore().collection('users').doc(user.uid).get();
+  if(snap.exists){const d=snap.data();if(d.name){S.myName=d.name;$('myName').value=d.name;}
+   if(Array.isArray(d.movies)&&d.movies.length){S.myMovies=d.movies;saveMyMovies();}
+   if(d.photo){S.myPhoto=d.photo;const im=$('myPhoto');im.src=d.photo;im.classList.remove('hidden');}}
+ }catch(e){}
+ $('accountStatus').textContent='✅ داخل بحسابك: '+user.email+' — أفلامك وصورتك محفوظين';
+ $('btnLogout').classList.remove('hidden');renderMovies();
+}
+function accountErr(e){const c=(e&&e.code)||'';
+ if(c.includes('wrong-password')||c.includes('invalid-credential'))return 'الإيميل أو كلمة السر غلط';
+ if(c.includes('email-already'))return 'الإيميل ده عنده حساب، دوس دخول';
+ if(c.includes('weak-password'))return 'كلمة السر قصيرة، خليها 6 حروف على الأقل';
+ if(c.includes('invalid-email'))return 'اكتب إيميل صح';
+ return 'مش عارفين ندخل دلوقتي، اتأكد من النت وجرّب تاني';}
+$('btnRegister').onclick=async()=>{try{await ensureAuth();const cred=await firebase.auth().createUserWithEmailAndPassword($('accEmail').value.trim(),$('accPass').value);S.myName=$('myName').value.trim()||S.myName;await loadAccountData(cred.user);await saveAccountData();showOk('اتعمل حسابك ✅');}catch(e){showErr($('lobbyErr'),accountErr(e));}};
+$('btnLogin').onclick=async()=>{try{await ensureAuth();const cred=await firebase.auth().signInWithEmailAndPassword($('accEmail').value.trim(),$('accPass').value);await loadAccountData(cred.user);showOk('أهلاً بيك ✅');}catch(e){showErr($('lobbyErr'),accountErr(e));}};
+$('btnLogout').onclick=async()=>{try{await firebase.auth().signOut();}catch(e){}S.accountUid='';fbAuthPromise=null;$('accountStatus').textContent='دخول كضيف — اعمل حساب عشان أفلامك وصورتك يتحفظوا';$('btnLogout').classList.add('hidden');};
+$('photoInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,256/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);S.myPhoto=c.toDataURL('image/jpeg',.8);const im=$('myPhoto');im.src=S.myPhoto;im.classList.remove('hidden');saveAccountData();showOk('صورتك اتحفظت ✅');};img.src=URL.createObjectURL(f);};
+
 renderMemScore();
 /* Restore session after refresh: same device rejoins same room/seat */
 (async()=>{try{const sess=JSON.parse(localStorage.getItem('sawa-session')||'null');if(!sess||!sess.code)return;
