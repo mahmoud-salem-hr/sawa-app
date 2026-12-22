@@ -384,7 +384,13 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
 
 <section class="page" id="partner">
  <div class="section-head"><div><div class="eyebrow">YOUR PERSON</div><h2>شريكك في SAWA.</h2><p>علاقة ثابتة بين حسابين، مستقلة عن الغرفة المؤقتة.</p></div><span class="pill"><i class="status-dot"></i> حالة الارتباط</span></div>
- <div class="panel partner-hero"><div class="avatar large">ش</div><div class="partner-details"><div class="eyebrow">CONNECTED PARTNER</div><h2 style="margin:8px 0" id="uiPartnerName">لسه مفيش شريك ثابت</h2><p>صورة واسم وحالة الشراكة من شريكك.</p><div class="partner-actions"><button class="btn violet" data-go="ourworld">افتحوا عالمكم</button><button class="btn secondary">إدارة الشراكة</button></div></div><span class="pill">شريك واحد</span></div>
+ <div class="panel partner-hero"><div class="avatar large">ش</div><div class="partner-details"><div class="eyebrow">CONNECTED PARTNER</div><h2 style="margin:8px 0" id="uiPartnerName">لسه مفيش شريك ثابت</h2><p>صورة واسم وحالة الشراكة من شريكك.</p><div class="partner-actions"><button class="btn violet" data-go="ourworld">افتحوا عالمكم</button><button class="btn secondary" id="btnUnlinkPartner" style="display:none">فك الارتباط</button></div>
+<div id="partnerRequestBox" style="margin-top:18px">
+ <div style="display:flex;gap:9px;flex-wrap:wrap"><input class="input" id="partnerUsernameInput" placeholder="اسم مستخدم الشريك" dir="ltr" style="flex:1;min-width:180px"><button class="btn violet" id="btnSendPartnerRequest">ابعت طلب شراكة 💞</button></div>
+ <div id="partnerMsg" style="margin-top:10px;font-weight:800;color:#E9B76C"></div>
+ <div id="incomingPartnerRequests" style="margin-top:14px"></div>
+ <div id="outgoingPartnerRequests" style="margin-top:14px"></div>
+</div></div><span class="pill">شريك واحد</span></div>
  <div class="grid-2" style="margin-top:17px"><div class="panel panel-pad"><div class="icon-box violet"><svg><use href="#i-world"/></svg></div><h3 style="margin-top:18px">OUR WORLD</h3><p>مساحتكم الدائمة لا تنتهي عند الخروج من الغرفة.</p><button class="btn secondary" style="margin-top:18px" data-go="ourworld">فتح العالم المشترك</button></div><div class="panel panel-pad"><div class="icon-box"><svg><use href="#i-lock"/></svg></div><h3 style="margin-top:18px">إدارة الارتباط</h3><p>فك الارتباط يحتاج تأكيدًا واضحًا، وبعده يمكن ربط شريك جديد.</p><button class="btn secondary" style="margin-top:18px">إعدادات الارتباط</button></div></div>
 </section>
 
@@ -454,7 +460,7 @@ nav.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',()=>
 <label class="file">🖼️ غيّر صورتك<input type="file" id="photoInput2" accept="image/*" class="hidden"></label>
 <button class="ghost" id="btnLang">🌐 اللغة: عربي / English</button>
 <input type="text" id="setPartner" placeholder="اسم الشريك الثابت (يوزر)">
-<button class="green" id="btnSetPartner">💞 ثبّت الشريك</button>
+<button class="green" id="btnSetPartner">💞 ابعت طلب شراكة</button>
 <div id="partnerStatus" style="text-align:center;color:#A78BFA;font-weight:800"></div>
 </div>
 <button class="ghost" id="btnGuest">ادخل كضيف من غير حساب</button>
@@ -1482,7 +1488,7 @@ async function loadAccountData(user){
  try{const snap=await firebase.firestore().collection('users').doc(user.uid).get();
   if(snap.exists){const d=snap.data();if(d.name){S.myName=d.name;$('myName').value=d.name;}
    if(Array.isArray(d.movies)&&d.movies.length){S.myMovies=d.movies;saveMyMovies();}
-   if(d.partner){S.partner=d.partner;localStorage.setItem('sawa-partner',d.partner);} if(d.lang)localStorage.setItem('sawa-lang',d.lang); if(d.photo){S.myPhoto=d.photo;const im=$('myPhoto');im.src=d.photo;im.classList.remove('hidden');}}
+   /* partner mirror ignored: partnerLinks is source of truth */ if(d.lang)localStorage.setItem('sawa-lang',d.lang); if(d.photo){S.myPhoto=d.photo;const im=$('myPhoto');im.src=d.photo;im.classList.remove('hidden');}}
  }catch(e){}
  $('accountStatus').textContent='أهلاً بيك يا '+user.email.replace('@sawa.app','')+' 👋 — أفلامك وصورتك محفوظين';if(!$('myName').value){$('myName').value=user.email.replace('@sawa.app','');S.myName=$('myName').value;}
  $('btnLogout').classList.remove('hidden');$('accEmail').classList.add('hidden');$('accPass').classList.add('hidden');$('btnLogin').classList.add('hidden');$('btnRegister').classList.add('hidden');$('btnGuest').classList.add('hidden');$('createCard').classList.remove('hidden');$('joinCard').classList.remove('hidden');renderMovies();
@@ -1561,17 +1567,125 @@ function onAuth(user){
    document.querySelector('.profile-name').textContent=name;
    document.querySelector('.profile-state').textContent=user.email.replace('@sawa.app','');
    const sn=$('uiSetName');if(sn&&!sn.value)sn.value=name;
-   updatePartnerUI();applyLang(localStorage.getItem('sawa-lang')||'ar');
+   startPartnerListeners(user);applyLang(localStorage.getItem('sawa-lang')||'ar');
    if(document.querySelector('.page.active')?.id==='login')showPage('myworld');else showPage(document.querySelector('.page.active')?.id||'myworld');
- }else showPage('login');
+ }else{stopPartnerListeners();showPage('login');}
 }
 if(typeof firebase!=='undefined'){try{if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);firebase.auth().onAuthStateChanged(u=>{setTimeout(()=>onAuth(u),600);});}catch(e){}}
-// partner UI (saved to account via saveAccountData partner field; mutual consent NOT enforced server-side yet)
-function updatePartnerUI(){const v=localStorage.getItem('sawa-partner')||(typeof S!=='undefined'&&S.partner)||'';
- $('uiPartnerName').textContent=v?('شريكك: '+v):'لسه مفيش شريك ثابت';
- const sp=$('setPartner');if(sp&&v)sp.value=v;
- const ps=$('partnerStatus');if(ps)ps.textContent=v?('شريكك الثابت: '+v+' 💞'):'';
+// partner UI — mutual request/accept (Firestore: usernames + partnerRequests + partnerLinks + partnerships)
+// Source of truth is partnerLinks/{uid}; one link doc per user => second partner impossible (create fails if exists).
+let partnerState={link:null,incoming:[],outgoing:[],unsubs:[],me:null,myUsername:''};
+function pErr(e){return (e&&e.code==='permission-denied')?'الشراكة لسه مش مفعّلة، جرّب تاني بعد شوية':(e&&(e.code||e.message)||'خطأ');}
+function pMsg(t){const el=$('partnerMsg');if(el)el.textContent=t||'';const ps=$('partnerStatus');if(ps)ps.textContent=t||'';}
+function cleanUsername(v){return (v||'').trim().toLowerCase().replace(/[^a-z0-9._-]/g,'');}
+function pairId(a,b){return [a,b].sort().join('_');}
+async function ensureUsernameDir(user){
+ const username=cleanUsername((user.email||'').replace('@sawa.app',''));if(!username)return;
+ const ref=firebase.firestore().collection('usernames').doc(username);
+ const snap=await ref.get();
+ if(!snap.exists)await ref.set({uid:user.uid,username,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
 }
+function renderPartner(){
+ const link=partnerState.link;
+ $('uiPartnerName').textContent=link?('شريكك: '+link.partnerUsername):'لسه مفيش شريك ثابت';
+ const un=$('btnUnlinkPartner');if(un)un.style.display=link?'':'none';
+ const box=$('partnerRequestBox');if(box)box.style.display=link?'none':'';
+ if(typeof S!=='undefined'){S.partner=link?link.partnerUsername:'';if(link)localStorage.setItem('sawa-partner',link.partnerUsername);else localStorage.removeItem('sawa-partner');}
+ const inc=$('incomingPartnerRequests'),out=$('outgoingPartnerRequests');
+ if(inc)inc.innerHTML=partnerState.incoming.map(r=>'<div class="panel panel-pad" style="margin:8px 0"><b>'+r.fromUsername+'</b> عايز يبقى شريكك الثابت 💞<div style="display:flex;gap:8px;margin-top:10px"><button class="btn violet" data-accept-partner="'+r.id+'">اقبل ✅</button><button class="btn secondary" data-reject-partner="'+r.id+'">ارفض</button></div></div>').join('');
+ if(out)out.innerHTML=partnerState.outgoing.map(r=>'<div class="panel panel-pad" style="margin:8px 0">طلبك لـ <b>'+r.toUsername+'</b> مستني القبول…<div style="margin-top:10px"><button class="btn secondary" data-cancel-partner="'+r.id+'">الغي الطلب</button></div></div>').join('');
+}
+function updatePartnerUI(){renderPartner();}
+async function sendPartnerRequest(raw){
+ const db=firebase.firestore(),me=partnerState.me;
+ if(!me){pMsg('سجل دخول الأول');return;}
+ if(partnerState.link){pMsg('عندك شريك ثابت خلاص، فك الارتباط الأول لو عايز تغيّر');return;}
+ const target=cleanUsername(raw);
+ if(!target){pMsg('اكتب اسم مستخدم الشريك');return;}
+ if(target===partnerState.myUsername){pMsg('مش هينفع تبقى شريك نفسك 😄');return;}
+ try{
+  const dir=await db.collection('usernames').doc(target).get();
+  if(!dir.exists){pMsg('الحساب ده مش متسجل');return;}
+  const toUid=dir.data().uid;
+  const theirLink=await db.collection('partnerLinks').doc(toUid).get().catch(()=>null);
+  if(theirLink&&theirLink.exists){pMsg('الشخص ده عنده شريك ثابت خلاص');return;}
+  const reverse=await db.collection('partnerRequests').doc(toUid+'_'+me.uid).get();
+  if(reverse.exists&&reverse.data().status==='pending'){pMsg('هو بعتلك طلب أصلاً، اقبله من تحت 👇');return;}
+  await db.collection('partnerRequests').doc(me.uid+'_'+toUid).set({fromUid:me.uid,toUid,fromUsername:partnerState.myUsername,toUsername:target,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  pMsg('اتبعث طلب الشراكة لـ '+target+' 💞 مستني قبوله');
+ }catch(e){pMsg('مش عارفين نبعت الطلب: '+pErr(e));}
+}
+async function acceptPartnerRequest(reqId){
+ const db=firebase.firestore(),me=partnerState.me;
+ const req=partnerState.incoming.find(r=>r.id===reqId);if(!req||!me)return;
+ if(partnerState.link){pMsg('عندك شريك ثابت خلاص');return;}
+ try{
+  await db.runTransaction(async tx=>{
+   const myLinkRef=db.collection('partnerLinks').doc(me.uid);
+   const theirLinkRef=db.collection('partnerLinks').doc(req.fromUid);
+   const reqRef=db.collection('partnerRequests').doc(reqId);
+   const [myLink,theirLink,reqSnap]=await Promise.all([tx.get(myLinkRef),tx.get(theirLinkRef),tx.get(reqRef)]);
+   if(!reqSnap.exists||reqSnap.data().status!=='pending')throw new Error('الطلب ده مش موجود أو اتلغى');
+   if(myLink.exists)throw new Error('عندك شريك ثابت خلاص');
+   if(theirLink.exists)throw new Error('الشخص ده بقى عنده شريك خلاص');
+   const pid=pairId(me.uid,req.fromUid),now=firebase.firestore.FieldValue.serverTimestamp();
+   tx.set(db.collection('partnerships').doc(pid),{members:[req.fromUid,me.uid],usernames:[req.fromUsername,partnerState.myUsername],status:'active',createdAt:now});
+   tx.set(myLinkRef,{partnerUid:req.fromUid,partnerUsername:req.fromUsername,partnershipId:pid,createdAt:now});
+   tx.set(theirLinkRef,{partnerUid:me.uid,partnerUsername:partnerState.myUsername,partnershipId:pid,createdAt:now});
+   tx.update(reqRef,{status:'accepted',respondedAt:now});
+  });
+  if(typeof S!=='undefined'){S.partner=req.fromUsername;saveAccountData();}
+  pMsg('بقيتوا شركاء ثابتين 💞');
+ }catch(e){pMsg(e.code?pErr(e):e.message);}
+}
+async function rejectPartnerRequest(reqId){
+ try{await firebase.firestore().collection('partnerRequests').doc(reqId).update({status:'rejected',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});pMsg('رفضت الطلب');}
+ catch(e){pMsg('مش عارفين نرفض: '+pErr(e));}
+}
+async function cancelPartnerRequest(reqId){
+ try{await firebase.firestore().collection('partnerRequests').doc(reqId).delete();pMsg('اتلغى الطلب');}
+ catch(e){pMsg('مش عارفين نلغي: '+pErr(e));}
+}
+async function unlinkPartner(){
+ const db=firebase.firestore(),me=partnerState.me,link=partnerState.link;
+ if(!me||!link)return;
+ if(!confirm('متأكد إنك عايز تفك الارتباط مع '+link.partnerUsername+'؟'))return;
+ try{
+  await db.runTransaction(async tx=>{
+   tx.delete(db.collection('partnerLinks').doc(me.uid));
+   tx.delete(db.collection('partnerLinks').doc(link.partnerUid));
+   tx.delete(db.collection('partnerships').doc(link.partnershipId||pairId(me.uid,link.partnerUid)));
+  });
+  if(typeof S!=='undefined'){S.partner='';localStorage.removeItem('sawa-partner');saveAccountData();}
+  pMsg('اتفك الارتباط، تقدر تبعت طلب لشريك جديد');
+ }catch(e){pMsg('مش عارفين نفك الارتباط: '+pErr(e));}
+}
+function startPartnerListeners(user){
+ partnerState.unsubs.forEach(u=>{try{u();}catch(e){}});partnerState.unsubs=[];
+ partnerState.me=user;partnerState.myUsername=cleanUsername((user.email||'').replace('@sawa.app',''));
+ partnerState.link=null;partnerState.incoming=[];partnerState.outgoing=[];renderPartner();
+ ensureUsernameDir(user).catch(()=>{});
+ const db=firebase.firestore();
+ partnerState.unsubs.push(db.collection('partnerLinks').doc(user.uid).onSnapshot(snap=>{
+   partnerState.link=snap.exists?snap.data():null;renderPartner();
+   if(typeof S!=='undefined'&&S.accountUid)saveAccountData();
+ },()=>{}));
+ partnerState.unsubs.push(db.collection('partnerRequests').where('toUid','==',user.uid).where('status','==','pending')
+   .onSnapshot(q=>{partnerState.incoming=q.docs.map(d=>({id:d.id,...d.data()}));renderPartner();},()=>{}));
+ partnerState.unsubs.push(db.collection('partnerRequests').where('fromUid','==',user.uid).where('status','==','pending')
+   .onSnapshot(q=>{partnerState.outgoing=q.docs.map(d=>({id:d.id,...d.data()}));renderPartner();},()=>{}));
+}
+function stopPartnerListeners(){
+ partnerState.unsubs.forEach(u=>{try{u();}catch(e){}});partnerState.unsubs=[];
+ partnerState.me=null;partnerState.link=null;partnerState.incoming=[];partnerState.outgoing=[];renderPartner();
+}
+document.addEventListener('click',e=>{
+ const acc=e.target.closest('[data-accept-partner]');if(acc){acceptPartnerRequest(acc.dataset.acceptPartner);return;}
+ const rej=e.target.closest('[data-reject-partner]');if(rej){rejectPartnerRequest(rej.dataset.rejectPartner);return;}
+ const can=e.target.closest('[data-cancel-partner]');if(can){cancelPartnerRequest(can.dataset.cancelPartner);return;}
+ if(e.target.closest('#btnSendPartnerRequest')){sendPartnerRequest($('partnerUsernameInput').value);return;}
+ if(e.target.closest('#btnUnlinkPartner')){unlinkPartner();return;}
+});
 // settings: name / language / logout wiring to engine
 const uiName=$('uiSetName');
 if(uiName)uiName.addEventListener('change',()=>{const v=uiName.value.trim();if(v){$('setName').value=v;$('btnSetName').click();document.querySelector('.profile-name').textContent=v;}});
@@ -1613,7 +1727,7 @@ setInterval(()=>{if(typeof S!=='undefined'&&S.peerName){const el=document.queryS
 
 // settings engine buttons (handlers were in removed patch layers)
 const bsn=$('btnSetName');if(bsn)bsn.onclick=()=>{const v=$('setName').value.trim();if(v){S.myName=v;$('myName').value=v;saveAccountData();const u=$('uiSetName');if(u)u.value=v;document.querySelector('.profile-name').textContent=v;}};
-const bsp=$('btnSetPartner');if(bsp)bsp.onclick=()=>{const v=$('setPartner').value.trim().toLowerCase();if(v){S.partner=v;localStorage.setItem('sawa-partner',v);saveAccountData();updatePartnerUI();}};
+const bsp=$('btnSetPartner');if(bsp)bsp.onclick=()=>sendPartnerRequest($('setPartner').value);
 const bl=$('btnLang');if(bl)bl.onclick=()=>applyLang(localStorage.getItem('sawa-lang')==='en'?'ar':'en');
 const blo=$('btnLogout');if(blo){const orig=blo.onclick;blo.onclick=async()=>{if(orig)await orig();localStorage.removeItem('sawa-partner');showPage('login');};}
 showPage('login');
