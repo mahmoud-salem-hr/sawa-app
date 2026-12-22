@@ -356,6 +356,7 @@ $('btnJoin').onclick=()=>{joinRoomFlow();};
 function lobbyStatus(msg){const e=$('lobbyStatus');if(!msg){e.style.display='none';return;}e.textContent=msg;e.style.display='block';}
 function failJoin(msg){
  clearTimeout(S.joinTimer);S.joining=false;S.reconnecting=false;
+ if(!S.isHost&&!S.connectedOnce)firestoreLeave(); // release claimed seat so room is not phantom-full
  try{if(S.conn)S.conn.close();}catch(e){}
  try{if(S.peer)S.peer.destroy();}catch(e){}
  S.conn=null;S.peer=null;S.partnerId='';S.inRoom=false;
