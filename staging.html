@@ -1617,5 +1617,10 @@ window.addEventListener('load',()=>{
  document.querySelectorAll('body > div:not(.app):not(#engine)').forEach(d=>{if(d.textContent.includes('سوا')&&d.querySelector('#accountCard'))d.style.display='none';});
 });
 </script>
+
+<script>
+// SAWA login feedback v8
+setInterval(()=>{const e=document.getElementById('lobbyErr');if(e&&e.textContent&&!e.dataset.shown){e.dataset.shown=1;alert(e.textContent);setTimeout(()=>delete e.dataset.shown,3000);}},500);
+</script>
 </body>
 </html>
