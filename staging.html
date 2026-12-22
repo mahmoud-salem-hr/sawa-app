@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سوا 🎬</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif;background:#101c33;color:#f4f6fa;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+h1{text-align:center;font-size:34px;margin:14px 0 4px}
+h2{font-size:19px;margin:0 0 10px}
+.card{background:#1a2a4a;border:1px solid #2c4470;border-radius:16px;padding:16px;margin:14px 0}
+input[type=text]{width:100%;padding:14px;border-radius:12px;border:1px solid #2c4470;background:#0d1730;color:#fff;font-size:17px;margin:6px 0}
+input.code{text-align:center;letter-spacing:6px;font-size:24px;font-weight:800;text-transform:uppercase;direction:ltr}
+button{border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:700;cursor:pointer;background:#2563eb;color:#fff;width:100%;margin:6px 0}
+button:active{transform:scale(.98)}
+button.alt{background:#f5c518;color:#101c33}
+button.green{background:#16a37a}
+button.red{background:#c0392b}
+button.ghost{background:#24365e}
+button:disabled{opacity:.45}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.bigcode{text-align:center;font-size:42px;font-weight:900;letter-spacing:8px;direction:ltr;color:#f5c518;margin:6px 0}
+.names{display:flex;gap:8px}
+.seat{flex:1;background:#0d1730;border-radius:12px;padding:12px;text-align:center;font-weight:800;font-size:17px;border:2px solid #2c4470}
+.seat.on{border-color:#16a37a}
+.seat .win{color:#16a37a}.seat .lose{color:#e74c3c}
+.err{background:#5a1f1f;border:1px solid #c0392b;border-radius:12px;padding:12px;margin:10px 0;display:none;font-weight:700}
+.ok{background:#14402f;border:1px solid #16a37a;border-radius:12px;padding:12px;margin:10px 0;display:none;font-weight:700}
+.movie{display:flex;justify-content:space-between;align-items:center;background:#0d1730;border-radius:12px;padding:12px;margin:6px 0;cursor:pointer;border:2px solid transparent}
+.movie.picked{border-color:#f5c518}
+.movie small{color:#a7b2c5}
+#lotteryResult{text-align:center;font-size:22px;font-weight:900;min-height:34px;color:#f5c518}
+video{width:100%;border-radius:14px;background:#000}
+#playerWrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
+#playerWrap:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:0}
+#playerWrap:-webkit-full-screen{width:100%;height:100%;border-radius:0}
+#watchVideo,#remoteWatch{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:0}
+#playerPlaceholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;color:#a7b2c5}
+.pip{position:absolute;width:26%;max-width:150px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:2px solid #f5c518;z-index:5;background:#111}
+#remoteVideo{top:10px;inset-inline-start:10px}
+#localVideo{bottom:64px;inset-inline-end:10px;width:20%}
+#playerControls{position:absolute;bottom:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:6px;padding:8px;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+#playerControls button{width:auto;margin:0;padding:9px 11px;font-size:15px;background:rgba(36,54,94,.9)}
+#seekBar{flex:1;accent-color:#f5c518;direction:ltr}
+#timeLabel{font-size:13px;font-weight:800;direction:ltr;white-space:nowrap}
+.chatbox{height:150px;overflow-y:auto;background:#0d1730;border-radius:12px;padding:10px}
+.chatbox div{margin:5px 0}.chatbox b{color:#7fb3ff}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{flex:1 1 22%;padding:11px 4px;font-size:14px}
+.tabs button.sel{background:#f5c518;color:#101c33}
+canvas{width:100%;background:#0d1730;border-radius:14px}
+.hpbar{height:16px;background:#0d1730;border-radius:8px;overflow:hidden;margin:4px 0}
+.hpbar i{display:block;height:100%;background:#16a37a;transition:width .4s}
+.hpbar.enemy i{background:#e74c3c}
+.score{text-align:center;font-size:22px;font-weight:900}
+.hidden{display:none!important}
+label.file{display:block;text-align:center;background:#24365e;border-radius:12px;padding:14px;font-weight:700;cursor:pointer;margin:6px 0}
+.memgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.memgrid button{height:84px;font-size:34px;opacity:.55}
+.memgrid button.flash{opacity:1;transform:scale(1.05)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🎬 سوا</h1>
+
+<div id="lobby">
+  <div class="card">
+    <h2>اسمك إيه؟</h2>
+    <input type="text" id="myName" placeholder="اسمك" maxlength="24">
+    <button class="alt" id="btnCreate">🎟️ اعمل غرفة جديدة</button>
+  </div>
+  <div class="card">
+    <h2>أو صاحبك عمل الغرفة؟</h2>
+    <input type="text" class="code" id="joinCode" placeholder="CODE" maxlength="6">
+    <button class="green" id="btnJoin">ادخل 🚪</button>
+  </div>
+  <div class="ok" id="lobbyStatus"></div>
+  <div class="err" id="lobbyErr"></div>
+  <button class="alt hidden" id="btnLobbyRetry">🔁 إعادة محاولة الاتصال</button>
+</div>
+
+<div id="room" class="hidden">
+  <div class="card">
+    <div class="bigcode" id="roomCodeShow"></div>
+    <div class="row">
+      <button class="ghost" id="btnCopyCode">انسخ الكود</button>
+      <button class="ghost" id="btnCopyLink">انسخ اللينك</button>
+    </div>
+    <div class="names">
+      <div class="seat on" id="seatMe">أنا</div>
+      <div class="seat" id="seatPeer">مستني صاحبك…</div>
+    </div>
+    <button class="red" id="btnExit">🚪 اخرج واقفل المايك والكاميرا</button>
+    <div class="ok" id="roomOk"></div>
+    <div class="err" id="roomErr"></div>
+    <button class="alt hidden" id="btnRetryConn">🔁 إعادة محاولة الاتصال</button>
+  </div>
+
+  <div class="card">
+    <h2>🍿 أفلامنا</h2>
+    <div id="movieSyncStatus" style="text-align:center;font-weight:800;color:#a7b2c5;margin-bottom:6px">مستني صاحبك</div>
+    <div class="row">
+      <input type="text" id="movieInput" placeholder="اسم فيلم" style="flex:3">
+      <button class="alt" id="btnAddMovie" style="flex:1">ضيف ➕</button>
+    </div>
+    <div id="movieList"></div>
+    <h2 style="margin-top:16px">🎲 قرعة</h2>
+    <div id="pickStatus" style="text-align:center;font-weight:700">دوس على فيلم من اللي فوق عشان تختاره</div>
+    <div id="lotteryResult"></div>
+    <button class="green hidden" id="btnNewLottery">🎲 قرعة جديدة</button>
+  </div>
+
+  <div class="card">
+    <h2>▶️ نتفرج سوا</h2>
+    <div id="watchTitle" style="text-align:center;font-weight:800;color:#f5c518"></div>
+    <div id="playerWrap">
+      <div id="playerPlaceholder">🎬</div>
+      <video id="watchVideo" playsinline class="hidden"></video>
+      <video id="remoteWatch" autoplay playsinline class="hidden"></video>
+      <video id="remoteVideo" autoplay playsinline class="pip hidden"></video>
+      <video id="localVideo" autoplay playsinline muted class="pip hidden"></video>
+      <button id="btnUnmute" class="hidden" style="position:absolute;z-index:8;top:42%;left:50%;transform:translateX(-50%);width:auto;background:#f5c518;color:#101c33">🔊 شغّل الصوت</button>
+      <div id="playerControls">
+        <button id="btnPlayPause">▶️</button>
+        <button id="btnBack10">⏪ 10</button>
+        <input type="range" id="seekBar" min="0" max="0" step="0.1" value="0">
+        <span id="timeLabel">0:00 / 0:00</span>
+        <button id="btnFwd10">10 ⏩</button>
+        <button id="btnFullscreen">⛶ كبّر</button>
+      </div>
+    </div>
+    <div class="row">
+      <button class="ghost" id="btnMic">🎤 شغّل المايك</button>
+      <button class="ghost" id="btnCam">📷 شغّل الكاميرا</button>
+    </div>
+    <label class="file">📁 اختار الفيلم من موبايلك<input type="file" id="fileInput" accept="video/*" class="hidden"></label>
+    <button class="green" id="btnStream">📡 شغّل عندي وابعتله</button>
+  </div>
+
+  <div class="card">
+    <h2>💬 شات</h2>
+    <div class="chatbox" id="chatBox"></div>
+    <div class="row">
+      <input type="text" id="chatInput" placeholder="اكتب…" style="flex:3">
+      <button class="alt" id="btnChat" style="flex:1">ابعت</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🕹️ ألعاب</h2>
+    <div class="tabs">
+      <button data-game="fight" class="sel">🥊 خناقة</button>
+      <button data-game="kitchen">🍔 مطبخ</button>
+      <button data-game="race">🏃 سباق</button>
+      <button data-game="memory">🧠 ذاكرة</button>
+    </div>
+
+    <div id="game-fight">
+      <canvas id="fightCanvas" width="520" height="240"></canvas>
+      <div id="hpMeLabel" style="font-weight:800"></div>
+      <div class="hpbar"><i id="hpMe" style="width:100%"></i></div>
+      <div id="hpPeerLabel" style="font-weight:800"></div>
+      <div class="hpbar enemy"><i id="hpPeer" style="width:100%"></i></div>
+      <div class="score" id="fightMsg"></div>
+      <div class="row">
+        <button class="alt" data-move="punch">👊 لكمة</button>
+        <button class="alt" data-move="kick">🦵 شلوت</button>
+      </div>
+      <div class="row">
+        <button class="ghost" data-move="block">🛡️ صد</button>
+        <button class="ghost" data-move="dodge">💨 زوغان</button>
+      </div>
+      <button class="green hidden" id="btnFightAgain">🔁 جولة جديدة</button>
+    </div>
+
+    <div id="game-kitchen" class="hidden">
+      <canvas id="kitchenCanvas" width="520" height="170"></canvas>
+      <div class="score" id="kitchenOrder"></div>
+      <div class="score" id="kitchenScore">النقط: 0</div>
+      <div class="row" id="kitchenBtns"></div>
+    </div>
+
+    <div id="game-race" class="hidden">
+      <canvas id="raceCanvas" width="520" height="190"></canvas>
+      <div class="score" id="raceMsg"></div>
+      <button class="alt" id="btnRaceTap" style="font-size:22px;padding:20px">🏃 اجري! دوس بسرعة</button>
+      <button class="green" id="btnRaceAgain">🔁 سباق جديد</button>
+    </div>
+
+    <div id="game-memory" class="hidden">
+      <div class="score" id="memoryMsg">دوس ابدأ وبص على الترتيب</div>
+      <div class="score" id="memoryScore" style="font-size:17px"></div>
+      <div class="memgrid" id="memGrid"></div>
+      <button class="alt" id="btnMemoryStart">▶️ ابدأ</button>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const S={peer:null,conn:null,isHost:false,code:'',myName:'',peerName:'',peerId:'',
+ myMovies:[],peerMovies:[],myPick:'',peerPick:'',avStream:null,avCall:null,watchCall:null,
+ applyingRemote:false,streaming:false,receiving:false,watchStream:null,inWatchCall:null,leaving:false,remoteState:{duration:0,currentTime:0,paused:true,ts:0},
+ partnerId:'',uid:'',peerUid:'',fbReady:false,inRoom:false,connectedOnce:false,joining:false,reconnecting:false,reconnectTries:0,reconnectTimer:null,joinTimer:null,lastSeen:0,lotteryBusy:false,hostIdRetries:0,byeReceived:false};
+function showErr(el,msg){el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',6000);}
+function showOk(msg){const e=$('roomOk');e.textContent=msg;e.style.display='block';setTimeout(()=>e.style.display='none',3500);}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function send(obj){if(S.conn&&S.conn.open)S.conn.send(obj);}
+try{S.myMovies=JSON.parse(localStorage.getItem('sawa-my-movies')||'[]');if(!Array.isArray(S.myMovies))S.myMovies=[];}catch(e){S.myMovies=[];}
+try{S.myPick=localStorage.getItem('sawa-my-pick')||'';}catch(e){}
+function saveMyPick(){try{localStorage.setItem('sawa-my-pick',S.myPick||'');}catch(e){}
+ if(S.uid&&S.code&&typeof firebase!=='undefined'&&S.fbReady){
+   const field=S.isHost?'state.hostPick':'state.guestPick';
+   const upd={};upd[field]=S.myPick||'';
+   firebase.firestore().collection('rooms').doc(S.code).update(upd).catch(()=>{});
+ }}
+function saveMyMovies(){try{localStorage.setItem('sawa-my-movies',JSON.stringify(S.myMovies));}catch(e){}}
+function syncMovies(){send({t:'movies',list:S.myMovies});}
+function updateMovieSyncStatus(){
+ const el=$('movieSyncStatus');if(!el)return;
+ const on=!!(S.conn&&S.conn.open&&S.peerName);
+ el.textContent=on?'🟢 متصل — الأفلام بتتشارك':'مستني صاحبك';
+ el.style.color=on?'#16a37a':'#a7b2c5';
+}
+setInterval(()=>{if(S.conn&&S.conn.open){syncMovies();send({t:'movies-request'});send({t:'ping'});}updateMovieSyncStatus();},5000);
+function genCode(){const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+
+const qs=new URLSearchParams(location.search);
+if(qs.get('room'))$('joinCode').value=qs.get('room').toUpperCase().slice(0,6);
+
+
+/* ===== Firebase room admission (server-side security) =====
+   Anonymous Auth = device identity. Firestore rooms/{code} transaction
+   admits exactly host + one guest; a third person is rejected by the
+   transaction AND by Firestore rules. PeerJS is transport only and is
+   started only after Firestore admits this device. If Firebase/Auth is
+   unavailable or Anonymous Auth is not enabled, entry FAILS SAFE:
+   no room is entered and PeerJS is never started. */
+const FB_CONFIG={"apiKey": "AIzaSyD-3cLv3nMtTgDh8LjCIQnCMyV5o36FHA4", "appId": "1:170837456036:web:5b45610ce6a2008df96231", "authDomain": "sawa-app-22ebb.firebaseapp.com", "messagingSenderId": "170837456036", "projectId": "sawa-app-22ebb", "storageBucket": "sawa-app-22ebb.firebasestorage.app"};
+let fbAuthPromise=null;
+function ensureAuth(){
+ if(fbAuthPromise)return fbAuthPromise;
+ fbAuthPromise=(async()=>{
+   if(typeof firebase==='undefined')throw {code:'fb-missing'};
+   if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
+   const auth=firebase.auth();
+   const user=auth.currentUser||(await auth.signInAnonymously()).user;
+   S.uid=user.uid;S.fbReady=true;
+   return S.uid;
+ })().catch(e=>{fbAuthPromise=null;throw e;});
+ return fbAuthPromise;
+}
+function fbErrMsg(e){
+ const c=(e&&e.code)||'';
+ if(c==='room-not-found')return 'الكود ده مش موجود، اتأكد منه وجرّب تاني';
+ if(c==='room-full')return 'الغرفة مليانة، فيها اتنين خلاص';
+ if(c==='auth/operation-not-allowed')return 'تسجيل الدخول المجهول مش مفعّل لسه في Firebase، الغرفة مش هتفتح لحد ما يتفعّل';
+ if(c==='permission-denied')return 'الغرفة مليانة أو الكود غلط';
+ if(c==='fb-missing')return 'خدمة الأمان مش محمّلة، حدّث الصفحة وجرّب تاني';
+ return 'مش عارفين نتحقق من الغرفة دلوقتي، اتأكد من النت وجرّب تاني';
+}
+async function createRoomFlow(){
+ S.myName=$('myName').value.trim()||'أنا';S.isHost=true;
+ $('btnCreate').disabled=$('btnJoin').disabled=true;$('btnLobbyRetry').classList.add('hidden');
+ lobbyStatus('بيعمل غرفة آمنة…');
+ try{
+   await ensureAuth();
+   const db=firebase.firestore();
+   for(let attempt=0;attempt<6;attempt++){
+     S.code=genCode();
+     const ref=db.collection('rooms').doc(S.code);
+     try{
+       await db.runTransaction(async tx=>{
+         const snap=await tx.get(ref);
+         if(snap.exists)throw {code:'code-taken'};
+         tx.set(ref,{hostUid:S.uid,guestUid:null,hostName:S.myName,guestName:null,
+           status:'waiting',state:{hostPick:S.myPick||'',guestPick:''},
+           createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+       });
+       lobbyStatus('');startPeer('sawa-room-'+S.code);return;
+     }catch(e){if(e.code!=='code-taken')throw e;}
+   }
+   throw {code:'code-taken'};
+ }catch(e){
+   $('btnCreate').disabled=$('btnJoin').disabled=false;lobbyStatus('');
+   $('btnLobbyRetry').classList.remove('hidden');showErr($('lobbyErr'),fbErrMsg(e));
+ }
+}
+async function joinRoomFlow(){
+ S.myName=$('myName').value.trim()||'أنا';S.isHost=false;
+ S.code=$('joinCode').value.trim().toUpperCase();
+ if(S.code.length!==6){showErr($('lobbyErr'),'اكتب كود الغرفة ٦ حروف/أرقام');return;}
+ $('btnCreate').disabled=$('btnJoin').disabled=true;$('btnLobbyRetry').classList.add('hidden');
+ lobbyStatus('بيتحقق من الكود…');
+ try{
+   await ensureAuth();
+   const db=firebase.firestore();const ref=db.collection('rooms').doc(S.code);
+   const data=await db.runTransaction(async tx=>{
+     const snap=await tx.get(ref);
+     if(!snap.exists)throw {code:'room-not-found'};
+     const d=snap.data();
+     if(d.hostUid===S.uid)throw {code:'room-full'}; // you are the host of this room
+     if(d.guestUid&&d.guestUid!==S.uid)throw {code:'room-full'}; // third person rejected
+     if(!d.guestUid)tx.update(ref,{guestUid:S.uid,guestName:S.myName,status:'full'});
+     return d;
+   });
+   if(data.state){S.peerPick=data.state.hostPick||'';}
+   lobbyStatus('');startPeer(null);
+ }catch(e){
+   $('btnCreate').disabled=$('btnJoin').disabled=false;lobbyStatus('');
+   $('btnLobbyRetry').classList.remove('hidden');showErr($('lobbyErr'),fbErrMsg(e));
+ }
+}
+async function verifyMembership(){
+ // Reconnect path: membership must still be ours in Firestore.
+ await ensureAuth();
+ const db=firebase.firestore();const ref=db.collection('rooms').doc(S.code);
+ const snap=await ref.get();
+ if(!snap.exists){
+   if(S.isHost){ // host room doc gone (closed) -> recreate same code as host
+     await db.runTransaction(async tx=>{
+       const cur=await tx.get(ref);
+       if(!cur.exists)tx.set(ref,{hostUid:S.uid,guestUid:null,hostName:S.myName,guestName:null,
+         status:'waiting',state:{hostPick:S.myPick||'',guestPick:''},
+         createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+     });
+     return true;
+   }
+   throw {code:'room-not-found'};
+ }
+ const d=snap.data();
+ const mine=S.isHost?d.hostUid===S.uid:d.guestUid===S.uid;
+ if(!mine)throw {code:'room-full'};
+ if(d.state){S.peerPick=(S.isHost?d.state.guestPick:d.state.hostPick)||S.peerPick;}
+ return true;
+}
+async function firestoreLeave(){
+ if(!S.uid||!S.code||typeof firebase==='undefined'||!S.fbReady)return;
+ const ref=firebase.firestore().collection('rooms').doc(S.code);
+ try{
+   if(S.isHost)await ref.delete();
+   else await ref.update({guestUid:null,guestName:null,status:'waiting'});
+ }catch(e){}
+}
+
+$('btnCreate').onclick=()=>{createRoomFlow();};
+$('btnJoin').onclick=()=>{joinRoomFlow();};
+function lobbyStatus(msg){const e=$('lobbyStatus');if(!msg){e.style.display='none';return;}e.textContent=msg;e.style.display='block';}
+function failJoin(msg){
+ clearTimeout(S.joinTimer);S.joining=false;S.reconnecting=false;
+ try{if(S.conn)S.conn.close();}catch(e){}
+ try{if(S.peer)S.peer.destroy();}catch(e){}
+ S.conn=null;S.peer=null;S.partnerId='';S.inRoom=false;
+ $('room').classList.add('hidden');$('lobby').classList.remove('hidden');
+ $('btnCreate').disabled=$('btnJoin').disabled=false;
+ $('btnLobbyRetry').classList.remove('hidden');
+ lobbyStatus('');showErr($('lobbyErr'),msg);
+}
+$('btnLobbyRetry').onclick=()=>{if(S.isHost)createRoomFlow();else joinRoomFlow();};
+$('btnRetryConn').onclick=()=>{$('btnRetryConn').classList.add('hidden');forceReconnect();};
+function iceWatch(pc){
+ if(!pc||pc._sawaIce)return;pc._sawaIce=true;
+ pc.addEventListener('iceconnectionstatechange',()=>{
+   if(pc.iceConnectionState==='failed'){
+     const msg='الاتصال المباشر فشل (الشبكة مانعاه). جرّب شبكة تانية أو دوس إعادة محاولة';
+     if(S.inRoom){showErr($('roomErr'),msg);$('btnRetryConn').classList.remove('hidden');}
+     else failJoin(msg);
+   }
+ });
+}
+function startPeer(id){
+ S.leaving=false;S.byeReceived=false;
+ if(typeof Peer==='undefined'){showErr($('lobbyErr'),'النت ضعيف، حدّث الصفحة وجرّب تاني');return;}
+ $('btnCreate').disabled=$('btnJoin').disabled=true;
+ $('btnLobbyRetry').classList.add('hidden');
+ if(!S.isHost&&!S.inRoom){S.joining=true;lobbyStatus('بيتصل بالغرفة '+S.code+'…');
+   clearTimeout(S.joinTimer);
+   S.joinTimer=setTimeout(()=>{if(S.joining)failJoin('الكود ده مش موجود، اتأكد منه وجرّب تاني');},12000);}
+ S.peer=id?new Peer(id):new Peer();
+ S.peer.on('open',()=>{
+   S.hostIdRetries=0;
+   if(S.isHost){enterRoom();}
+   else{
+     S.peerId='sawa-room-'+S.code;
+     const c=S.peer.connect(S.peerId,{reliable:true});
+     wireConn(c);
+   }
+ });
+ S.peer.on('connection',c=>{
+   // Only host accepts, and only one partner. Third party gets room-full.
+   const partnerAlive=S.conn&&S.conn.open&&(Date.now()-S.lastSeen<11000);
+   if(!S.isHost||(partnerAlive&&c.peer!==S.partnerId)){
+     c.on('open',()=>{try{c.send({t:'room-full'});}catch(e){}setTimeout(()=>{try{c.close();}catch(e){}},350);});
+     return;
+   }
+   if(S.conn&&c.peer!==S.partnerId){try{S.conn.close();}catch(e){}} // stale partner replaced on reconnect
+   wireConn(c);
+ });
+ S.peer.on('call',call=>{
+   if(S.partnerId&&call.peer!==S.partnerId){try{call.close();}catch(e){}return;} // third party media rejected
+   const type=(call.metadata&&call.metadata.type)||'av';
+   if(type==='watch'){call.answer();S.inWatchCall=call;S.receiving=true;call.on('stream',st=>{
+     const v=$('remoteWatch');v.srcObject=st;v.classList.remove('hidden');
+     $('watchVideo').classList.add('hidden');$('playerPlaceholder').classList.add('hidden');
+     playWithSound(v);updateControlsUI();
+   });call.on('close',()=>{if(S.inWatchCall===call)S.inWatchCall=null;S.receiving=false;clearVideo($('remoteWatch'));updateControlsUI();});
+   call.on('error',()=>{S.receiving=false;clearVideo($('remoteWatch'));});}
+   else{call.answer(S.avStream||undefined);S.avCall=call;call.on('stream',st=>{
+     const v=$('remoteVideo');v.srcObject=st;v.classList.remove('hidden');playWithSound(v);
+   });call.on('close',()=>{if(S.avCall===call){S.avCall=null;clearVideo($('remoteVideo'));}});
+   call.on('error',()=>{if(S.avCall===call)clearVideo($('remoteVideo'));});}
+   if(call.peerConnection)iceWatch(call.peerConnection);
+ });
+ S.peer.on('disconnected',()=>{
+   if(S.leaving)return;
+   showConnStatus('الاتصال بالسيرفر قطع… بنحاول نرجع');
+   try{S.peer.reconnect();}catch(e){scheduleReconnect();}
+ });
+ S.peer.on('error',e=>{
+   if(e.type==='unavailable-id'&&S.isHost){
+     if(S.reconnecting&&S.hostIdRetries<5){S.hostIdRetries++;showConnStatus('بنرجع بنفس الكود '+S.code+'…');
+       setTimeout(()=>{if(!S.leaving)startPeer('sawa-room-'+S.code);},3000);return;}
+     if(!S.inRoom){try{S.peer.destroy();}catch(x){}firestoreLeave().then(()=>createRoomFlow());return;}
+   }
+   if(e.type==='peer-unavailable'&&!S.isHost){
+     if(S.reconnecting){scheduleReconnect();return;}
+     failJoin('الكود ده مش موجود، اتأكد منه وجرّب تاني');return;
+   }
+   if(!S.inRoom){failJoin('حصلت مشكلة في الاتصال، جرّب تاني');}
+   else{showErr($('roomErr'),'حصلت مشكلة في الاتصال');$('btnRetryConn').classList.remove('hidden');}
+ });
+}
+function showConnStatus(msg){
+ if(S.inRoom)showOk(msg);else lobbyStatus(msg);
+}
+function playWithSound(v){
+ v.muted=false;
+ const pr=v.play();
+ if(pr&&pr.catch)pr.catch(()=>{ // autoplay with sound blocked
+   v.muted=true;v.play().catch(()=>{});
+   $('btnUnmute').classList.remove('hidden');
+ });
+}
+$('btnUnmute').onclick=()=>{
+ [$('remoteWatch'),$('remoteVideo')].forEach(v=>{if(v.srcObject){v.muted=false;v.play().catch(()=>{});}});
+ $('btnUnmute').classList.add('hidden');
+};
+function scheduleReconnect(){
+ if(S.leaving||S.byeReceived||!S.inRoom)return;
+ if(S.reconnectTimer)return;
+ if(S.reconnectTries>=10){showErr($('roomErr'),'مش عارفين نرجع للغرفة. اتأكد من النت ودوس إعادة محاولة');
+   $('btnRetryConn').classList.remove('hidden');S.reconnecting=false;return;}
+ S.reconnecting=true;
+ showConnStatus('الاتصال قطع… بنحاول نرجع لنفس الغرفة ('+(S.reconnectTries+1)+')');
+ S.reconnectTimer=setTimeout(()=>{S.reconnectTimer=null;S.reconnectTries++;attemptReconnect();},4000);
+}
+async function attemptReconnect(){
+ if(S.leaving||!S.inRoom)return;
+ try{await verifyMembership();}
+ catch(e){S.reconnecting=false;showErr($('roomErr'),fbErrMsg(e));
+   $('btnRetryConn').classList.remove('hidden');return;}
+ if(S.conn&&S.conn.open){S.reconnecting=false;S.reconnectTries=0;return;}
+ if(S.isHost){
+   if(!S.peer||S.peer.destroyed){startPeer('sawa-room-'+S.code);}
+   else if(S.peer.disconnected){try{S.peer.reconnect();}catch(e){}}
+   // host waits for partner to rejoin same code
+   setTimeout(()=>{if(S.reconnecting&&!(S.conn&&S.conn.open))scheduleReconnect();},5000);
+ }else{
+   if(!S.peer||S.peer.destroyed){startPeer(null);}
+   else{
+     if(S.peer.disconnected){try{S.peer.reconnect();}catch(e){}}
+     const c=S.peer.connect('sawa-room-'+S.code,{reliable:true});
+     wireConn(c);
+     setTimeout(()=>{if(S.reconnecting&&!(S.conn&&S.conn.open))scheduleReconnect();},6000);
+   }
+ }
+}
+function forceReconnect(){
+ S.reconnectTries=0;S.byeReceived=false;
+ try{if(S.conn)S.conn.close();}catch(e){}
+ S.conn=null;S.partnerId='';
+ attemptReconnect();
+}
+window.addEventListener('online',()=>{
+ if(S.inRoom&&!S.leaving&&!(S.conn&&S.conn.open)){S.reconnectTries=0;scheduleReconnect();}
+});
+function enterRoom(){
+ S.inRoom=true;lobbyStatus('');
+ $('lobby').classList.add('hidden');$('room').classList.remove('hidden');
+ $('roomCodeShow').textContent=S.code;
+ $('seatMe').textContent='🟢 '+S.myName;
+ $('hpMeLabel').textContent=S.myName;$('hpPeerLabel').textContent='صاحبك';
+ renderMovies();updateMovieSyncStatus();drawFightLoop();drawKitchen();drawRace();
+}
+function wireConn(c){
+ S.conn=c;S.partnerId=c.peer;S.lastSeen=Date.now();
+ if(c.peerConnection)iceWatch(c.peerConnection);
+ c.on('open',()=>{
+   S.lastSeen=Date.now();
+   if(c.peerConnection)iceWatch(c.peerConnection);
+   if(!S.isHost&&!S.inRoom)lobbyStatus('وصلنا للغرفة، مستني التأكيد…');
+   send({t:'hello',name:S.myName,movies:S.myMovies,pick:S.myPick,uid:S.uid});
+   syncMovies();send({t:'movies-request'});updateMovieSyncStatus();showOk('اتصلتوا ببعض ✅');
+   if(S.avStream&&S.avStream.getTracks().some(t=>t.readyState==='live'))startAVCall(); // mic/cam opened before partner arrived
+ });
+ c.on('data',d=>{S.lastSeen=Date.now();onData(d);});
+ c.on('close',()=>{
+   if(S.conn===c){S.conn=null;}
+   if(S.leaving)return;
+   if(!S.connectedOnce&&!S.isHost){failJoin('الكود ده مش موجود، اتأكد منه وجرّب تاني');return;}
+   partnerLeft(true);
+   if(!S.byeReceived)scheduleReconnect();
+ });
+ c.on('error',()=>{
+   if(!S.connectedOnce&&!S.isHost){failJoin('الكود ده مش موجود، اتأكد منه وجرّب تاني');return;}
+   showErr($('roomErr'),'الاتصال قطع، بنحاول نرجع…');scheduleReconnect();
+ });
+}
+function startAVCall(){
+ if(!S.peer||!S.partnerId||!S.avStream)return;
+ if(S.avCall){try{S.avCall.close();}catch(e){}}
+ S.avCall=S.peer.call(S.partnerId,S.avStream,{metadata:{type:'av'}});
+ if(S.avCall.peerConnection)iceWatch(S.avCall.peerConnection);
+ const call=S.avCall;
+ call.on('stream',rs=>{const v=$('remoteVideo');v.srcObject=rs;v.classList.remove('hidden');playWithSound(v);});
+ call.on('close',()=>{if(S.avCall===call){S.avCall=null;clearVideo($('remoteVideo'));}});
+ call.on('error',()=>{if(S.avCall===call)clearVideo($('remoteVideo'));});
+}
+$('btnCopyCode').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(S.code).then(()=>showOk('الكود اتنسخ ✅'));
+$('btnCopyLink').onclick=()=>{
+ const link=location.origin+location.pathname+'?room='+S.code;
+ if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>showOk('اللينك اتنسخ، ابعته لصاحبك ✅'));
+};
+function verifyPartnerUid(uid){
+ // PeerJS partner must be the Firestore member of the other seat.
+ if(!uid||!S.fbReady)return true; // legacy/no-fb: admission already gated entry
+ S.peerUid=uid;
+ const ref=firebase.firestore().collection('rooms').doc(S.code);
+ ref.get().then(snap=>{
+   if(!snap.exists)return;
+   const d=snap.data();
+   const expected=S.isHost?d.guestUid:d.hostUid;
+   if(expected&&expected!==uid){
+     showErr($('roomErr'),'الشخص المتصل مش عضو الغرفة، قفلنا الاتصال');
+     try{if(S.conn)S.conn.close();}catch(e){}
+     partnerLeft(false);
+   }
+ }).catch(()=>{});
+ return true;
+}
+function onData(d){
+ if(!d||!d.t)return;
+ if(d.t==='ping')return;
+ if(d.t==='room-full'){
+   if(S.reconnecting){try{if(S.conn)S.conn.close();}catch(e){}S.conn=null;scheduleReconnect();}
+   else if(!S.connectedOnce)failJoin('الغرفة مليانة، فيها اتنين خلاص');
+   return;}
+ if(d.t==='av-off'){const v=$('remoteVideo');
+   if(d.kind==='video')clearVideo(v);else v.muted=true;return;}
+ if(d.t==='av-on'){if(d.kind==='audio')$('remoteVideo').muted=false;return;}
+ if(d.t==='lottery-reset'){resetLottery(false);return;}
+ if(d.t==='kitchen-action'){if(S.isHost){applyKitchen(d.ing);send({t:'kitchen',state:kitchen});}return;}
+ if(d.t==='memory-start'){if(S.isHost)startMemoryShared();return;}
+ if(d.t==='memory-seq'){playMemorySeq(d.seq,d.level);return;}
+ if(d.t==='memory-done'){memPeerLevel=d.level;memPeerDone=true;renderMemScore();
+   if(S.isHost)maybeNextMemory();return;}
+ if(d.t==='memory-fail'){memPeerDone=true;memPeerFailed=true;renderMemScore();
+   if(S.isHost)maybeNextMemory();return;}
+ if(d.t==='memory-over'){memLock=true;memSeq=[];
+   $('memoryMsg').textContent='خلصت الذاكرة — مستواك '+memLevel+' ومستوى صاحبك '+memPeerLevel;return;}
+ if(d.t==='hello'){if(!verifyPartnerUid(d.uid))return;S.connectedOnce=true;S.reconnecting=false;S.reconnectTries=0;$('btnRetryConn').classList.add('hidden');S.peerName=d.name;S.peerMovies=d.movies||[];S.peerPick=d.pick||'';
+   $('seatPeer').textContent='🟢 '+S.peerName;$('seatPeer').classList.add('on');
+   $('hpPeerLabel').textContent=S.peerName;renderMovies();updateMovieSyncStatus();
+   send({t:'hello-ack',name:S.myName,movies:S.myMovies,pick:S.myPick,uid:S.uid});syncMovies();send({t:'movies-request'});
+   updatePickStatus();maybeLottery();
+   if(S.isHost)send({t:'kitchen',state:kitchen});
+   if(S.avStream&&S.avStream.getTracks().some(t=>t.readyState==='live')&&!S.avCall)startAVCall();}
+ else if(d.t==='hello-ack'){if(!verifyPartnerUid(d.uid))return;S.connectedOnce=true;S.reconnecting=false;S.reconnectTries=0;
+   clearTimeout(S.joinTimer);S.joining=false;if(!S.inRoom)enterRoom();
+   $('btnRetryConn').classList.add('hidden');S.peerName=d.name;S.peerMovies=d.movies||[];S.peerPick=d.pick||'';
+   $('seatPeer').textContent='🟢 '+S.peerName;$('seatPeer').classList.add('on');
+   $('hpPeerLabel').textContent=S.peerName;renderMovies();updateMovieSyncStatus();syncMovies();updatePickStatus();maybeLottery();}
+ else if(d.t==='movies'){S.peerMovies=Array.isArray(d.list)?d.list:[];renderMovies();updateMovieSyncStatus();}
+ else if(d.t==='movies-request'){syncMovies();}
+ else if(d.t==='pick'){S.peerPick=d.title;updatePickStatus();maybeLottery();}
+ else if(d.t==='lottery'){showLottery(d);}
+ else if(d.t==='chat'){addChat(S.peerName||'صاحبك',d.text);}
+ else if(d.t==='watch'){applyWatch(d);}
+ else if(d.t==='control'){applyControl(d);}
+ else if(d.t==='state'){S.remoteState=d;updateControlsUI();}
+ else if(d.t==='fight-move'){fight.peerMove=d.move;maybeResolveFight();}
+ else if(d.t==='fight-result'){applyFightResult(d);}
+ else if(d.t==='fight-reset'){resetFight(false);}
+ else if(d.t==='kitchen'){kitchen=d.state;renderKitchen();}
+ else if(d.t==='race'){race.peer=d.pos;drawRace();checkRaceEnd();}
+ else if(d.t==='race-reset'){race.me=0;race.peer=0;race.done=false;$('raceMsg').textContent='';drawRace();}
+ else if(d.t==='bye'){S.byeReceived=true;partnerLeft(false);}
+ else if(d.t==='memory-score'){addChat('🧠', (S.peerName||'صاحبك')+' وصل لمستوى '+d.level);}
+}
+/* ===== Movies + lottery ===== */
+function merged(){
+ const seen=new Set(),out=[];
+ S.myMovies.forEach(t=>{const k='me|'+t;if(!seen.has(k)){seen.add(k);out.push({title:t,owner:S.myName,mine:true});}});
+ S.peerMovies.forEach(t=>{const k='peer|'+t;if(!seen.has(k)){seen.add(k);out.push({title:t,owner:S.peerName||'صاحبك',mine:false});}});
+ return out;
+}
+function renderMovies(){
+ const list=$('movieList');list.innerHTML='';
+ merged().forEach(m=>{
+   const div=document.createElement('div');div.className='movie'+(S.myPick===m.title?' picked':'');
+   div.innerHTML='<b>'+esc(m.title)+'</b><small>'+esc(m.owner)+'</small>'+(m.mine?'<button class="red" style="width:auto;margin:0;padding:6px 10px" title="شيل">✖</button>':'');
+   div.onclick=()=>{S.myPick=m.title;saveMyPick();S.lotteryBusy=false;$('btnNewLottery').classList.add('hidden');
+     $('lotteryResult').textContent='';send({t:'pick',title:m.title});renderMovies();updatePickStatus();maybeLottery();};
+   const del=div.querySelector('button');
+   if(del)del.onclick=e=>{e.stopPropagation();S.myMovies=S.myMovies.filter(t=>t!==m.title);saveMyMovies();syncMovies();renderMovies();};
+   list.appendChild(div);
+ });
+}
+$('btnAddMovie').onclick=addMovie;
+$('movieInput').addEventListener('keydown',e=>{if(e.key==='Enter')addMovie();});
+function addMovie(){
+ const v=$('movieInput').value.trim();if(!v)return;
+ if(!S.myMovies.includes(v))S.myMovies.push(v);
+ $('movieInput').value='';saveMyMovies();syncMovies();renderMovies();
+}
+function updatePickStatus(){
+ $('pickStatus').textContent=
+  (S.myPick?'اخترت: '+S.myPick:'لسه مخترتش')+' • '+
+  (S.peerPick?(S.peerName||'صاحبك')+' اختار: '+S.peerPick:'مستني صاحبك يختار');
+}
+function maybeLottery(){
+ if(S.lotteryBusy||!S.myPick||!S.peerPick)return;
+ if(!S.isHost&&S.peerName)return; // host decides, guest waits
+ const same=S.myPick===S.peerPick;
+ const winnerIsMe=same?null:Math.random()<0.5;
+ const film=same?S.myPick:(winnerIsMe?S.myPick:S.peerPick);
+ S.lotteryBusy=true;
+ const res={t:'lottery',same:same,film:film,hostWon:winnerIsMe===null?null:(S.isHost?winnerIsMe:!winnerIsMe)};
+ send(res);showLottery(res);
+}
+function showLottery(d){
+ S.lotteryBusy=true;
+ $('watchTitle').textContent='🎬 '+d.film;
+ if(d.same){$('lotteryResult').textContent='اتفقتوا! هتتفرجوا على: '+d.film;
+   $('seatMe').innerHTML='🟢 '+esc(S.myName);$('seatPeer').innerHTML='🟢 '+esc(S.peerName);}
+ else{
+   const iWon=S.isHost?d.hostWon:!d.hostWon;
+   $('lotteryResult').textContent='🎲 الفيلم الكسبان: '+d.film;
+   $('seatMe').innerHTML='🟢 '+esc(S.myName)+' <span class="'+(iWon?'win':'lose')+'">'+(iWon?'وين 🏆':'لوز')+'</span>';
+   $('seatPeer').innerHTML='🟢 '+esc(S.peerName)+' <span class="'+(iWon?'lose':'win')+'">'+(iWon?'لوز':'وين 🏆')+'</span>';
+ }
+ S.myPick='';S.peerPick='';saveMyPick();renderMovies();updatePickStatus();
+ $('btnNewLottery').classList.remove('hidden');
+}
+function resetLottery(broadcast){
+ S.myPick='';S.peerPick='';saveMyPick();S.lotteryBusy=false;
+ $('lotteryResult').textContent='';$('btnNewLottery').classList.add('hidden');
+ $('seatMe').innerHTML='🟢 '+esc(S.myName);
+ if(S.peerName)$('seatPeer').innerHTML='🟢 '+esc(S.peerName);
+ renderMovies();updatePickStatus();
+ if(broadcast)send({t:'lottery-reset'});
+}
+$('btnNewLottery').onclick=()=>resetLottery(true);
+/* ===== Watch sync ===== */
+const vid=$('watchVideo');
+$('fileInput').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ vid.src=URL.createObjectURL(f);vid.classList.remove('hidden');$('remoteWatch').classList.add('hidden');$('playerPlaceholder').classList.add('hidden');S.receiving=false;updateControlsUI();
+ $('watchTitle').textContent='🎬 '+f.name.replace(/\.[^.]+$/,'');
+};
+['play','pause','seeked'].forEach(ev=>vid.addEventListener(ev,()=>{
+ if(S.applyingRemote||!vid.src)return;
+ send({t:'watch',action:ev==='seeked'?'seek':ev,time:vid.currentTime,ts:Date.now()});
+}));
+function applyWatch(d){
+ if(!vid.src)return;
+ S.applyingRemote=true;
+ const drift=(Date.now()-d.ts)/1000;
+ if(d.action==='play'){vid.currentTime=d.time+drift;vid.play().catch(()=>{});}
+ else if(d.action==='pause'){vid.currentTime=d.time;vid.pause();}
+ else if(d.action==='seek'){vid.currentTime=d.time;}
+ setTimeout(()=>S.applyingRemote=false,400);
+}
+$('btnStream').onclick=()=>{
+ if(!vid.src){showErr($('roomErr'),'اختار الفيلم من موبايلك الأول');return;}
+ if(!vid.captureStream){showErr($('roomErr'),'متصفحك مش بيدعم البث، افتح اللينك في Chrome');return;}
+ if(!S.peerId){showErr($('roomErr'),'مستني صاحبك يدخل الأول');return;}
+ try{
+   const st=vid.captureStream();S.watchStream=st;
+   S.watchCall=S.peer.call(S.peerId,st,{metadata:{type:'watch'}});
+   S.watchCall.on('close',()=>{S.streaming=false;stopTracks(S.watchStream);S.watchStream=null;});
+   S.streaming=true;vid.play().catch(()=>{});broadcastState();showOk('بتبث الفيلم لصاحبك 📡');
+ }catch(e){showErr($('roomErr'),'البث مش شغال على المتصفح ده، جرّب Chrome');}
+};
+
+/* ===== Player controls (host + guest) ===== */
+function fmtTime(x){x=Math.max(0,Math.floor(x||0));const h=Math.floor(x/3600),m=Math.floor(x%3600/60),sec=x%60;
+ return (h?h+':':'')+m+':'+String(sec).padStart(2,'0');}
+function playerState(){
+ if(S.receiving){const r=S.remoteState;
+   const cur=r.paused?r.currentTime:r.currentTime+(Date.now()-r.ts)/1000;
+   return{duration:r.duration||0,currentTime:Math.min(cur,r.duration||cur),paused:r.paused};}
+ return{duration:isFinite(vid.duration)?vid.duration:0,currentTime:vid.currentTime||0,paused:vid.paused};
+}
+let seekDragging=false;
+function updateControlsUI(){
+ const st=playerState(),bar=$('seekBar');
+ bar.max=st.duration||0;
+ if(!seekDragging)bar.value=st.currentTime||0;
+ $('timeLabel').textContent=fmtTime(st.currentTime)+' / '+fmtTime(st.duration);
+ $('btnPlayPause').textContent=st.paused?'▶️':'⏸️';
+}
+function broadcastState(){
+ if(!vid.src||S.receiving)return;
+ send({t:'state',duration:isFinite(vid.duration)?vid.duration:0,
+   currentTime:vid.currentTime||0,paused:vid.paused,ts:Date.now()});
+}
+setInterval(()=>{broadcastState();updateControlsUI();},700);
+vid.addEventListener('loadedmetadata',()=>{broadcastState();updateControlsUI();});
+function doControl(action,time){
+ if(S.receiving){ // guest controls host film
+   send({t:'control',action:action,time:time});
+   if(action==='play')S.remoteState.paused=false;
+   if(action==='pause')S.remoteState.paused=true;
+   if(action==='seek'){S.remoteState.currentTime=time;S.remoteState.ts=Date.now();}
+   updateControlsUI();return;
+ }
+ if(!vid.src){showErr($('roomErr'),'اختار الفيلم من موبايلك الأول');return;}
+ if(action==='play')vid.play().catch(()=>{});
+ else if(action==='pause')vid.pause();
+ else if(action==='seek')vid.currentTime=Math.max(0,Math.min(time,vid.duration||time));
+ broadcastState();updateControlsUI();
+}
+function applyControl(d){ // host applies guest control
+ if(!vid.src)return;
+ if(d.action==='play')vid.play().catch(()=>{});
+ else if(d.action==='pause')vid.pause();
+ else if(d.action==='seek')vid.currentTime=Math.max(0,Math.min(d.time||0,vid.duration||d.time||0));
+ setTimeout(broadcastState,150);updateControlsUI();
+}
+$('btnPlayPause').onclick=()=>doControl(playerState().paused?'play':'pause');
+$('btnBack10').onclick=()=>doControl('seek',playerState().currentTime-10);
+$('btnFwd10').onclick=()=>doControl('seek',playerState().currentTime+10);
+const seekBarEl=$('seekBar');
+seekBarEl.addEventListener('pointerdown',()=>seekDragging=true);
+seekBarEl.addEventListener('input',()=>{
+ $('timeLabel').textContent=fmtTime(+seekBarEl.value)+' / '+fmtTime(playerState().duration);});
+seekBarEl.addEventListener('change',()=>{seekDragging=false;doControl('seek',+seekBarEl.value);});
+$('btnFullscreen').onclick=()=>{
+ const w=$('playerWrap');
+ if(document.fullscreenElement||document.webkitFullscreenElement){
+   (document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+ const req=w.requestFullscreen||w.webkitRequestFullscreen;
+ if(req)req.call(w);
+ else if($('remoteWatch').webkitEnterFullscreen&&S.receiving)$('remoteWatch').webkitEnterFullscreen();
+ else if(vid.webkitEnterFullscreen)vid.webkitEnterFullscreen();
+};
+/* ===== Mic / camera ===== */
+async function toggleAV(kind){
+ const btn=kind==='audio'?$('btnMic'):$('btnCam');
+ const track=S.avStream&&S.avStream.getTracks().find(t=>t.kind===kind);
+ if(track){track.stop();S.avStream.removeTrack(track);send({t:'av-off',kind:kind});
+   btn.textContent=kind==='audio'?'🎤 شغّل المايك':'📷 شغّل الكاميرا';
+   if(kind==='video')$('localVideo').classList.add('hidden');return;}
+ btn.textContent='بيطلب الإذن…';
+ try{
+   const st=await navigator.mediaDevices.getUserMedia(kind==='audio'?{audio:true}:{video:true,audio:!!(S.avStream&&S.avStream.getAudioTracks().length)});
+   if(!S.avStream)S.avStream=new MediaStream();
+   st.getTracks().forEach(t=>{const old=S.avStream.getTracks().find(x=>x.kind===t.kind);if(old){old.stop();S.avStream.removeTrack(old);}S.avStream.addTrack(t);
+     t.onended=()=>send({t:'av-off',kind:t.kind});});
+   send({t:'av-on',kind:kind});
+   btn.textContent=kind==='audio'?'🔇 اقفل المايك':'🚫 اقفل الكاميرا';
+   if(kind==='video'){const lv=$('localVideo');lv.srcObject=S.avStream;lv.classList.remove('hidden');}
+   if(S.partnerId&&S.conn&&S.conn.open)startAVCall();
+   else showOk('هيتبعت لصاحبك أول ما يدخل الغرفة');
+ }catch(e){
+   btn.textContent=kind==='audio'?'🎤 شغّل المايك':'📷 شغّل الكاميرا';
+   showErr($('roomErr'),'الإذن اترفض أو نافذة الإذن مظهرتش. افتح اللينك في Chrome (مش من جوه واتساب) واسمح بالمايك والكاميرا من إعدادات الموقع 🔒 وبعدين دوس تاني');
+ }
+}
+$('btnMic').onclick=()=>toggleAV('audio');
+$('btnCam').onclick=()=>toggleAV('video');
+/* ===== Exit cleanup ===== */
+function stopTracks(stream){if(stream)stream.getTracks().forEach(t=>{try{t.stop();}catch(e){}});}
+function clearVideo(v){try{v.pause();}catch(e){}v.srcObject=null;v.classList.add('hidden');}
+function partnerLeft(dropped){
+ S.receiving=false;S.streaming=false;
+ [S.avCall,S.watchCall,S.inWatchCall].forEach(c=>{try{if(c)c.close();}catch(e){}});
+ S.avCall=S.watchCall=S.inWatchCall=null;
+ stopTracks(S.watchStream);S.watchStream=null;
+ clearVideo($('remoteVideo'));clearVideo($('remoteWatch'));
+ $('seatPeer').textContent='صاحبك خرج';$('seatPeer').classList.remove('on');
+ S.peerName='';S.peerId='';S.partnerId='';S.peerMovies=[];S.peerPick='';renderMovies();updateControlsUI();updateMovieSyncStatus();
+ if(dropped&&!S.byeReceived)$('seatPeer').textContent='الاتصال قطع… بنحاول نرجع';
+}
+function cleanup(sendBye,returnHome){
+ if(S.leaving)return;S.leaving=true;
+ // 1) kill mic/cam/movie capture FIRST so voice stops instantly
+ stopTracks(S.avStream);S.avStream=null;
+ stopTracks(S.watchStream);S.watchStream=null;
+ clearVideo($('localVideo'));clearVideo($('remoteVideo'));clearVideo($('remoteWatch'));
+ try{vid.pause();}catch(e){}
+ S.streaming=false;S.receiving=false;
+ $('btnMic').textContent='🎤 شغّل المايك';$('btnCam').textContent='📷 شغّل الكاميرا';
+ // 2) tell partner, then close calls/connection/peer
+ if(sendBye)send({t:'bye'});
+ const finish=()=>{
+   [S.avCall,S.watchCall,S.inWatchCall].forEach(c=>{try{if(c)c.close();}catch(e){}});
+   S.avCall=S.watchCall=S.inWatchCall=null;
+   try{if(S.conn)S.conn.close();}catch(e){}
+   try{if(S.peer)S.peer.destroy();}catch(e){}
+   S.conn=null;S.peer=null;S.peerId='';S.partnerId='';S.peerName='';S.peerMovies=[];S.peerPick='';
+   S.inRoom=false;S.connectedOnce=false;S.reconnecting=false;clearTimeout(S.reconnectTimer);S.reconnectTimer=null;
+   if(returnHome){
+     $('room').classList.add('hidden');$('lobby').classList.remove('hidden');
+     $('btnCreate').disabled=$('btnJoin').disabled=false;
+     $('seatPeer').textContent='مستني صاحبك…';$('seatPeer').classList.remove('on');
+   }
+ };
+ if(returnHome)setTimeout(finish,300);else finish(); // small delay lets 'bye' flush on button exit
+}
+$('btnExit').onclick=()=>{firestoreLeave();cleanup(true,true);};
+window.addEventListener('pagehide',()=>cleanup(true,false));
+window.addEventListener('beforeunload',()=>cleanup(true,false));
+/* ===== Chat ===== */
+function addChat(who,text){
+ const box=$('chatBox');const div=document.createElement('div');
+ div.innerHTML='<b>'+esc(who)+':</b> '+esc(text);box.appendChild(div);box.scrollTop=box.scrollHeight;
+}
+$('btnChat').onclick=sendChat;
+$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
+function sendChat(){const v=$('chatInput').value.trim();if(!v)return;
+ addChat(S.myName,v);send({t:'chat',text:v});$('chatInput').value='';}
+/* ===== Games tabs ===== */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('sel'));
+ b.classList.add('sel');
+ ['fight','kitchen','race','memory'].forEach(g=>$('game-'+g).classList.toggle('hidden',g!==b.dataset.game));
+});
+function drawStick(ctx,x,y,color,pose,dir,t){
+ const bounce=Math.abs(Math.sin(t/180))*6;
+ const lunge=pose==='punch'||pose==='kick'?Math.sin(Math.min(1,(Date.now()-poseStart)/450)*Math.PI)*46*dir:0;
+ const dodge=pose==='dodge'?-Math.sin(Math.min(1,(Date.now()-poseStart)/450)*Math.PI)*34*dir:0;
+ const cx=x+lunge+dodge,cy=y-bounce;
+ ctx.strokeStyle=color;ctx.lineWidth=6;ctx.lineCap='round';
+ ctx.beginPath();ctx.arc(cx,cy-58,15,0,7);ctx.stroke();           // head
+ ctx.beginPath();ctx.moveTo(cx,cy-43);ctx.lineTo(cx,cy);ctx.stroke(); // body
+ const armSwing=Math.sin(t/150)*10;
+ if(pose==='punch'){ctx.beginPath();ctx.moveTo(cx,cy-34);ctx.lineTo(cx+52*dir,cy-40);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx,cy-34);ctx.lineTo(cx-18*dir,cy-14);ctx.stroke();}
+ else if(pose==='block'){ctx.beginPath();ctx.moveTo(cx,cy-34);ctx.lineTo(cx+20*dir,cy-48);ctx.lineTo(cx+20*dir,cy-16);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx,cy-34);ctx.lineTo(cx-16*dir,cy-16);ctx.stroke();}
+ else{ctx.beginPath();ctx.moveTo(cx,cy-34);ctx.lineTo(cx+24*dir,cy-26+armSwing);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx,cy-34);ctx.lineTo(cx-22*dir,cy-26-armSwing);ctx.stroke();}
+ if(pose==='kick'){ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+54*dir,cy-22);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx-14*dir,cy+38);ctx.stroke();}
+ else{ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+20*dir,cy+38);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx-20*dir,cy+38);ctx.stroke();}
+}
+let poseStart=0;
+/* ===== Fight ===== */
+const fight={myHP:100,peerHP:100,myMove:'',peerMove:'',myPose:'idle',peerPose:'idle',dmgText:'',dmgUntil:0,over:false};
+function drawFightLoop(){
+ const cv=$('fightCanvas');if(!cv)return;const ctx=cv.getContext('2d');
+ function frame(t){
+   ctx.clearRect(0,0,520,240);
+   ctx.fillStyle='#16264a';ctx.fillRect(0,196,520,44);
+   drawStick(ctx,140,158,'#2ecc71',fight.myPose,1,t);
+   drawStick(ctx,380,158,'#f5c518',fight.peerPose,-1,t+300);
+   ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';ctx.textAlign='center';
+   ctx.fillText(S.myName||'أنا',140,228);
+   ctx.fillText(S.peerName||'البوت 🤖',380,228);
+   if(Date.now()<fight.dmgUntil){ctx.fillStyle='#ffdf6b';ctx.font='900 34px system-ui';
+     ctx.fillText(fight.dmgText,260,70);}
+   requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+}
+document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{
+ if(fight.over||fight.myMove)return;
+ fight.myMove=b.dataset.move;
+ $('fightMsg').textContent='اخترت حركتك…';
+ if(S.peerName){send({t:'fight-move',move:fight.myMove});maybeResolveFight();}
+ else{ // solo vs bot
+   fight.peerMove=['punch','kick','block','dodge'][Math.floor(Math.random()*4)];
+   resolveFight(true);
+ }
+});
+function maybeResolveFight(){
+ if(!fight.myMove||!fight.peerMove)return;
+ if(S.isHost)resolveFight(true);
+}
+function damage(att,def){
+ if(att==='block'||att==='dodge')return 0;
+ const base=att==='punch'?10:16;
+ if(def==='block')return Math.round(base*0.25);
+ if(def==='dodge')return Math.random()<0.6?0:base;
+ return base;
+}
+function resolveFight(broadcast){
+ const dmgToPeer=damage(fight.myMove,fight.peerMove);
+ const dmgToMe=damage(fight.peerMove,fight.myMove);
+ const res={t:'fight-result',hostMove:S.isHost?fight.myMove:fight.peerMove,
+   guestMove:S.isHost?fight.peerMove:fight.myMove,
+   dmgToHost:S.isHost?dmgToMe:dmgToPeer,dmgToGuest:S.isHost?dmgToPeer:dmgToMe};
+ if(broadcast&&S.peerName)send(res);
+ applyFightResult(res);
+}
+function applyFightResult(d){
+ const myMove=S.isHost?d.hostMove:d.guestMove;
+ const peerMove=S.isHost?d.guestMove:d.hostMove;
+ const dmgToMe=S.isHost?d.dmgToHost:d.dmgToGuest;
+ const dmgToPeer=S.isHost?d.dmgToGuest:d.dmgToHost;
+ fight.myHP=Math.max(0,fight.myHP-dmgToMe);
+ fight.peerHP=Math.max(0,fight.peerHP-dmgToPeer);
+ fight.myPose=myMove;fight.peerPose=peerMove;poseStart=Date.now();
+ fight.dmgText='💥 -'+dmgToPeer+' / -'+dmgToMe;fight.dmgUntil=Date.now()+2200;
+ setTimeout(()=>{fight.myPose='idle';fight.peerPose='idle';},650);
+ $('hpMe').style.width=fight.myHP+'%';$('hpPeer').style.width=fight.peerHP+'%';
+ fight.myMove='';fight.peerMove='';
+ if(fight.myHP<=0||fight.peerHP<=0){
+   fight.over=true;
+   $('fightMsg').textContent=fight.peerHP<=0&&fight.myHP>0?'🏆 وين! كسبت':(fight.myHP<=0&&fight.peerHP>0?'لوز… خسرت':'تعادل!');
+   $('btnFightAgain').classList.remove('hidden');
+ }else $('fightMsg').textContent='اختار حركتك الجاية';
+}
+$('btnFightAgain').onclick=()=>{resetFight(true);send({t:'fight-reset'});};
+function resetFight(local){
+ fight.myHP=100;fight.peerHP=100;fight.myMove='';fight.peerMove='';fight.over=false;
+ $('hpMe').style.width='100%';$('hpPeer').style.width='100%';
+ $('fightMsg').textContent='';$('btnFightAgain').classList.add('hidden');
+}
+/* ===== Kitchen co-op ===== */
+const ING=['🍞','🥩','🧀','🍅','🥬','🍟'];
+let kitchen={score:0,order:[],progress:0};
+function newOrder(){kitchen.order=[0,1,2].map(()=>ING[Math.floor(Math.random()*ING.length)]);kitchen.progress=0;}
+newOrder();
+function applyKitchen(ing){
+ if(ing===kitchen.order[kitchen.progress]){
+   kitchen.progress++;
+   if(kitchen.progress>=kitchen.order.length){kitchen.score+=10;newOrder();showOk('طلب خلص! +10 🍔');}
+ }else kitchen.score=Math.max(0,kitchen.score-2);
+ renderKitchen();
+}
+ING.forEach(ing=>{
+ const b=document.createElement('button');b.className='ghost';b.textContent=ing;b.style.fontSize='26px';
+ b.onclick=()=>{
+   if(S.peerName&&!S.isHost){send({t:'kitchen-action',ing:ing});return;} // host decides
+   applyKitchen(ing);
+   if(S.peerName)send({t:'kitchen',state:kitchen});
+ };
+ $('kitchenBtns').appendChild(b);
+});
+function renderKitchen(){
+ $('kitchenOrder').textContent='الطلب: '+kitchen.order.map((x,i)=>i<kitchen.progress?'✅':x).join(' ');
+ $('kitchenScore').textContent='النقط: '+kitchen.score;
+ drawKitchen();
+}
+function drawKitchen(){
+ const cv=$('kitchenCanvas');if(!cv)return;const ctx=cv.getContext('2d');
+ ctx.clearRect(0,0,520,170);ctx.fillStyle='#16264a';ctx.fillRect(0,128,520,42);
+ drawStick(ctx,170,92,'#2ecc71','idle',1,performance.now());
+ drawStick(ctx,350,92,'#f5c518','idle',-1,performance.now()+300);
+ ctx.font='34px system-ui';ctx.textAlign='center';ctx.fillText('🍔',260,80);
+}
+setInterval(()=>{if(!$('game-kitchen').classList.contains('hidden'))drawKitchen();},120);
+renderKitchen();
+/* ===== Race ===== */
+const race={me:0,peer:0,done:false,botTimer:null};
+function drawRace(){
+ const cv=$('raceCanvas');if(!cv)return;const ctx=cv.getContext('2d');
+ ctx.clearRect(0,0,520,190);
+ ctx.fillStyle='#16264a';ctx.fillRect(0,78,520,8);ctx.fillRect(0,162,520,8);
+ ctx.fillStyle='#f5c518';ctx.fillRect(478,20,6,150);
+ drawStick(ctx,40+race.me*4.3,52,'#2ecc71','idle',1,performance.now());
+ drawStick(ctx,40+race.peer*4.3,136,'#f5c518','idle',1,performance.now()+300);
+ ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.textAlign='left';
+ ctx.fillText(S.myName||'أنا',8,24);ctx.fillText(S.peerName||'البوت 🤖',8,108);
+}
+$('btnRaceTap').onclick=()=>{
+ if(race.done)return;
+ race.me=Math.min(100,race.me+2);
+ if(!S.peerName&&!race.botTimer){
+   race.botTimer=setInterval(()=>{race.peer=Math.min(100,race.peer+1.6);drawRace();checkRaceEnd();},180);
+ }
+ send({t:'race',pos:race.me});drawRace();checkRaceEnd();
+};
+function checkRaceEnd(){
+ if(race.done)return;
+ if(race.me>=100||race.peer>=100){race.done=true;
+   $('raceMsg').textContent=race.me>=100&&race.peer<100?'🏆 وين! وصلت الأول':'لوز… هو وصل الأول';
+   if(race.botTimer){clearInterval(race.botTimer);race.botTimer=null;}}
+}
+$('btnRaceAgain').onclick=()=>{
+ race.me=0;race.peer=0;race.done=false;$('raceMsg').textContent='';
+ if(race.botTimer){clearInterval(race.botTimer);race.botTimer=null;}
+ send({t:'race-reset'});drawRace();
+};
+setInterval(()=>{if(!$('game-race').classList.contains('hidden'))drawRace();},120);
+/* ===== Memory ===== */
+const MEM=['🟢','🟡','🔵','🔴'];
+let memSeq=[],memIdx=0,memLevel=0,memPeerLevel=0,memLock=false,memMyDone=false,memPeerDone=false,memMyFailed=false,memPeerFailed=false;
+MEM.forEach((m,i)=>{
+ const b=document.createElement('button');b.textContent=m;b.className='ghost';b.id='mem'+i;
+ b.onclick=()=>{
+   if(memLock||!memSeq.length||memMyDone)return;
+   flashMem(i);
+   if(i===memSeq[memIdx]){memIdx++;
+     if(memIdx>=memSeq.length){memLevel=memSeq.length;memMyDone=true;renderMemScore();
+       if(S.peerName){send({t:'memory-done',level:memLevel});
+         $('memoryMsg').textContent='✅ مستوى '+memLevel+' — مستني صاحبك';
+         if(S.isHost)maybeNextMemory();}
+       else{$('memoryMsg').textContent='✅ مستوى '+memLevel+' — بص على اللي جاي';setTimeout(nextMemSolo,800);}}}
+   else{memMyDone=true;memMyFailed=true;renderMemScore();
+     $('memoryMsg').textContent='❌ غلط! وصلت لمستوى '+memLevel;
+     if(S.peerName){send({t:'memory-fail',level:memLevel});if(S.isHost)maybeNextMemory();}
+     else memSeq=[];}
+ };
+ $('memGrid').appendChild(b);
+});
+function flashMem(i){const b=$('mem'+i);b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),380);}
+function renderMemScore(){
+ $('memoryScore').textContent=S.peerName?('مستواك: '+memLevel+' • مستوى '+(S.peerName||'صاحبك')+': '+memPeerLevel):('مستواك: '+memLevel);
+}
+function playMemorySeq(seq,level){
+ memSeq=seq.slice();memIdx=0;memMyDone=false;memMyFailed=false;memLock=true;
+ $('memoryMsg').textContent='بص على الترتيب… مستوى '+level;
+ memSeq.forEach((x,i)=>setTimeout(()=>flashMem(x),550*(i+1)));
+ setTimeout(()=>{memLock=false;$('memoryMsg').textContent='كرر الترتيب 👆';},550*memSeq.length+450);
+ renderMemScore();
+}
+function startMemoryShared(){ // host only: one sequence for both
+ memSeq=[];memLevel=0;memPeerLevel=0;memPeerDone=false;memPeerFailed=false;
+ nextMemoryShared();
+}
+function nextMemoryShared(){
+ memSeq.push(Math.floor(Math.random()*4));
+ memPeerDone=false;memPeerFailed=false;
+ send({t:'memory-seq',seq:memSeq,level:memSeq.length});
+ playMemorySeq(memSeq,memSeq.length);
+}
+function maybeNextMemory(){ // host: advance when both finished this level
+ if(!memMyDone||!memPeerDone)return;
+ if(memMyFailed||memPeerFailed){
+   send({t:'memory-over'});
+   memLock=true;const lv=memLevel,pv=memPeerLevel;memSeq=[];
+   $('memoryMsg').textContent='خلصت الذاكرة — مستواك '+lv+' ومستوى صاحبك '+pv;
+   return;
+ }
+ setTimeout(nextMemoryShared,900);
+}
+function nextMemSolo(){
+ memSeq.push(Math.floor(Math.random()*4));
+ playMemorySeq(memSeq,memSeq.length);
+}
+$('btnMemoryStart').onclick=()=>{
+ if(S.peerName&&!S.isHost){send({t:'memory-start'});$('memoryMsg').textContent='طلبت البدء من صاحبك…';return;}
+ if(S.peerName){startMemoryShared();return;}
+ memSeq=[];memLevel=0;memPeerLevel=0;nextMemSolo();
+};
+renderMemScore();
+</script>
+</body>
+</html>
