@@ -137,7 +137,7 @@ body{transition:background .6s}
 </div>
 
 <div id="room" class="hidden">
-  <div class="card">
+  <div class="card" id="roomHead">
     <div class="bigcode" id="roomCodeShow"></div>
     <div class="row">
       <button class="ghost" id="btnCopyCode">انسخ الكود</button>
@@ -1169,7 +1169,7 @@ renderMemScore();ensureAuth().catch(()=>{});
 <script>document.querySelectorAll('#bottomNav button').forEach(b=>b.onclick=()=>{const id=b.dataset.go;const room=document.getElementById('room');const inRoom=room&&!room.classList.contains('hidden');
 if(id==='accountCard'){document.getElementById('lobby').classList.remove('hidden');document.getElementById(id).scrollIntoView({behavior:'smooth'});return;}
 if(!inRoom){const st=document.getElementById('lobbyStatus');if(st)st.textContent='اعمل غرفة أو ادخل بكود الأول، وبعدها القسم ده هيفتح 🎬';document.getElementById('createCard').classList.remove('hidden');document.getElementById('joinCard').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});return;}
-['watchCard','moviesCard','gamesCard','chatCard'].forEach(x=>{const el=document.getElementById(x);if(el)el.classList.toggle('hidden',x!==id);});
+['watchCard','moviesCard','gamesCard','chatCard','roomHead'].forEach(x=>{const el=document.getElementById(x);if(el)el.classList.toggle('hidden',!(x===id||(id==='watchCard'&&x==='roomHead')||(id==='moviesCard'&&x==='roomHead')));});
 document.querySelectorAll('#bottomNav button').forEach(x=>x.style.color=x===b?'#A78BFA':'#F5F5FA');
 window.scrollTo({top:0,behavior:'smooth'});});</script>
 
@@ -1189,5 +1189,14 @@ const p2=document.getElementById('photoInput2');if(p2)p2.onchange=e=>{const f=e.
 </script>
 
 <script>document.querySelectorAll('#bottomNav button').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.go;document.body.className=id==='gamesCard'?'mode-games':id==='chatCard'?'mode-chat':'mode-watch';}));</script>
+
+<script>
+const I18N={'المشاهدة':'Watch','القرعة':'Lottery','اللعب':'Games','شريكك':'Partner','الإعدادات':'Settings','دخول':'Login','حساب جديد':'Register','اعمل غرفة جديدة':'Create room','ادخل':'Join','أفلامنا':'Our movies','نتفرج سوا':'Watch together','شات':'Chat','ألعاب':'Games','حسابي':'My account','حفظ الاسم':'Save name','ثبّت الشريك':'Fix partner','انسخ الكود':'Copy code','انسخ اللينك':'Copy link'};
+let lang=localStorage.getItem('sawa-lang')||'ar';
+function applyLang(){document.documentElement.lang=lang==='en'?'en':'ar-EG';document.documentElement.dir=lang==='en'?'ltr':'rtl';
+document.querySelectorAll('button,h2,h3').forEach(el=>{if(!el.dataset.ar)el.dataset.ar=el.textContent;const ar=el.dataset.ar;let out=ar;if(lang==='en'){for(const k in I18N)out=out.replace(k,I18N[k]);}el.textContent=out;});}
+document.addEventListener('click',e=>{if(e.target.id==='btnLang'){lang=lang==='en'?'ar':'en';localStorage.setItem('sawa-lang',lang);applyLang();}});
+applyLang();
+</script>
 </body>
 </html>
