@@ -553,7 +553,7 @@ function enterRoom(){const bn=document.getElementById('bottomNav');if(bn)bn.clas
  $('roomCodeShow').textContent=S.code;
  $('seatMe').textContent='🟢 '+S.myName;
  $('hpMeLabel').textContent=S.myName;$('hpPeerLabel').textContent='صاحبك';
- renderMovies();updateMovieSyncStatus();drawFightLoop();drawKitchen();drawRace();
+ renderMovies();updateMovieSyncStatus();drawFightLoop();drawKitchen();drawRace();['moviesCard','gamesCard','chatCard'].forEach(x=>{const el=document.getElementById(x);if(el)el.classList.add('hidden');});const wc=document.getElementById('watchCard');if(wc)wc.classList.remove('hidden');
 }
 function wireConn(c){
  S.conn=c;S.partnerId=c.peer;S.lastSeen=Date.now();
@@ -1167,7 +1167,7 @@ renderMemScore();ensureAuth().catch(()=>{});
 <button data-go="accountCard" style="width:auto;margin:0;background:none;box-shadow:none;font-size:13px">⚙️<br>الإعدادات</button>
 </nav>
 <script>document.querySelectorAll('#bottomNav button').forEach(b=>b.onclick=()=>{const id=b.dataset.go;const room=document.getElementById('room');const inRoom=room&&!room.classList.contains('hidden');
-if(id==='accountCard'){document.getElementById('lobby').classList.remove('hidden');document.getElementById(id).scrollIntoView({behavior:'smooth'});return;}
+if(id==='accountCard'){document.getElementById('room').classList.add('hidden');document.getElementById('lobby').classList.remove('hidden');['createCard','joinCard'].forEach(x=>document.getElementById(x).classList.add('hidden'));window.scrollTo({top:0,behavior:'smooth'});return;}document.getElementById('lobby').classList.add('hidden');document.getElementById('room').classList.remove('hidden');
 if(!inRoom){const st=document.getElementById('lobbyStatus');if(st)st.textContent='اعمل غرفة أو ادخل بكود الأول، وبعدها القسم ده هيفتح 🎬';document.getElementById('createCard').classList.remove('hidden');document.getElementById('joinCard').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});return;}
 ['watchCard','moviesCard','gamesCard','chatCard','roomHead'].forEach(x=>{const el=document.getElementById(x);if(el)el.classList.toggle('hidden',!(x===id||(id==='watchCard'&&x==='roomHead')||(id==='moviesCard'&&x==='roomHead')));});
 document.querySelectorAll('#bottomNav button').forEach(x=>x.style.color=x===b?'#A78BFA':'#F5F5FA');
