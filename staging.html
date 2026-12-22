@@ -697,8 +697,9 @@ $('btnStream').onclick=()=>{
  if(!vid.captureStream){showErr($('roomErr'),'متصفحك مش بيدعم البث، افتح اللينك في Chrome');return;}
  if(!S.peerId){showErr($('roomErr'),'مستني صاحبك يدخل الأول');return;}
  try{
-   const st=vid.captureStream();S.watchStream=st;
+   const st=vid.captureStream(24);S.watchStream=st;st.getVideoTracks().forEach(t=>{try{t.contentHint='motion';}catch(e){}});
    S.watchCall=S.peer.call(S.peerId,st,{metadata:{type:'watch'}});
+   try{const pc=S.watchCall.peerConnection;if(pc)pc.getSenders().forEach(sd=>{if(sd.track&&sd.track.kind==='video'){const pr=sd.getParameters();pr.encodings=[{maxBitrate:900000,maxFramerate:24}];pr.degradationPreference='maintain-framerate';sd.setParameters(pr).catch(()=>{});}});}catch(e){}
    S.watchCall.on('close',()=>{S.streaming=false;stopTracks(S.watchStream);S.watchStream=null;});
    S.streaming=true;vid.play().catch(()=>{});broadcastState();showOk('بتبث الفيلم لصاحبك 📡');
  }catch(e){showErr($('roomErr'),'البث مش شغال على المتصفح ده، جرّب Chrome');}
