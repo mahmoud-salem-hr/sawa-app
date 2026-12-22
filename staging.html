@@ -95,13 +95,14 @@ input[type=text]:focus{outline:2px solid rgba(139,92,246,.7)}
     <div class="row"><button class="green" id="btnLogin">دخول</button><button class="alt" id="btnRegister">حساب جديد</button></div>
     <label class="file">🖼️ حط صورتك<input type="file" id="photoInput" accept="image/*" class="hidden"></label>
     <button class="ghost hidden" id="btnLogout">خروج من الحساب</button>
+    <button class="ghost" id="btnGuest">ادخل كضيف من غير حساب</button>
   </div>
-  <div class="card">
+  <div class="card hidden" id="createCard">
     <h2>اسمك إيه؟</h2>
     <input type="text" id="myName" placeholder="اسمك" maxlength="24">
     <button class="alt" id="btnCreate">🎟️ اعمل غرفة جديدة</button>
   </div>
-  <div class="card">
+  <div class="card hidden" id="joinCard">
     <h2>أو صاحبك عمل الغرفة؟</h2>
     <input type="text" class="code" id="joinCode" placeholder="CODE" maxlength="6">
     <button class="green" id="btnJoin">ادخل 🚪</button>
@@ -1108,7 +1109,7 @@ async function loadAccountData(user){
    if(d.photo){S.myPhoto=d.photo;const im=$('myPhoto');im.src=d.photo;im.classList.remove('hidden');}}
  }catch(e){}
  $('accountStatus').textContent='✅ داخل بحسابك: '+user.email+' — أفلامك وصورتك محفوظين';
- $('btnLogout').classList.remove('hidden');renderMovies();
+ $('btnLogout').classList.remove('hidden');$('createCard').classList.remove('hidden');$('joinCard').classList.remove('hidden');renderMovies();
 }
 function accountErr(e){const c=(e&&e.code)||'';
  if(c.includes('wrong-password')||c.includes('invalid-credential'))return 'الإيميل أو كلمة السر غلط';
@@ -1121,6 +1122,7 @@ $('btnLogin').onclick=async()=>{try{await ensureAuth();const cred=await firebase
 $('btnLogout').onclick=async()=>{try{await firebase.auth().signOut();}catch(e){}S.accountUid='';fbAuthPromise=null;$('accountStatus').textContent='دخول كضيف — اعمل حساب عشان أفلامك وصورتك يتحفظوا';$('btnLogout').classList.add('hidden');};
 $('photoInput').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,256/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);S.myPhoto=c.toDataURL('image/jpeg',.8);const im=$('myPhoto');im.src=S.myPhoto;im.classList.remove('hidden');saveAccountData();showOk('صورتك اتحفظت ✅');};img.src=URL.createObjectURL(f);};
 
+$('btnGuest').onclick=()=>{$('createCard').classList.remove('hidden');$('joinCard').classList.remove('hidden');};
 renderMemScore();
 /* Restore session after refresh: same device rejoins same room/seat */
 (async()=>{try{const sess=JSON.parse(localStorage.getItem('sawa-session')||'null');if(!sess||!sess.code)return;
