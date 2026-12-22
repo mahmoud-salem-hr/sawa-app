@@ -354,7 +354,7 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
 <section class="page lottery-page" id="lottery">
  <div class="section-head"><div><div class="eyebrow" style="color:var(--violet)">THE PICK / 02</div><h2>سيبوها للحظ.</h2><p>قرعة مشتركة تختار من قائمة أفلامكم الحالية.</p></div><span class="pill">نتيجة واحدة للطرفين</span></div>
  <div class="grid-2">
-  <div class="panel lottery-stage"><div class="eyebrow" style="color:var(--violet)">TONIGHT'S PICK</div><div class="lottery-ring"><div class="lottery-core"><div><strong>?</strong><div class="tiny muted">اختيار الليلة</div></div></div></div><div class="lottery-result" id="lotteryResult">مستعدين للاختيار؟</div><button class="btn violet" id="drawButton">ابدأوا القرعة</button><p class="tiny" style="margin-top:14px">يجب أن تأتي النتيجة من آلية المزامنة الحالية، لا من اختيار محلي منفصل لكل جهاز.</p></div>
+  <div class="panel lottery-stage"><div class="eyebrow" style="color:var(--violet)">TONIGHT'S PICK</div><div class="lottery-ring"><div class="lottery-core"><div><strong>?</strong><div class="tiny muted">اختيار الليلة</div></div></div></div><div class="lottery-result" id="lotteryResultUI">مستعدين للاختيار؟</div><button class="btn violet" id="drawButton">ابدأوا القرعة</button><p class="tiny" style="margin-top:14px">يجب أن تأتي النتيجة من آلية المزامنة الحالية، لا من اختيار محلي منفصل لكل جهاز.</p></div>
   <div class="panel panel-pad"><div class="eyebrow" style="color:var(--violet)">SHARED MOVIE LIST</div><h3 style="margin-top:9px">قائمة أفلامكم</h3><p class="tiny">العناصر التالية مواضع عرض توضيحية وليست بيانات أفلام حقيقية.</p><div class="rule"></div><div class="shared-list"><div class="thumb"></div><div class="grow"><b>اسم الفيلم من القائمة</b><small>أضيف بواسطة أحد الشريكين</small></div><span class="pill">مشترك</span></div><div class="shared-list"><div class="thumb"></div><div class="grow"><b>اسم فيلم آخر</b><small>أضيف بواسطة الشريك</small></div><span class="pill">مشترك</span></div><div class="shared-list"><div class="thumb"></div><div class="grow"><b>فيلم ثالث</b><small>في انتظار الاختيار</small></div><span class="pill">مشترك</span></div></div>
  </div>
 </section>
@@ -429,7 +429,7 @@ document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',(
 nav.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',()=>showPage(el.dataset.page)));
 document.querySelectorAll('[data-toast]').forEach(el=>el.addEventListener('click',()=>toast(el.dataset.toast)));
 document.getElementById('drawButton').addEventListener('click',()=>{
- const result=document.getElementById('lotteryResult');
+ const result=document.getElementById('lotteryResultUI');
  result.textContent='القرعة تحتاج ربطها بمصدر النتيجة المشتركة.';
  toast('هذا زر تصميمي — اربطه بمنطق القرعة المتزامن الحالي.');
 });
@@ -1595,7 +1595,7 @@ document.addEventListener('click',e=>{
 <script>
 // SAWA embed v4: move real engine cards into UI pages
 window.addEventListener('load',()=>{
- const move=(id,page)=>{const el=document.getElementById(id),pg=document.querySelector('[data-page="'+page+'"]');if(el&&pg){el.classList.remove('hidden');pg.appendChild(el);}};
+ const move=(id,page)=>{const el=document.getElementById(id),pg=document.getElementById(page);if(el&&pg&&pg.tagName==='SECTION'){el.classList.remove('hidden');pg.appendChild(el);}};
  move('watchCard','watch');move('moviesCard','lottery');move('gamesCard','games');move('chatCard','chat');move('accountCard','settings');move('createCard','ourworld');move('joinCard','ourworld');move('roomCard','ourworld');
  document.querySelectorAll('[data-toast]').forEach(b=>{if(b.textContent.includes('تجريبي'))b.remove();});
 });
