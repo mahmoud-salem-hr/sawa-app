@@ -80,6 +80,13 @@ input[type=text]:focus{outline:2px solid rgba(139,92,246,.7)}
 .seat,.movie,.chatbox{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}
 #playerWrap{border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08),0 0 44px rgba(139,92,246,.25)}
 #bottomNav.hidden{display:none!important}
+
+/* SAWA world */
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+h1{font-size:56px}
+.card{border-radius:26px;padding:22px}
+#welcomeSplash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(800px 500px at 50% 20%,rgba(167,139,250,.4),transparent),#080A12;color:#fff;text-align:center;transition:opacity .8s}
+#welcomeSplash h1{font-size:64px}
 </style>
 </head>
 <body>
@@ -96,7 +103,18 @@ input[type=text]:focus{outline:2px solid rgba(139,92,246,.7)}
     <div class="row"><button class="green" id="btnLogin">دخول</button><button class="alt" id="btnRegister">حساب جديد</button></div>
     <label class="file">🖼️ حط صورتك<input type="file" id="photoInput" accept="image/*" class="hidden"></label>
     <button class="ghost hidden" id="btnLogout">خروج من الحساب</button>
-    <button class="ghost" id="btnGuest">ادخل كضيف من غير حساب</button>
+    
+<div id="settingsBox" class="hidden" style="margin-top:14px;text-align:right">
+<h3 style="margin:8px 0">⚙️ الإعدادات</h3>
+<input type="text" id="setName" placeholder="غيّر اسمك">
+<button class="alt" id="btnSetName">حفظ الاسم</button>
+<label class="file">🖼️ غيّر صورتك<input type="file" id="photoInput2" accept="image/*" class="hidden"></label>
+<button class="ghost" id="btnLang">🌐 اللغة: عربي / English</button>
+<input type="text" id="setPartner" placeholder="اسم الشريك الثابت (يوزر)">
+<button class="green" id="btnSetPartner">💞 ثبّت الشريك</button>
+<div id="partnerStatus" style="text-align:center;color:#A78BFA;font-weight:800"></div>
+</div>
+<button class="ghost" id="btnGuest">ادخل كضيف من غير حساب</button>
   </div>
   <div class="card hidden" id="createCard">
     <h2>🎬 ليلتكم تبدأ هنا</h2>
@@ -1149,5 +1167,20 @@ if(!inRoom){const st=document.getElementById('lobbyStatus');if(st)st.textContent
 ['watchCard','moviesCard','gamesCard','chatCard'].forEach(x=>{const el=document.getElementById(x);if(el)el.classList.toggle('hidden',x!==id);});
 document.querySelectorAll('#bottomNav button').forEach(x=>x.style.color=x===b?'#A78BFA':'#F5F5FA');
 window.scrollTo({top:0,behavior:'smooth'});});</script>
+
+<script>
+(function(){
+const showSettings=()=>{const b=document.getElementById('settingsBox');if(b)b.classList.remove('hidden');};
+const obs=setInterval(()=>{const lo=document.getElementById('btnLogout');if(lo&&!lo.classList.contains('hidden')){showSettings();clearInterval(obs);
+const sp=document.createElement('div');sp.id='welcomeSplash';sp.innerHTML='<h1>سوا</h1><p style="font-size:22px">أهلاً بيك في عالمك ✨</p><p>عالمكم يبدأ هنا</p>';document.body.appendChild(sp);setTimeout(()=>{sp.style.opacity='0';setTimeout(()=>sp.remove(),900);},1800);}},500);
+document.addEventListener('click',e=>{
+ if(e.target.id==='btnSetName'){const v=document.getElementById('setName').value.trim();if(v){document.getElementById('myName').value=v;try{S.myName=v;saveAccountData();}catch(_){}alert('اتحفظ اسمك ✅');}}
+ if(e.target.id==='btnLang'){const en=document.documentElement.lang==='en';document.documentElement.lang=en?'ar':'en';document.documentElement.dir=en?'rtl':'ltr';}
+ if(e.target.id==='btnSetPartner'){const v=document.getElementById('setPartner').value.trim();if(v){localStorage.setItem('sawa-partner',v);document.getElementById('partnerStatus').textContent='شريكك الثابت: '+v+' 💞';try{S.partner=v;saveAccountData();}catch(_){}}}
+});
+const savedPartner=localStorage.getItem('sawa-partner');if(savedPartner){const el=document.getElementById('partnerStatus');if(el)el.textContent='شريكك الثابت: '+savedPartner+' 💞';}
+const p2=document.getElementById('photoInput2');if(p2)p2.onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,256/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);try{S.myPhoto=c.toDataURL('image/jpeg',.8);const im=document.getElementById('myPhoto');im.src=S.myPhoto;im.classList.remove('hidden');saveAccountData();}catch(_){}alert('صورتك اتحفظت ✅');};img.src=URL.createObjectURL(f);};
+})();
+</script>
 </body>
 </html>
