@@ -374,7 +374,7 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
  <div class="grid-4">
   <article class="panel game-card"><div><div class="game-art"><span>🥊</span></div><h3>خناقة الستيك مان</h3><p>لكمة وشلوت وصد وزوغان — مين هيوقع التاني الأول؟</p></div><button class="btn violet">فتح اللعبة</button></article>
   <article class="panel game-card"><div><div class="game-art" style="background:radial-gradient(circle at 75% 20%,#F0D4A7,transparent 40%),linear-gradient(135deg,#B68B9F,#515B7D)"><span>🍔</span></div><h3>مطبخ سوا</h3><p>نفذوا الطلبات سوا، مكون ورا مكون، قبل ما النقط تقل.</p></div><button class="btn violet">فتح اللعبة</button></article>
-  <article class="panel game-card"><div><div class="game-art" style="background:radial-gradient(circle at 25% 20%,#A7E3DA,transparent 40%),linear-gradient(135deg,#7C8CC2,#394E6B)"><span>🏃</span></div><h3>سباق الجري</h3><p>دوس بسرعة واجري — أول واحد يوصل لخط النهاية يكسب.</p></div><button class="btn violet">فتح اللعبة</button></article>
+  <article class="panel game-card"><div><div class="game-art" style="background:radial-gradient(circle at 25% 20%,#FFE29A,transparent 40%),linear-gradient(135deg,#63C7B2,#2E7D6B)"><span>🐒</span></div><h3>قردين وحبل</h3><p>انت وشريكك مربوطين بحبل — اسحب واطلق، وتأرجحوا سوا لحد العلم.</p></div><button class="btn violet">فتح اللعبة</button></article>
   <article class="panel game-card"><div><div class="game-art" style="background:radial-gradient(circle at 75% 20%,#EFC1D9,transparent 40%),linear-gradient(135deg,#A58CC4,#4E597A)"><span>🧠</span></div><h3>لعبة الذاكرة</h3><p>بص على الترتيب وكرره — كل مستوى أصعب من اللي قبله.</p></div><button class="btn violet">فتح اللعبة</button></article>
  </div>
  <div class="panel feature-banner" style="margin-top:18px"><div><div class="eyebrow" style="color:var(--rose)">PLAY TOGETHER</div><h3 style="margin-top:8px">كل جولة ليها حكاية.</h3><p>نتائجكم ومزامنتكم شغالة بين الجهازين لحظة بلحظة.</p></div><div class="icon-box violet"><svg><use href="#i-game"/></svg></div></div>
@@ -580,7 +580,7 @@ document.addEventListener('click',e=>{
     <div class="tabs">
       <button data-game="fight" class="sel">خناقة</button>
       <button data-game="kitchen">مطبخ</button>
-      <button data-game="race">سباق</button>
+      <button data-game="rope">الحبل</button>
       <button data-game="memory">ذاكرة</button>
     </div>
 
@@ -609,11 +609,10 @@ document.addEventListener('click',e=>{
       <div class="row" id="kitchenBtns"></div>
     </div>
 
-    <div id="game-race" class="hidden">
-      <canvas id="raceCanvas" width="520" height="190"></canvas>
-      <div class="score" id="raceMsg"></div>
-      <button class="alt" id="btnRaceTap" style="font-size:22px;padding:20px">اجري! دوس بسرعة</button>
-      <button class="green" id="btnRaceAgain">سباق جديد</button>
+    <div id="game-rope" class="hidden">
+      <canvas id="ropeCanvas" width="520" height="360" style="touch-action:none"></canvas>
+      <div class="score" id="ropeMsg">اسحب قردك لورا وسيّبه عشان يطير 🐒</div>
+      <button class="green" id="btnRopeReset">ابدأ من الأول</button>
     </div>
 
     <div id="game-memory" class="hidden">
@@ -925,7 +924,7 @@ function enterRoom(){const bn=document.getElementById('bottomNav');if(bn)bn.clas
  $('roomCodeShow').textContent=S.code;
  $('seatMe').textContent='🟢 '+S.myName;
  $('hpMeLabel').textContent=S.myName;$('hpPeerLabel').textContent='صاحبك';
- renderMovies();updateMovieSyncStatus();drawFightLoop();drawKitchen();drawRace();const wc=document.getElementById('watchCard');if(wc)wc.classList.remove('hidden');
+ renderMovies();updateMovieSyncStatus();drawFightLoop();drawKitchen();startRopeLoop();const wc=document.getElementById('watchCard');if(wc)wc.classList.remove('hidden');
 }
 function wireConn(c){
  S.conn=c;S.partnerId=c.peer;S.lastSeen=Date.now();
@@ -1027,8 +1026,9 @@ function onData(d){
  else if(d.t==='fight-result'){applyFightResult(d);}
  else if(d.t==='fight-reset'){resetFight(false);}
  else if(d.t==='kitchen'){kitchen=d.state;renderKitchen();}
- else if(d.t==='race'){race.peer=d.pos;drawRace();checkRaceEnd();}
- else if(d.t==='race-reset'){race.me=0;race.peer=0;race.done=false;$('raceMsg').textContent='';drawRace();}
+ else if(d.t==='rope-launch'){if(S.isHost)ropeLaunch(1,d.vx,d.vy);}
+ else if(d.t==='rope-state'){if(!S.isHost)applyRopeState(d);}
+ else if(d.t==='rope-reset'){if(S.isHost){resetRope();broadcastRope();}else resetRope();}
  else if(d.t==='bye'){S.byeReceived=true;partnerLeft(false);}
  else if(d.t==='memory-score'){addChat('🧠', (S.peerName||'صاحبك')+' وصل لمستوى '+d.level);}
 }
@@ -1328,8 +1328,8 @@ function sendChat(){const v=$('chatInput').value.trim();if(!v)return;
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('sel'));
  b.classList.add('sel');
- ['fight','kitchen','race','memory'].forEach(g=>$('game-'+g).classList.toggle('hidden',g!==b.dataset.game));
- if(b.dataset.game==='fight')drawFightLoop();if(b.dataset.game==='kitchen')renderKitchen();if(b.dataset.game==='race')drawRace();
+ ['fight','kitchen','rope','memory'].forEach(g=>$('game-'+g).classList.toggle('hidden',g!==b.dataset.game));
+ if(b.dataset.game==='fight')drawFightLoop();if(b.dataset.game==='kitchen')renderKitchen();if(b.dataset.game==='rope')startRopeLoop();
 });
 function drawStick(ctx,x,y,color,pose,dir,t){
  const bounce=Math.abs(Math.sin(t/180))*6;
@@ -1466,38 +1466,218 @@ function drawKitchen(){
 }
 setInterval(()=>{if(!$('game-kitchen').classList.contains('hidden'))drawKitchen();},120);
 renderKitchen();
-/* ===== Race ===== */
-const race={me:0,peer:0,done:false,botTimer:null};
-function drawRace(){
- const cv=$('raceCanvas');if(!cv)return;const ctx=cv.getContext('2d');
- ctx.clearRect(0,0,520,190);
- ctx.fillStyle='rgba(182,160,255,.16)';ctx.fillRect(0,78,520,8);ctx.fillRect(0,162,520,8);
- ctx.fillStyle='#DDBB83';ctx.fillRect(478,20,6,150);
- drawStick(ctx,40+race.me*4.3,52,'#DDBB83','idle',1,performance.now());
- drawStick(ctx,40+race.peer*4.3,136,'#B6A0FF','idle',1,performance.now()+300);
- ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.textAlign='left';
- ctx.fillText(S.myName||'أنا',8,24);ctx.fillText(S.peerName||'البوت 🤖',8,108);
+/* ===== Rope monkeys co-op (original) =====
+   Two monkeys tied by a rope. Drag your monkey back and release to
+   launch (slingshot + trajectory preview). Host simulates physics and
+   broadcasts positions; guest sends launch intents. Solo: bot partner. */
+const ROPE_W=1680,ROPE_H=420,ROPE_LEN=155,FLAG_X=1545;
+const ropePlats=[
+ {x:-40,y:330,w:300,h:110},{x:330,y:300,w:110,h:140},{x:520,y:255,w:100,h:185},
+ {x:700,y:315,w:120,h:125},{x:900,y:265,w:100,h:175},{x:1080,y:320,w:130,h:120},
+ {x:1290,y:270,w:100,h:170},{x:1460,y:300,w:260,h:140}];
+const rope={m:[],won:false,cam:0,drag:null,loopOn:false,lastT:0,botAt:0,netAt:0};
+function ropeMonkey(x,y,color,face){return{x:x,y:y,vx:0,vy:0,r:17,grounded:true,color:color,face:face};}
+function resetRope(){
+ rope.m=[ropeMonkey(90,313,'#B07A45','#F2C894'),ropeMonkey(165,313,'#8E9AAF','#E8EEF5')];
+ rope.won=false;rope.drag=null;rope.cam=0;rope.botAt=Date.now()+900;
+ const el=$('ropeMsg');if(el)el.textContent='اسحب قردك لورا وسيّبه عشان يطير 🐒';
 }
-$('btnRaceTap').onclick=()=>{
- if(race.done)return;
- race.me=Math.min(100,race.me+2);
- if(!S.peerName&&!race.botTimer){
-   race.botTimer=setInterval(()=>{race.peer=Math.min(100,race.peer+1.6);drawRace();checkRaceEnd();},180);
+resetRope();
+function ropeMyIndex(){return (S.peerName&&!S.isHost)?1:0;}
+function ropeSimulating(){return !S.peerName||S.isHost;}
+function ropeLaunch(i,vx,vy){
+ const m=rope.m[i];if(!m||rope.won)return;
+ vx=Math.max(-620,Math.min(620,+vx||0));vy=Math.max(-700,Math.min(300,+vy||0));
+ if(Math.hypot(vx,vy)<60)return;
+ m.vx=vx;m.vy=vy;m.grounded=false;
+}
+function ropeCollide(m){
+ m.grounded=false;
+ for(const p of ropePlats){
+  const nx=Math.max(p.x,Math.min(m.x,p.x+p.w)),ny=Math.max(p.y,Math.min(m.y,p.y+p.h));
+  let dx=m.x-nx,dy=m.y-ny;const d2=dx*dx+dy*dy;
+  if(d2<m.r*m.r){
+   if(d2<0.01){ // center inside: push up
+     m.y=p.y-m.r;if(m.vy>0)m.vy=0;m.grounded=true;continue;}
+   const d=Math.sqrt(d2);dx/=d;dy/=d;
+   m.x=nx+dx*m.r;m.y=ny+dy*m.r;
+   const vn=m.vx*dx+m.vy*dy;
+   if(vn<0){m.vx-=vn*dx;m.vy-=vn*dy;}
+   if(dy<-0.55){m.grounded=true;if(m.vy>0)m.vy=0;m.vx*=0.82;}
+  }
  }
- send({t:'race',pos:race.me});drawRace();checkRaceEnd();
-};
-function checkRaceEnd(){
- if(race.done)return;
- if(race.me>=100||race.peer>=100){race.done=true;
-   $('raceMsg').textContent=race.me>=100&&race.peer<100?'🏆 وين! وصلت الأول':'لوز… هو وصل الأول';
-   if(race.botTimer){clearInterval(race.botTimer);race.botTimer=null;}}
+ if(m.x<m.r){m.x=m.r;if(m.vx<0)m.vx=0;}
 }
-$('btnRaceAgain').onclick=()=>{
- race.me=0;race.peer=0;race.done=false;$('raceMsg').textContent='';
- if(race.botTimer){clearInterval(race.botTimer);race.botTimer=null;}
- send({t:'race-reset'});drawRace();
+function ropeRespawn(m,other){
+ // land on the platform nearest the partner, beside them
+ let best=ropePlats[0],bd=1e18;
+ for(const p of ropePlats){const cx=Math.max(p.x,Math.min(other.x,p.x+p.w));const d=Math.abs(cx-other.x);if(d<bd){bd=d;best=p;}}
+ m.x=Math.max(best.x+24,Math.min(best.x+best.w-24,other.x-52));
+ m.y=best.y-m.r;m.vx=0;m.vy=0;m.grounded=true;
+}
+function ropeStep(dt){
+ if(rope.won)return;
+ for(const m of rope.m){
+  m.vy+=980*dt;m.x+=m.vx*dt;m.y+=m.vy*dt;
+  if(m.grounded){m.vx*=Math.pow(0.02,dt);}
+ }
+ // rope constraint (max distance only: slack rope does nothing)
+ for(let k=0;k<3;k++){
+  const a=rope.m[0],b=rope.m[1];
+  let dx=b.x-a.x,dy=b.y-a.y;const d=Math.hypot(dx,dy);
+  if(d>ROPE_LEN){
+   dx/=d;dy/=d;const over=(d-ROPE_LEN)/2;
+   const aFree=!a.grounded,bFree=!b.grounded;
+   if(aFree&&bFree){a.x+=dx*over;a.y+=dy*over;b.x-=dx*over;b.y-=dy*over;}
+   else if(aFree){a.x+=dx*over*2;a.y+=dy*over*2;}
+   else if(bFree){b.x-=dx*over*2;b.y-=dy*over*2;}
+   // remove separating velocity along rope
+   const rvx=b.vx-a.vx,rvy=b.vy-a.vy,rv=rvx*dx+rvy*dy;
+   if(rv>0){if(aFree){a.vx+=rv*dx/2;a.vy+=rv*dy/2;}if(bFree){b.vx-=rv*dx/2;b.vy-=rv*dy/2;}}
+  }
+ }
+ rope.m.forEach(ropeCollide);
+ rope.m.forEach((m,i)=>{if(m.y>ROPE_H+90)ropeRespawn(m,rope.m[1-i]);});
+ // solo bot partner
+ if(!S.peerName){
+  const bot=rope.m[1],me=rope.m[0];
+  if(bot.grounded&&Date.now()>rope.botAt&&(me.x-bot.x>70||bot.x<FLAG_X-120&&me.grounded)){
+   rope.botAt=Date.now()+1400;
+   const tx=Math.min(FLAG_X,Math.max(bot.x+170,me.x+40));
+   ropeLaunch(1,Math.max(240,Math.min(480,(tx-bot.x)*1.9)),-470-Math.random()*70);
+  }
+ }
+ if(rope.m.every(m=>m.x>=FLAG_X-25&&m.grounded)){
+  rope.won=true;const el=$('ropeMsg');if(el)el.textContent='وصلتوا للعلم سوا! 🏆';
+ }
+}
+function broadcastRope(){
+ send({t:'rope-state',m:rope.m.map(m=>({x:Math.round(m.x),y:Math.round(m.y),vx:Math.round(m.vx),vy:Math.round(m.vy),g:m.grounded?1:0})),won:rope.won?1:0});
+}
+function applyRopeState(d){
+ if(!Array.isArray(d.m)||d.m.length!==2)return;
+ d.m.forEach((p,i)=>{const m=rope.m[i];m.x=+p.x||m.x;m.y=+p.y||m.y;m.vx=+p.vx||0;m.vy=+p.vy||0;m.grounded=!!p.g;});
+ if(d.won&&!rope.won){rope.won=true;const el=$('ropeMsg');if(el)el.textContent='وصلتوا للعلم سوا! 🏆';}
+ startRopeLoop();
+}
+function drawMonkey(ctx,m,name,t){
+ const bob=m.grounded?Math.sin(t/220+m.x)*1.5:0,y=m.y+bob;
+ ctx.strokeStyle='rgba(90,55,25,.85)';ctx.lineWidth=5;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(m.x-12,y+6);ctx.quadraticCurveTo(m.x-30,y-8,m.x-24,y-24);ctx.stroke(); // tail
+ ctx.fillStyle=m.color;
+ ctx.beginPath();ctx.arc(m.x-15,y-8,7,0,7);ctx.arc(m.x+15,y-8,7,0,7);ctx.fill(); // ears
+ ctx.beginPath();ctx.arc(m.x,y,m.r,0,7);ctx.fill(); // head/body
+ ctx.fillStyle=m.face;ctx.beginPath();ctx.ellipse(m.x,y+3,11,9,0,0,7);ctx.fill();
+ ctx.fillStyle='#2B2118';
+ ctx.beginPath();ctx.arc(m.x-5,y-3,2.4,0,7);ctx.arc(m.x+5,y-3,2.4,0,7);ctx.fill();
+ ctx.strokeStyle='#2B2118';ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(m.x,y+4,5,0.15*Math.PI,0.85*Math.PI);ctx.stroke();
+ ctx.fillStyle=m.color;
+ ctx.beginPath();ctx.ellipse(m.x-13,y+14,6,4,0,0,7);ctx.ellipse(m.x+13,y+14,6,4,0,0,7);ctx.fill(); // feet
+ ctx.fillStyle='rgba(20,40,35,.9)';ctx.font='bold 13px system-ui';ctx.textAlign='center';
+ ctx.fillText(name,m.x,y-28);
+}
+function drawRope(t){
+ const cv=$('ropeCanvas');if(!cv)return;const ctx=cv.getContext('2d');
+ const mid=(rope.m[0].x+rope.m[1].x)/2;
+ const target=Math.max(0,Math.min(ROPE_W-520,mid-260));
+ rope.cam+=(target-rope.cam)*0.08;
+ const cam=rope.cam;
+ // sky
+ const sky=ctx.createLinearGradient(0,0,0,360);sky.addColorStop(0,'#7ED3F7');sky.addColorStop(1,'#DFF9E4');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,520,360);
+ ctx.fillStyle='rgba(255,255,255,.9)';
+ [[70,52],[300,38],[470,66]].forEach(c=>{const cx=((c[0]-cam*0.3)%620+620)%620-50;
+   ctx.beginPath();ctx.arc(cx,c[1],22,0,7);ctx.arc(cx+24,c[1]+4,17,0,7);ctx.arc(cx-24,c[1]+5,16,0,7);ctx.fill();});
+ ctx.fillStyle='#FFD93D';ctx.beginPath();ctx.arc(472,44,24,0,7);ctx.fill();
+ // distant hills
+ ctx.fillStyle='rgba(92,184,140,.45)';
+ ctx.beginPath();ctx.moveTo(0,360);
+ for(let x=0;x<=520;x+=40)ctx.lineTo(x,300-Math.abs(Math.sin((x+cam*0.5)/130))*55);
+ ctx.lineTo(520,360);ctx.fill();
+ // platforms / pillars
+ for(const p of ropePlats){
+  const x=p.x-cam;if(x+p.w<-20||x>540)continue;
+  ctx.fillStyle='#C98B5A';ctx.fillRect(x,p.y,p.w,p.h);
+  ctx.fillStyle='rgba(0,0,0,.12)';
+  for(let yy=p.y+26;yy<p.y+p.h;yy+=30)ctx.fillRect(x,yy,p.w,4);
+  ctx.fillStyle='#4CAF50';ctx.beginPath();ctx.roundRect(x-3,p.y-9,p.w+6,18,8);ctx.fill();
+  ctx.fillStyle='#66BB6A';ctx.beginPath();ctx.roundRect(x-3,p.y-9,p.w+6,9,8);ctx.fill();
+ }
+ // flag
+ const fx=FLAG_X-cam;
+ ctx.strokeStyle='#6D4C2F';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(fx,300);ctx.lineTo(fx,205);ctx.stroke();
+ ctx.fillStyle='#FF5252';ctx.beginPath();ctx.moveTo(fx,205);ctx.lineTo(fx+52,220);ctx.lineTo(fx,238);ctx.fill();
+ ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';ctx.textAlign='center';ctx.fillText('★',fx+17,228);
+ // rope (sagging curve when slack)
+ const a=rope.m[0],b=rope.m[1],dist=Math.hypot(b.x-a.x,b.y-a.y);
+ const sag=Math.max(0,(ROPE_LEN-dist))*0.35;
+ ctx.strokeStyle='#8D6E63';ctx.lineWidth=4;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(a.x-cam,a.y-4);
+ ctx.quadraticCurveTo((a.x+b.x)/2-cam,(a.y+b.y)/2+sag,b.x-cam,b.y-4);ctx.stroke();
+ // trajectory preview while dragging
+ if(rope.drag){
+  const m=rope.m[ropeMyIndex()];
+  let px=m.x,py=m.y,vx=rope.drag.vx,vy=rope.drag.vy;
+  ctx.fillStyle='rgba(255,255,255,.95)';
+  for(let i=0;i<22;i++){vy+=980*0.055;px+=vx*0.055;py+=vy*0.055;
+   if(i%2===0){ctx.beginPath();ctx.arc(px-cam,py,4-i*0.1,0,7);ctx.fill();}}
+ }
+ drawMonkey(ctx,a,S.isHost||!S.peerName?(S.myName||'أنا'):(S.peerName||'صاحبك'),t);
+ drawMonkey(ctx,b,S.isHost||!S.peerName?(S.peerName||'البوت 🤖'):(S.myName||'أنا'),t+200);
+ // progress
+ const prog=Math.max(0,Math.min(1,Math.min(a.x,b.x)/FLAG_X));
+ ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.roundRect(90,12,340,14,7);ctx.fill();
+ ctx.fillStyle='#FF8A65';ctx.beginPath();ctx.roundRect(90,12,340*prog,14,7);ctx.fill();
+ ctx.font='15px system-ui';ctx.textAlign='left';ctx.fillText('🚩',432,25);
+ if(rope.won){ctx.fillStyle='rgba(20,60,40,.88)';ctx.font='900 30px system-ui';ctx.textAlign='center';
+  ctx.fillText('🏆 وصلتوا سوا!',260,120);}
+}
+function startRopeLoop(){
+ if(rope.loopOn)return;const cv=$('ropeCanvas');if(!cv)return;rope.loopOn=true;rope.lastT=performance.now();
+ function frame(t){
+  const dt=Math.min(0.033,(t-rope.lastT)/1000||0.016);rope.lastT=t;
+  const visible=!$('game-rope').classList.contains('hidden');
+  if(visible&&ropeSimulating()){
+   ropeStep(dt/2);ropeStep(dt/2);
+   if(S.peerName&&S.isHost&&t-rope.netAt>66){rope.netAt=t;broadcastRope();}
+  }
+  if(visible)drawRope(t);
+  requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+}
+function ropePointer(e){
+ const cv=$('ropeCanvas'),r=cv.getBoundingClientRect();
+ return{x:(e.clientX-r.left)*520/r.width+rope.cam,y:(e.clientY-r.top)*360/r.height};
+}
+(function(){
+ const cv=$('ropeCanvas');if(!cv)return;
+ cv.addEventListener('pointerdown',e=>{
+  const m=rope.m[ropeMyIndex()];if(rope.won||!m.grounded)return;
+  const p=ropePointer(e);
+  if(Math.hypot(p.x-m.x,p.y-m.y)<70){rope.drag={vx:0,vy:0};try{cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);}catch(err){}e.preventDefault();}
+ });
+ cv.addEventListener('pointermove',e=>{
+  if(!rope.drag)return;const m=rope.m[ropeMyIndex()],p=ropePointer(e);
+  let dx=m.x-p.x,dy=m.y-p.y;const d=Math.hypot(dx,dy),max=190;
+  if(d>max){dx*=max/d;dy*=max/d;}
+  rope.drag.vx=dx*3.4;rope.drag.vy=dy*3.4;
+ });
+ const release=()=>{
+  if(!rope.drag)return;const v=rope.drag;rope.drag=null;
+  if(Math.hypot(v.vx,v.vy)<70)return;
+  if(S.peerName&&!S.isHost)send({t:'rope-launch',vx:Math.round(v.vx),vy:Math.round(v.vy)});
+  else ropeLaunch(ropeMyIndex(),v.vx,v.vy);
+ };
+ cv.addEventListener('pointerup',release);
+ cv.addEventListener('pointercancel',()=>{rope.drag=null;});
+})();
+$('btnRopeReset').onclick=()=>{
+ if(S.peerName&&!S.isHost){send({t:'rope-reset'});return;}
+ resetRope();if(S.peerName)broadcastRope();
 };
-setInterval(()=>{if(!$('game-race').classList.contains('hidden'))drawRace();},120);
+startRopeLoop();
 /* ===== Memory ===== */
 const MEM=['🟢','🟡','🔵','🔴'];
 let memSeq=[],memIdx=0,memLevel=0,memPeerLevel=0,memLock=false,memMyDone=false,memPeerDone=false,memMyFailed=false,memPeerFailed=false;
@@ -1733,8 +1913,8 @@ label.file:hover{background:rgba(221,187,131,.10);border-color:rgba(221,187,131,
 .hpbar.enemy i{background:linear-gradient(90deg,#E9B8D2,#F08B91)}
 #hpMeLabel,#hpPeerLabel{font-size:12px;color:var(--muted)}
 #game-fight .row button{min-height:56px;font-size:14px}
-#btnRaceTap{width:100%;min-height:72px;font-size:20px!important;border-radius:18px;background:linear-gradient(145deg,#EFC1D9,#B6A0FF)!important;color:#241430!important}
-#btnRaceAgain,#btnMemoryStart,#btnFightAgain{width:100%;min-height:52px}
+#ropeCanvas{touch-action:none;cursor:grab;background:linear-gradient(180deg,#8ED8F2,#D8F6E3)!important}
+#btnRopeReset,#btnMemoryStart,#btnFightAgain{width:100%;min-height:52px}
 .memgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:16px 0}
 .memgrid button{min-height:78px;font-size:32px;border-radius:18px;margin:0}
 .memgrid button.flash{background:linear-gradient(145deg,#EED7B0,#C9A86A)!important;color:#19150F;transform:scale(1.06);box-shadow:0 14px 38px rgba(221,187,131,.4)}
@@ -1948,7 +2128,7 @@ document.addEventListener('click',e=>{
 const uiName=$('uiSetName');
 if(uiName)uiName.addEventListener('change',()=>{const v=uiName.value.trim();if(v){$('setName').value=v;$('btnSetName').click();document.querySelector('.profile-name').textContent=v;}});
 // language: full UI translation AR<->EN (text nodes + attributes, originals kept for exact restore)
-const DICT={"اللغة": "Language", "م": "M", "ح": "H", "ملف الحساب": "Account profile", "حسابي": "My account", "مش مجرد تطبيق.": "Not just an app.", "دي مساحتكم سوا.": "This is your space, together.", "عالم شخصي ليك، وعالم مشترك ليكم. أفلام، لعب، وكلام — في تجربة واحدة معمولة عشان تجمعكم.": "A personal world for you, and a shared world for both of you. Movies, games, and talk — in one experience made to bring you together.", "أهلًا بعودتك": "Welcome back", "سجّل دخولك وافتح عالمك.": "Sign in and open your world.", "اسم المستخدم": "Username", "كلمة المرور": "Password", "تذكرني — ادخلني على طول المرة الجاية": "Remember me — sign me in automatically next time", "دخول إلى SAWA": "Enter SAWA", "نسيت كلمة المرور؟": "Forgot password?", "إنشاء حساب جديد": "Create a new account", "جلسة خاصة وآمنة — التجربة الكاملة للحسابات المسجلة": "A private, secure session — the full experience is for registered accounts", "حسابك": "Your account", "⚙️ الإعدادات": "⚙️ Settings", "مساحتك.": "Your space.", "اختياراتك.": "Your choices.", "هنا تبدأ تجربتك الشخصية. حسابك، تفضيلاتك، والطريق لعالمكم المشترك.": "Your personal experience starts here. Your account, your preferences, and the way to your shared world.", "افتح عالمنا": "Open our world", "إعدادات حسابك": "Account settings", "ملفك الشخصي": "Your profile", "مساحتك الخاصة": "Your private space", "الاسم والصورة واللغة وتفضيلات الحساب.": "Name, photo, language, and account preferences.", "إدارة الحساب": "Manage account", "رابط ثابت": "Fixed link", "شريكك في SAWA": "Your partner in SAWA", "شريك واحد في الوقت نفسه، وعلاقة مستقلة عن الغرفة.": "One partner at a time, in a relationship independent of the room.", "عرض الشريك": "View partner", "اختصاراتك": "Your shortcuts", "غرفة المشاهدة": "Watch room", "ارجعوا للفيلم وشغّلوا لحظتكم.": "Get back to the movie and start your moment.", "افتح المشاهدة": "Open Watch", "اختيار بالقرعة": "Pick by lottery", "سيبوا الاختيار للحظ من قائمتكم.": "Leave the choice to luck, from your list.", "ابدأوا القرعة": "Start the lottery", "مساحة اللعب": "Play space", "أربع ألعابكم الحالية في مكان واحد.": "Your four current games in one place.", "افتح الألعاب": "Open Games", "عالمكم المشترك.": "Your shared world.", "مساحة ثابتة تجمعكم، سواء كنتم داخل غرفة أو خارجها.": "A permanent space that brings you together, in a room or outside it.", "مساحة الشريكين": "The partners’ space", "كل حاجة": "Everything", "بتحلى سوا.": "is sweeter together.", "اختاروا فيلم، العبوا جولة، أو افتحوا كلامكم. كل ده من مكان واحد.": "Pick a movie, play a round, or open your chat. All from one place.", "ابدأوا المشاهدة": "Start watching", "افتحوا الشات": "Open chat", "مساحتكم": "Your space", "قائمة أفلامنا": "Our movie list", "القائمة المشتركة بين الحسابين": "The list shared between both accounts", "ألعابنا": "Our games", "ألعاب موجودة في التطبيق": "Games available in the app", "كلامنا": "Our chat", "مساحة التواصل الخاصة": "Your private communication space", "ابدأوا من هنا": "Start here", "سينما هادية": "Calm cinema", "شاشة مشاهدة مصممة عشان تركزوا في الفيلم.": "A watch screen designed so you can focus on the movie.", "المشاهدة": "Watch", "الاختيار عليكم؟": "Can’t decide?", "خلّوا القرعة تختار من القائمة.": "Let the lottery pick from the list.", "القرعة": "Lottery", "جولة لعب": "A game round", "ادخلوا على الألعاب المتاحة.": "Jump into the available games.", "اللعب": "Games", "الفيلم هو الحكاية.": "The movie is the story.", "واجهة سينمائية هادئة؛ أقل عناصر ممكنة وأكبر مساحة للمشاهدة.": "A calm cinematic interface; as few elements as possible and the largest space for watching.", "حالة الاتصال": "Connection status", "اختاروا فيلمكم": "Pick your movie", "أضيفوا فيلمًا إلى القائمة المشتركة أو اختاروا واحدًا موجودًا بالفعل.": "Add a movie to the shared list, or pick one that is already there.", "اسم الفيلم": "Movie name", "ضيف الفيلم من موبايلك": "Add the movie from your phone", "سيبوها للحظ.": "Leave it to luck.", "قرعة مشتركة تختار من قائمة أفلامكم الحالية.": "A shared lottery that picks from your current movie list.", "نتيجة واحدة للطرفين": "One result for both of you", "اختيار الليلة": "Tonight’s pick", "مستعدين للاختيار؟": "Ready to pick?", "النتيجة واحدة للطرفين.": "The result is the same for both of you.", "قائمة أفلامكم": "Your movie list", "قائمتكم المشتركة.": "Your shared list.", "قائمتكم تحت": "Your list is below", "ضيفوا أفلامكم واختاروا، والقرعة تحسمها بينكم": "Add your movies and pick; the lottery will settle it between you", "مشترك": "Shared", "اللعب بطريقتكم.": "Play your way.", "مساحة خفيفة وحالمة لأربع ألعاب تلعبوها سوا.": "A light, dreamy space for four games to play together.", "خناقة الستيك مان": "Stickman fight", "لكمة وشلوت وصد وزوغان — مين هيوقع التاني الأول؟": "Punch, kick, block, and dodge — who knocks the other down first?", "فتح اللعبة": "Open game", "مطبخ سوا": "SAWA kitchen", "نفذوا الطلبات سوا، مكون ورا مكون، قبل ما النقط تقل.": "Complete orders together, ingredient by ingredient, before points drop.", "سباق الجري": "Running race", "دوس بسرعة واجري — أول واحد يوصل لخط النهاية يكسب.": "Tap fast and run — first to the finish line wins.", "لعبة الذاكرة": "Memory game", "بص على الترتيب وكرره — كل مستوى أصعب من اللي قبله.": "Watch the sequence and repeat it — each level is harder than the last.", "كل جولة ليها حكاية.": "Every round has a story.", "نتائجكم ومزامنتكم شغالة بين الجهازين لحظة بلحظة.": "Your results and sync work between both devices moment by moment.", "المسافة مش في الكلام.": "Distance is not in the talking.", "شات مستقبلي بتوهج خفيف، وقراءة مريحة من غير زحمة.": "A futuristic chat with a soft glow, and comfortable reading without clutter.", "ش": "P", "الشريك": "Partner", "شريكك": "Your partner", "المحادثة الخاصة بين الحسابين.": "The private conversation between both accounts.", "المحادثة": "Conversation", "محادثتكم الخاصة": "Your private conversation", "إرسال": "Send", "شريكك في SAWA.": "Your partner in SAWA.", "علاقة ثابتة بين حسابين، مستقلة عن الغرفة المؤقتة.": "A fixed relationship between two accounts, independent of the temporary room.", "حالة الارتباط": "Link status", "لسه مفيش شريك ثابت": "No fixed partner yet", "صورة واسم وحالة الشراكة من شريكك.": "Photo, name, and partnership status from your partner.", "افتحوا عالمكم": "Open your world", "فك الارتباط": "Unlink", "إدارة الشراكة": "Manage partnership", "ابعت طلب شراكة أو اقبل طلب جايلك.": "Send a partnership request, or accept one sent to you.", "ابعت طلب شراكة": "Send partnership request", "شريك واحد": "One partner", "مساحتكم الدائمة لا تنتهي عند الخروج من الغرفة.": "Your permanent space does not end when you leave the room.", "فتح العالم المشترك": "Open the shared world", "إدارة الارتباط": "Manage the link", "فك الارتباط يحتاج تأكيدًا واضحًا، وبعده يمكن ربط شريك جديد.": "Unlinking needs a clear confirmation; after that you can link a new partner.", "إعدادات الارتباط": "Link settings", "إعدادات عالمك.": "Your world settings.", "تحكم في حسابك وتجربتك من مكان واحد.": "Control your account and experience from one place.", "الحساب الشخصي": "Profile", "اللغة والمظهر": "Language & appearance", "الشريك الثابت": "Fixed partner", "الأمان والجلسة": "Security & session", "بيانات الحساب": "Account details", "الاسم الظاهر": "Display name", "الاسم الذي يظهر للشريك داخل التطبيق، ولا يغيّر Username.": "The name your partner sees in the app; it does not change your username.", "حفظ": "Save", "صورة الحساب": "Account photo", "تظهر في ملفك وعالمكم المشترك.": "Shown on your profile and in your shared world.", "تغيير الصورة": "Change photo", "لغة التطبيق": "App language", "عربية RTL أو English LTR بشكل كامل.": "Arabic RTL or English LTR, fully.", "العربية": "Arabic", "حساب واحد فقط في الوقت نفسه.": "Only one account at a time.", "إدارة الشريك": "Manage partner", "تسجيل الخروج": "Log out", "إنهاء الجلسة وتنظيف بيانات الحساب من الواجهة.": "End the session and clear account data from the interface.", "الإعدادات": "Settings", "🎬 سوا": "🎬 SAWA", "ليلتنا سوا 🍿": "Our night, together 🍿", "👤 حسابي": "👤 My account", "دخول كضيف — اعمل حساب عشان أفلامك وصورتك يتحفظوا": "Guest mode — create an account so your movies and photo are saved", "دخول": "Sign in", "حساب جديد": "New account", "🖼️ حط صورتك": "🖼️ Add your photo", "خروج من الحساب": "Log out of account", "حفظ الاسم": "Save name", "🖼️ غيّر صورتك": "🖼️ Change your photo", "🌐 اللغة: عربي / English": "🌐 Language: Arabic / English", "💞 ابعت طلب شراكة": "💞 Send partnership request", "ادخل كضيف من غير حساب": "Enter as guest without an account", "عالمي": "My world", "عالمنا": "Our world", "ليلتكم تبدأ هنا": "Your night starts here", "اعمل غرفة جديدة": "Create a new room", "أو صاحبك عمل الغرفة؟": "Or did your partner create the room?", "ادخل الغرفة": "Join the room", "إعادة محاولة الاتصال": "Retry connection", "انسخ الكود": "Copy code", "انسخ اللينك": "Copy link", "أنا": "Me", "مستني صاحبك…": "Waiting for your partner…", "اخرج واقفل المايك والكاميرا": "Leave and turn off mic & camera", "أفلامنا": "Our movies", "مستني صاحبك": "Waiting for your partner", "اختار فيلم أو أكتر من موبايلك، هيتضافوا للقائمة وتقدر تشغّلهم وتبعتهم لشريكك. الملف بيقعد على موبايلك ومبيترفعش.": "Pick one or more movies from your phone; they will be added to the list and you can play them and send them to your partner. The file stays on your phone and is not uploaded.", "ضيف بالاسم": "Add by name", "دوس على فيلم من اللي فوق عشان تختاره": "Tap a movie above to pick it", "قرعة جديدة": "New lottery", "نتفرج سوا": "Watch together", "شغّل الصوت": "Turn sound on", "شغّل المايك": "Turn mic on", "شغّل الكاميرا": "Turn camera on", "كبّر": "Full screen", "اختار الفيلم من موبايلك": "Pick the movie from your phone", "شغّل عندي وابعتله": "Play on mine and send it to them", "ابعت": "Send", "خناقة": "Fight", "مطبخ": "Kitchen", "سباق": "Race", "ذاكرة": "Memory", "لكمة": "Punch", "شلوت": "Kick", "صد": "Block", "زوغان": "Dodge", "جولة جديدة": "New round", "النقط: 0": "Points: 0", "اجري! دوس بسرعة": "Run! Tap fast", "سباق جديد": "New race", "دوس ابدأ وبص على الترتيب": "Tap start and watch the sequence", "ابدأ": "Start", "اللغة / Language": "Language / اللغة", "صورتك": "Your photo", "اكتب اسم الفيلم هنا": "Type the movie name here", "اكتب رسالة…": "Type a message…", "اسم مستخدم الشريك": "Partner username", "اسمك": "Your name", "التنقل الرئيسي": "Main navigation", "كلمة السر": "Password", "غيّر اسمك": "Change your name", "اسم الشريك الثابت (يوزر)": "Fixed partner username", "أو اكتب اسم فيلم": "Or type a movie name", "تشغيل أو إيقاف": "Play or pause", "رجوع 10 ثواني": "Back 10 seconds", "شريط الفيلم": "Movie seek bar", "تقديم 10 ثواني": "Forward 10 seconds", "ملء الشاشة": "Full screen", "اكتب…": "Type…", "اقفل المايك": "Turn mic off", "اقفل الكاميرا": "Turn camera off", "بيطلب الإذن…": "Asking for permission…", "اختار حركتك: لكمة، شلوت، صد أو زوغان": "Pick your move: punch, kick, block, or dodge", "اخترت حركتك…": "You picked your move…", "اختار حركتك الجاية": "Pick your next move", "🏆 وين! كسبت": "🏆 Win! You won", "لوز… خسرت": "Lose… you lost", "تعادل!": "Draw!", "صاحبك": "Your partner", "البوت 🤖": "The bot 🤖", "▶ شغّل": "▶ Play", "ابعتله": "Send it", "اختار الملف": "Pick the file", "مرتبط بـ": "Linked to", "ابعت طلب شراكة أو اقبل طلب جايلك": "Send a partnership request, or accept one sent to you", "ضيفوا أفلام الأول من قائمة أفلامنا تحت": "Add movies first from our movie list below", "اختار فيلمك من القائمة تحت، ولما شريكك يختار هتطلع النتيجة سوا": "Pick your movie from the list below; when your partner picks, the result appears for both of you", "اكتب اسم المستخدم وكلمة المرور الأول": "Type your username and password first", "اكتب اسم المستخدم وكلم محمود يعملك باسورد جديد": "Type your username and ask Mahmoud to make you a new password", "اختار ملف فيديو من موبايلك": "Pick a video file from your phone", "هيتبعت لصاحبك أول ما يدخل الغرفة": "It will be sent to your partner as soon as they join the room", "مستني صاحبك يدخل الأول": "Waiting for your partner to join first", "اختار الفيلم من موبايلك الأول": "Pick the movie from your phone first", "بتبث الفيلم لصاحبك 📡": "Streaming the movie to your partner 📡", "صورتك اتحفظت ✅": "Your photo is saved ✅", "لسه مخترتش": "You have not picked yet", "مستني صاحبك يختار": "Waiting for your partner to pick", "طلب خلص! +10 🍔": "Order done! +10 🍔", "🏆 وين! وصلت الأول": "🏆 Win! You arrived first", "لوز… هو وصل الأول": "Lose… they arrived first", "بص على الترتيب…": "Watch the sequence…", "كرر الترتيب 👆": "Repeat the sequence 👆", "طلبت البدء من صاحبك…": "You asked your partner to start…", "سجل دخول الأول": "Sign in first", "عندك شريك ثابت خلاص، فك الارتباط الأول لو عايز تغيّر": "You already have a fixed partner; unlink first if you want to change", "اكتب اسم مستخدم الشريك": "Type the partner username", "مش هينفع تبقى شريك نفسك 😄": "You cannot be your own partner 😄", "الحساب ده مش متسجل": "This account is not registered", "الشخص ده عنده شريك ثابت خلاص": "This person already has a fixed partner", "هو بعتلك طلب أصلاً، اقبله من تحت 👇": "They already sent you a request; accept it below 👇", "عندك شريك ثابت خلاص": "You already have a fixed partner", "الشخص ده بقى عنده شريك خلاص": "This person now has a partner", "الطلب ده مش موجود أو اتلغى": "This request does not exist or was cancelled", "بقيتوا شركاء ثابتين 💞": "You are now fixed partners 💞", "رفضت الطلب": "You rejected the request", "اتلغى الطلب": "The request was cancelled", "اتفك الارتباط، تقدر تبعت طلب لشريك جديد": "Unlinked; you can send a request to a new partner", "الشراكة لسه مش مفعّلة، جرّب تاني بعد شوية": "Partnership is not activated yet; try again in a bit", "اقبل ✅": "Accept ✅", "ارفض": "Reject", "الغي الطلب": "Cancel request", "وين 🏆": "Win 🏆", "لوز": "Lose", "صاحبك خرج": "Your partner left", "الاتصال قطع… بنحاول نرجع": "Connection dropped… trying to reconnect"};
+const DICT={"اللغة": "Language", "م": "M", "ح": "H", "ملف الحساب": "Account profile", "حسابي": "My account", "مش مجرد تطبيق.": "Not just an app.", "دي مساحتكم سوا.": "This is your space, together.", "عالم شخصي ليك، وعالم مشترك ليكم. أفلام، لعب، وكلام — في تجربة واحدة معمولة عشان تجمعكم.": "A personal world for you, and a shared world for both of you. Movies, games, and talk — in one experience made to bring you together.", "أهلًا بعودتك": "Welcome back", "سجّل دخولك وافتح عالمك.": "Sign in and open your world.", "اسم المستخدم": "Username", "كلمة المرور": "Password", "تذكرني — ادخلني على طول المرة الجاية": "Remember me — sign me in automatically next time", "دخول إلى SAWA": "Enter SAWA", "نسيت كلمة المرور؟": "Forgot password?", "إنشاء حساب جديد": "Create a new account", "جلسة خاصة وآمنة — التجربة الكاملة للحسابات المسجلة": "A private, secure session — the full experience is for registered accounts", "حسابك": "Your account", "⚙️ الإعدادات": "⚙️ Settings", "مساحتك.": "Your space.", "اختياراتك.": "Your choices.", "هنا تبدأ تجربتك الشخصية. حسابك، تفضيلاتك، والطريق لعالمكم المشترك.": "Your personal experience starts here. Your account, your preferences, and the way to your shared world.", "افتح عالمنا": "Open our world", "إعدادات حسابك": "Account settings", "ملفك الشخصي": "Your profile", "مساحتك الخاصة": "Your private space", "الاسم والصورة واللغة وتفضيلات الحساب.": "Name, photo, language, and account preferences.", "إدارة الحساب": "Manage account", "رابط ثابت": "Fixed link", "شريكك في SAWA": "Your partner in SAWA", "شريك واحد في الوقت نفسه، وعلاقة مستقلة عن الغرفة.": "One partner at a time, in a relationship independent of the room.", "عرض الشريك": "View partner", "اختصاراتك": "Your shortcuts", "غرفة المشاهدة": "Watch room", "ارجعوا للفيلم وشغّلوا لحظتكم.": "Get back to the movie and start your moment.", "افتح المشاهدة": "Open Watch", "اختيار بالقرعة": "Pick by lottery", "سيبوا الاختيار للحظ من قائمتكم.": "Leave the choice to luck, from your list.", "ابدأوا القرعة": "Start the lottery", "مساحة اللعب": "Play space", "أربع ألعابكم الحالية في مكان واحد.": "Your four current games in one place.", "افتح الألعاب": "Open Games", "عالمكم المشترك.": "Your shared world.", "مساحة ثابتة تجمعكم، سواء كنتم داخل غرفة أو خارجها.": "A permanent space that brings you together, in a room or outside it.", "مساحة الشريكين": "The partners’ space", "كل حاجة": "Everything", "بتحلى سوا.": "is sweeter together.", "اختاروا فيلم، العبوا جولة، أو افتحوا كلامكم. كل ده من مكان واحد.": "Pick a movie, play a round, or open your chat. All from one place.", "ابدأوا المشاهدة": "Start watching", "افتحوا الشات": "Open chat", "مساحتكم": "Your space", "قائمة أفلامنا": "Our movie list", "القائمة المشتركة بين الحسابين": "The list shared between both accounts", "ألعابنا": "Our games", "ألعاب موجودة في التطبيق": "Games available in the app", "كلامنا": "Our chat", "مساحة التواصل الخاصة": "Your private communication space", "ابدأوا من هنا": "Start here", "سينما هادية": "Calm cinema", "شاشة مشاهدة مصممة عشان تركزوا في الفيلم.": "A watch screen designed so you can focus on the movie.", "المشاهدة": "Watch", "الاختيار عليكم؟": "Can’t decide?", "خلّوا القرعة تختار من القائمة.": "Let the lottery pick from the list.", "القرعة": "Lottery", "جولة لعب": "A game round", "ادخلوا على الألعاب المتاحة.": "Jump into the available games.", "اللعب": "Games", "الفيلم هو الحكاية.": "The movie is the story.", "واجهة سينمائية هادئة؛ أقل عناصر ممكنة وأكبر مساحة للمشاهدة.": "A calm cinematic interface; as few elements as possible and the largest space for watching.", "حالة الاتصال": "Connection status", "اختاروا فيلمكم": "Pick your movie", "أضيفوا فيلمًا إلى القائمة المشتركة أو اختاروا واحدًا موجودًا بالفعل.": "Add a movie to the shared list, or pick one that is already there.", "اسم الفيلم": "Movie name", "ضيف الفيلم من موبايلك": "Add the movie from your phone", "سيبوها للحظ.": "Leave it to luck.", "قرعة مشتركة تختار من قائمة أفلامكم الحالية.": "A shared lottery that picks from your current movie list.", "نتيجة واحدة للطرفين": "One result for both of you", "اختيار الليلة": "Tonight’s pick", "مستعدين للاختيار؟": "Ready to pick?", "النتيجة واحدة للطرفين.": "The result is the same for both of you.", "قائمة أفلامكم": "Your movie list", "قائمتكم المشتركة.": "Your shared list.", "قائمتكم تحت": "Your list is below", "ضيفوا أفلامكم واختاروا، والقرعة تحسمها بينكم": "Add your movies and pick; the lottery will settle it between you", "مشترك": "Shared", "اللعب بطريقتكم.": "Play your way.", "مساحة خفيفة وحالمة لأربع ألعاب تلعبوها سوا.": "A light, dreamy space for four games to play together.", "خناقة الستيك مان": "Stickman fight", "لكمة وشلوت وصد وزوغان — مين هيوقع التاني الأول؟": "Punch, kick, block, and dodge — who knocks the other down first?", "فتح اللعبة": "Open game", "مطبخ سوا": "SAWA kitchen", "نفذوا الطلبات سوا، مكون ورا مكون، قبل ما النقط تقل.": "Complete orders together, ingredient by ingredient, before points drop.", "قردين وحبل": "Two monkeys & a rope", "انت وشريكك مربوطين بحبل — اسحب واطلق، وتأرجحوا سوا لحد العلم.": "You and your partner are tied by a rope — drag, launch, and swing together to the flag.", "اسحب قردك لورا وسيّبه عشان يطير 🐒": "Drag your monkey back and release to launch 🐒", "ابدأ من الأول": "Start over", "وصلتوا للعلم سوا! 🏆": "You reached the flag together! 🏆", "لعبة الذاكرة": "Memory game", "بص على الترتيب وكرره — كل مستوى أصعب من اللي قبله.": "Watch the sequence and repeat it — each level is harder than the last.", "كل جولة ليها حكاية.": "Every round has a story.", "نتائجكم ومزامنتكم شغالة بين الجهازين لحظة بلحظة.": "Your results and sync work between both devices moment by moment.", "المسافة مش في الكلام.": "Distance is not in the talking.", "شات مستقبلي بتوهج خفيف، وقراءة مريحة من غير زحمة.": "A futuristic chat with a soft glow, and comfortable reading without clutter.", "ش": "P", "الشريك": "Partner", "شريكك": "Your partner", "المحادثة الخاصة بين الحسابين.": "The private conversation between both accounts.", "المحادثة": "Conversation", "محادثتكم الخاصة": "Your private conversation", "إرسال": "Send", "شريكك في SAWA.": "Your partner in SAWA.", "علاقة ثابتة بين حسابين، مستقلة عن الغرفة المؤقتة.": "A fixed relationship between two accounts, independent of the temporary room.", "حالة الارتباط": "Link status", "لسه مفيش شريك ثابت": "No fixed partner yet", "صورة واسم وحالة الشراكة من شريكك.": "Photo, name, and partnership status from your partner.", "افتحوا عالمكم": "Open your world", "فك الارتباط": "Unlink", "إدارة الشراكة": "Manage partnership", "ابعت طلب شراكة أو اقبل طلب جايلك.": "Send a partnership request, or accept one sent to you.", "ابعت طلب شراكة": "Send partnership request", "شريك واحد": "One partner", "مساحتكم الدائمة لا تنتهي عند الخروج من الغرفة.": "Your permanent space does not end when you leave the room.", "فتح العالم المشترك": "Open the shared world", "إدارة الارتباط": "Manage the link", "فك الارتباط يحتاج تأكيدًا واضحًا، وبعده يمكن ربط شريك جديد.": "Unlinking needs a clear confirmation; after that you can link a new partner.", "إعدادات الارتباط": "Link settings", "إعدادات عالمك.": "Your world settings.", "تحكم في حسابك وتجربتك من مكان واحد.": "Control your account and experience from one place.", "الحساب الشخصي": "Profile", "اللغة والمظهر": "Language & appearance", "الشريك الثابت": "Fixed partner", "الأمان والجلسة": "Security & session", "بيانات الحساب": "Account details", "الاسم الظاهر": "Display name", "الاسم الذي يظهر للشريك داخل التطبيق، ولا يغيّر Username.": "The name your partner sees in the app; it does not change your username.", "حفظ": "Save", "صورة الحساب": "Account photo", "تظهر في ملفك وعالمكم المشترك.": "Shown on your profile and in your shared world.", "تغيير الصورة": "Change photo", "لغة التطبيق": "App language", "عربية RTL أو English LTR بشكل كامل.": "Arabic RTL or English LTR, fully.", "العربية": "Arabic", "حساب واحد فقط في الوقت نفسه.": "Only one account at a time.", "إدارة الشريك": "Manage partner", "تسجيل الخروج": "Log out", "إنهاء الجلسة وتنظيف بيانات الحساب من الواجهة.": "End the session and clear account data from the interface.", "الإعدادات": "Settings", "🎬 سوا": "🎬 SAWA", "ليلتنا سوا 🍿": "Our night, together 🍿", "👤 حسابي": "👤 My account", "دخول كضيف — اعمل حساب عشان أفلامك وصورتك يتحفظوا": "Guest mode — create an account so your movies and photo are saved", "دخول": "Sign in", "حساب جديد": "New account", "🖼️ حط صورتك": "🖼️ Add your photo", "خروج من الحساب": "Log out of account", "حفظ الاسم": "Save name", "🖼️ غيّر صورتك": "🖼️ Change your photo", "🌐 اللغة: عربي / English": "🌐 Language: Arabic / English", "💞 ابعت طلب شراكة": "💞 Send partnership request", "ادخل كضيف من غير حساب": "Enter as guest without an account", "عالمي": "My world", "عالمنا": "Our world", "ليلتكم تبدأ هنا": "Your night starts here", "اعمل غرفة جديدة": "Create a new room", "أو صاحبك عمل الغرفة؟": "Or did your partner create the room?", "ادخل الغرفة": "Join the room", "إعادة محاولة الاتصال": "Retry connection", "انسخ الكود": "Copy code", "انسخ اللينك": "Copy link", "أنا": "Me", "مستني صاحبك…": "Waiting for your partner…", "اخرج واقفل المايك والكاميرا": "Leave and turn off mic & camera", "أفلامنا": "Our movies", "مستني صاحبك": "Waiting for your partner", "اختار فيلم أو أكتر من موبايلك، هيتضافوا للقائمة وتقدر تشغّلهم وتبعتهم لشريكك. الملف بيقعد على موبايلك ومبيترفعش.": "Pick one or more movies from your phone; they will be added to the list and you can play them and send them to your partner. The file stays on your phone and is not uploaded.", "ضيف بالاسم": "Add by name", "دوس على فيلم من اللي فوق عشان تختاره": "Tap a movie above to pick it", "قرعة جديدة": "New lottery", "نتفرج سوا": "Watch together", "شغّل الصوت": "Turn sound on", "شغّل المايك": "Turn mic on", "شغّل الكاميرا": "Turn camera on", "كبّر": "Full screen", "اختار الفيلم من موبايلك": "Pick the movie from your phone", "شغّل عندي وابعتله": "Play on mine and send it to them", "ابعت": "Send", "خناقة": "Fight", "مطبخ": "Kitchen", "الحبل": "Rope", "ذاكرة": "Memory", "لكمة": "Punch", "شلوت": "Kick", "صد": "Block", "زوغان": "Dodge", "جولة جديدة": "New round", "النقط: 0": "Points: 0", "دوس ابدأ وبص على الترتيب": "Tap start and watch the sequence", "ابدأ": "Start", "اللغة / Language": "Language / اللغة", "صورتك": "Your photo", "اكتب اسم الفيلم هنا": "Type the movie name here", "اكتب رسالة…": "Type a message…", "اسم مستخدم الشريك": "Partner username", "اسمك": "Your name", "التنقل الرئيسي": "Main navigation", "كلمة السر": "Password", "غيّر اسمك": "Change your name", "اسم الشريك الثابت (يوزر)": "Fixed partner username", "أو اكتب اسم فيلم": "Or type a movie name", "تشغيل أو إيقاف": "Play or pause", "رجوع 10 ثواني": "Back 10 seconds", "شريط الفيلم": "Movie seek bar", "تقديم 10 ثواني": "Forward 10 seconds", "ملء الشاشة": "Full screen", "اكتب…": "Type…", "اقفل المايك": "Turn mic off", "اقفل الكاميرا": "Turn camera off", "بيطلب الإذن…": "Asking for permission…", "اختار حركتك: لكمة، شلوت، صد أو زوغان": "Pick your move: punch, kick, block, or dodge", "اخترت حركتك…": "You picked your move…", "اختار حركتك الجاية": "Pick your next move", "🏆 وين! كسبت": "🏆 Win! You won", "لوز… خسرت": "Lose… you lost", "تعادل!": "Draw!", "صاحبك": "Your partner", "البوت 🤖": "The bot 🤖", "▶ شغّل": "▶ Play", "ابعتله": "Send it", "اختار الملف": "Pick the file", "مرتبط بـ": "Linked to", "ابعت طلب شراكة أو اقبل طلب جايلك": "Send a partnership request, or accept one sent to you", "ضيفوا أفلام الأول من قائمة أفلامنا تحت": "Add movies first from our movie list below", "اختار فيلمك من القائمة تحت، ولما شريكك يختار هتطلع النتيجة سوا": "Pick your movie from the list below; when your partner picks, the result appears for both of you", "اكتب اسم المستخدم وكلمة المرور الأول": "Type your username and password first", "اكتب اسم المستخدم وكلم محمود يعملك باسورد جديد": "Type your username and ask Mahmoud to make you a new password", "اختار ملف فيديو من موبايلك": "Pick a video file from your phone", "هيتبعت لصاحبك أول ما يدخل الغرفة": "It will be sent to your partner as soon as they join the room", "مستني صاحبك يدخل الأول": "Waiting for your partner to join first", "اختار الفيلم من موبايلك الأول": "Pick the movie from your phone first", "بتبث الفيلم لصاحبك 📡": "Streaming the movie to your partner 📡", "صورتك اتحفظت ✅": "Your photo is saved ✅", "لسه مخترتش": "You have not picked yet", "مستني صاحبك يختار": "Waiting for your partner to pick", "طلب خلص! +10 🍔": "Order done! +10 🍔", "🏆 وين! وصلت الأول": "🏆 Win! You arrived first", "لوز… هو وصل الأول": "Lose… they arrived first", "بص على الترتيب…": "Watch the sequence…", "كرر الترتيب 👆": "Repeat the sequence 👆", "طلبت البدء من صاحبك…": "You asked your partner to start…", "سجل دخول الأول": "Sign in first", "عندك شريك ثابت خلاص، فك الارتباط الأول لو عايز تغيّر": "You already have a fixed partner; unlink first if you want to change", "اكتب اسم مستخدم الشريك": "Type the partner username", "مش هينفع تبقى شريك نفسك 😄": "You cannot be your own partner 😄", "الحساب ده مش متسجل": "This account is not registered", "الشخص ده عنده شريك ثابت خلاص": "This person already has a fixed partner", "هو بعتلك طلب أصلاً، اقبله من تحت 👇": "They already sent you a request; accept it below 👇", "عندك شريك ثابت خلاص": "You already have a fixed partner", "الشخص ده بقى عنده شريك خلاص": "This person now has a partner", "الطلب ده مش موجود أو اتلغى": "This request does not exist or was cancelled", "بقيتوا شركاء ثابتين 💞": "You are now fixed partners 💞", "رفضت الطلب": "You rejected the request", "اتلغى الطلب": "The request was cancelled", "اتفك الارتباط، تقدر تبعت طلب لشريك جديد": "Unlinked; you can send a request to a new partner", "الشراكة لسه مش مفعّلة، جرّب تاني بعد شوية": "Partnership is not activated yet; try again in a bit", "اقبل ✅": "Accept ✅", "ارفض": "Reject", "الغي الطلب": "Cancel request", "وين 🏆": "Win 🏆", "لوز": "Lose", "صاحبك خرج": "Your partner left", "الاتصال قطع… بنحاول نرجع": "Connection dropped… trying to reconnect"};
 const PHRASES=[["مرتبط بـ ", "Linked to "], [" — فك الارتباط من الزرار اللي فوق، وبعده تقدر تربط شريك جديد.", " — unlink from the button above, then you can link a new partner."], ["شريكك: ", "Your partner: "], ["اتبعث طلب الشراكة لـ ", "Partnership request sent to "], [" 💞 مستني قبوله", " 💞 waiting for acceptance"], ["مش عارفين نبعت الطلب: ", "Could not send the request: "], ["مش عارفين نرفض: ", "Could not reject: "], ["مش عارفين نلغي: ", "Could not cancel: "], ["مش عارفين نفك الارتباط: ", "Could not unlink: "], ["متأكد إنك عايز تفك الارتباط مع ", "Are you sure you want to unlink from "], [" عايز يبقى شريكك الثابت 💞", " wants to be your fixed partner 💞"], ["طلبك لـ ", "Your request to "], [" مستني القبول…", " is waiting for acceptance…"], ["اتضاف ", "Added "], [" فيلم من موبايلك ✅ دوس ▶ شغّل أو ابعتله", " movie(s) from your phone ✅ tap ▶ Play or Send it"], ["اتضاف «", "Added “"], ["» للقائمة ✅", "” to the list ✅"], ["اختار ملف «", "Pick the file “"], ["» من موبايلك الأول", "” from your phone first"], [" • ملف على موبايلك", " • file on your phone"], ["أنا •", "Me •"], [" • اختار الملف تاني عشان يتشغل", " • pick the file again to play it"], ["اخترت: ", "You picked: "], [" اختار: ", " picked: "], ["اتفقتوا! هتتفرجوا على: ", "You agreed! You will watch: "], ["🎲 الفيلم الكسبان: ", "🎲 Winning movie: "], ["الطلب: ", "Order: "], ["النقط: ", "Points: "], ["مستواك: ", "Your level: "], [" • مستوى ", " • level "], ["مستوى صاحبك ", "your partner’s level "], ["✅ مستوى ", "✅ Level "], [" — مستني صاحبك", " — waiting for your partner"], [" — بص على اللي جاي", " — watch what comes next"], ["❌ غلط! وصلت لمستوى ", "❌ Wrong! You reached level "], ["بص على الترتيب… مستوى ", "Watch the sequence… level "], ["خلصت الذاكرة — مستواك ", "Memory finished — your level "], [" ومستوى صاحبك ", " and your partner’s level "], ["وصل لمستوى ", "reached level "]];
 let curLang='ar';
 const origText=new WeakMap(),origAttr=new WeakMap();
@@ -2018,10 +2198,10 @@ if(draw)draw.onclick=()=>{
 };
 new MutationObserver(()=>{const t=$('lotteryResult').textContent;if(t)$('lotteryResultUI').textContent=t;}).observe($('lotteryResult'),{childList:true,characterData:true,subtree:true});
 // games cards -> engine game tabs
-const gameIds=['fight','kitchen','race','memory'];
+const gameIds=['fight','kitchen','rope','memory'];
 document.querySelectorAll('#games .game-card button').forEach((b,i)=>{b.onclick=()=>{
  document.querySelectorAll('#gamesCard [data-game]').forEach(x=>{if(x.dataset.game===gameIds[i])x.click();});
- if(gameIds[i]==='fight'&&typeof drawFightLoop==='function')drawFightLoop();if(gameIds[i]==='kitchen'&&typeof renderKitchen==='function')renderKitchen();if(gameIds[i]==='race'&&typeof drawRace==='function')drawRace();
+ if(gameIds[i]==='fight'&&typeof drawFightLoop==='function')drawFightLoop();if(gameIds[i]==='kitchen'&&typeof renderKitchen==='function')renderKitchen();if(gameIds[i]==='rope'&&typeof startRopeLoop==='function')startRopeLoop();
  $('gamesCard').scrollIntoView({behavior:'smooth'});
 };});
 // chat partner label sync
