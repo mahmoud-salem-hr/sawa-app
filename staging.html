@@ -702,14 +702,13 @@ async function createRoomFlow(){
      const ref=db.collection('rooms').doc(S.code);
      try{
        await db.runTransaction(async tx=>{
-         const snap=await tx.get(ref);
-         if(snap.exists)throw {code:'code-taken'};
-         tx.set(ref,{hostUid:S.uid,guestUid:null,hostName:S.myName,guestName:null,
+         const data={hostUid:S.uid,guestUid:null,hostName:S.myName,guestName:null,
            status:'waiting',guestConfirmed:false,guestClaimAt:null,state:{hostPick:S.myPick||'',guestPick:''},
-           createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+           createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+         if(tx.create)tx.create(ref,data);else{const snap=await tx.get(ref);if(snap.exists)throw {code:'code-taken'};tx.set(ref,data);}
        });
        lobbyStatus('');$('roomCodeShow').textContent=S.code;startPeer('sawa-room-'+S.code);return;
-     }catch(e){if(e.code!=='code-taken')throw e;}
+     }catch(e){if(!['code-taken','already-exists','permission-denied'].includes(e.code))throw e;}
    }
    throw {code:'code-taken'};
  }catch(e){
@@ -726,17 +725,21 @@ async function joinRoomFlow(){
  try{
    await ensureAuth();
    const db=firebase.firestore();const ref=db.collection('rooms').doc(S.code);
-   const data=await db.runTransaction(async tx=>{
-     const snap=await tx.get(ref);
-     if(!snap.exists)throw {code:'room-not-found'};
-     const d=snap.data();
-     if(d.hostUid===S.uid)throw {code:'room-full'}; // you are the host of this room
-     const claimAge=d.guestClaimAt&&d.guestClaimAt.toMillis?Date.now()-d.guestClaimAt.toMillis():1e9;
-     const staleClaim=d.guestUid&&d.guestUid!==S.uid&&!d.guestConfirmed&&claimAge>30000;
-     if(d.guestUid&&d.guestUid!==S.uid&&!staleClaim)throw {code:'room-full'}; // third person rejected; stale unconfirmed claim expires
-     if(!d.guestUid||staleClaim)tx.update(ref,{guestUid:S.uid,guestName:S.myName,status:'joining',guestConfirmed:false,guestClaimAt:firebase.firestore.FieldValue.serverTimestamp()});
-     return d;
-   });
+   // Room privacy: non-members cannot read the room doc. If we are
+   // already the guest (reconnect) the get succeeds; if the room does
+   // not exist it returns empty; otherwise it is denied and we join
+   // with a blind atomic seat update validated by the rules, then read
+   // the room as a member. Full/host-own rooms fail the blind update.
+   let data=null,snap=null;
+   try{snap=await ref.get();}catch(e){if(e.code!=='permission-denied')throw e;}
+   if(snap&&!snap.exists)throw {code:'room-not-found'};
+   if(snap&&snap.exists){
+     data=snap.data();
+     if(data.hostUid===S.uid||data.guestUid!==S.uid)throw {code:'room-full'};
+   }else{
+     await ref.update({guestUid:S.uid,guestName:S.myName,status:'joining',guestConfirmed:false,guestClaimAt:firebase.firestore.FieldValue.serverTimestamp(),'state.guestPick':S.myPick||''});
+     snap=await ref.get();data=snap.data();
+   }
    if(data.state){S.peerPick=data.state.hostPick||'';}
    lobbyStatus('');startPeer(null);
  }catch(e){
@@ -748,7 +751,7 @@ async function verifyMembership(){
  // Reconnect path: membership must still be ours in Firestore.
  await ensureAuth();
  const db=firebase.firestore();const ref=db.collection('rooms').doc(S.code);
- const snap=await ref.get();
+ let snap;try{snap=await ref.get();}catch(e){if(e.code==='permission-denied')throw {code:'room-full'};throw e;}
  if(!snap.exists){
    if(S.isHost){ // host room doc gone (closed) -> recreate same code as host
      await db.runTransaction(async tx=>{
@@ -772,7 +775,7 @@ async function firestoreLeave(){
  const ref=firebase.firestore().collection('rooms').doc(S.code);
  try{
    if(S.isHost)await ref.delete();
-   else await ref.update({guestUid:null,guestName:null,status:'waiting'});
+   else await ref.update({guestUid:null,guestName:null,status:'waiting',guestConfirmed:false,guestClaimAt:null,'state.guestPick':''});
  }catch(e){}
 }
 
@@ -2043,55 +2046,81 @@ async function sendPartnerRequest(raw){
  try{
   const dir=await db.collection('usernames').doc(target).get();
   if(!dir.exists){pMsg('الحساب ده مش متسجل');return;}
-  const toUid=dir.data().uid;
-  const theirLink=await db.collection('partnerLinks').doc(toUid).get().catch(()=>null);
-  if(theirLink&&theirLink.exists){pMsg('الشخص ده عنده شريك ثابت خلاص');return;}
-  const reverse=await db.collection('partnerRequests').doc(toUid+'_'+me.uid).get();
-  if(reverse.exists&&reverse.data().status==='pending'){pMsg('هو بعتلك طلب أصلاً، اقبله من تحت 👇');return;}
-  await db.collection('partnerRequests').doc(me.uid+'_'+toUid).set({fromUid:me.uid,toUid,fromUsername:partnerState.myUsername,toUsername:target,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  const toUid=dir.data().uid,pid=pairId(me.uid,toUid),now=firebase.firestore.FieldValue.serverTimestamp();
+  const reqRef=db.collection('partnerRequests').doc();
+  await db.runTransaction(async tx=>{
+   const guardRef=db.collection('partnerPairs').doc(pid);
+   const [guard,myLink]=await Promise.all([tx.get(guardRef),tx.get(db.collection('partnerLinks').doc(me.uid))]);
+   if(myLink.exists)throw new Error('عندك شريك ثابت خلاص');
+   if(guard.exists&&guard.data().state==='pending')throw new Error(guard.data().pendingFrom===me.uid?'طلبك لسه مستني القبول':'هو بعتلك طلب أصلاً، اقبله من تحت 👇');
+   if(guard.exists&&guard.data().state==='linked')throw new Error('انتوا مرتبطين خلاص');
+   tx.set(guardRef,{members:pid.split('_'),state:'pending',pendingFrom:me.uid,pendingTo:toUid,requestId:reqRef.id,updatedAt:now});
+   tx.set(reqRef,{fromUid:me.uid,toUid,fromUsername:partnerState.myUsername,toUsername:target,status:'pending',pairId:pid,createdAt:now});
+  });
   pMsg('اتبعث طلب الشراكة لـ '+target+' 💞 مستني قبوله');
- }catch(e){pMsg('مش عارفين نبعت الطلب: '+pErr(e));}
+ }catch(e){pMsg(e.code?('مش عارفين نبعت الطلب: '+pErr(e)):e.message);}
 }
 async function acceptPartnerRequest(reqId){
  const db=firebase.firestore(),me=partnerState.me;
  const req=partnerState.incoming.find(r=>r.id===reqId);if(!req||!me)return;
  if(partnerState.link){pMsg('عندك شريك ثابت خلاص');return;}
  try{
+  const pid=pairId(me.uid,req.fromUid),now=firebase.firestore.FieldValue.serverTimestamp();
+  const shipRef=db.collection('partnerships').doc();
   await db.runTransaction(async tx=>{
-   const myLinkRef=db.collection('partnerLinks').doc(me.uid);
-   const theirLinkRef=db.collection('partnerLinks').doc(req.fromUid);
-   const reqRef=db.collection('partnerRequests').doc(reqId);
-   const [myLink,theirLink,reqSnap]=await Promise.all([tx.get(myLinkRef),tx.get(theirLinkRef),tx.get(reqRef)]);
-   if(!reqSnap.exists||reqSnap.data().status!=='pending')throw new Error('الطلب ده مش موجود أو اتلغى');
+   const guardRef=db.collection('partnerPairs').doc(pid),reqRef=db.collection('partnerRequests').doc(reqId);
+   const myLinkRef=db.collection('partnerLinks').doc(me.uid),theirLinkRef=db.collection('partnerLinks').doc(req.fromUid);
+   const [guard,myLink,reqSnap]=await Promise.all([tx.get(guardRef),tx.get(myLinkRef),tx.get(reqRef)]);
+   if(!reqSnap.exists||reqSnap.data().status!=='pending'||reqSnap.data().toUid!==me.uid)throw new Error('الطلب ده مش موجود أو اتلغى');
    if(myLink.exists)throw new Error('عندك شريك ثابت خلاص');
-   if(theirLink.exists)throw new Error('الشخص ده بقى عنده شريك خلاص');
-   const pid=pairId(me.uid,req.fromUid),now=firebase.firestore.FieldValue.serverTimestamp();
-   tx.set(db.collection('partnerships').doc(pid),{members:[req.fromUid,me.uid],usernames:[req.fromUsername,partnerState.myUsername],status:'active',createdAt:now});
-   tx.set(myLinkRef,{partnerUid:req.fromUid,partnerUsername:req.fromUsername,partnershipId:pid,createdAt:now});
-   tx.set(theirLinkRef,{partnerUid:me.uid,partnerUsername:partnerState.myUsername,partnershipId:pid,createdAt:now});
+   if(guard.exists&&(guard.data().state!=='pending'||guard.data().requestId!==reqId))throw new Error('الطلب ده مش نشط');
+   tx.set(guardRef,{members:pid.split('_'),state:'linked',pendingFrom:null,pendingTo:null,requestId:reqId,updatedAt:now});
+   tx.set(shipRef,{members:[req.fromUid,me.uid],usernames:[req.fromUsername,partnerState.myUsername],status:'active',requestId:reqId,createdAt:now});
+   tx.set(myLinkRef,{partnerUid:req.fromUid,partnerUsername:req.fromUsername,partnershipId:shipRef.id,requestId:reqId,createdAt:now});
+   tx.set(theirLinkRef,{partnerUid:me.uid,partnerUsername:partnerState.myUsername,partnershipId:shipRef.id,requestId:reqId,createdAt:now});
    tx.update(reqRef,{status:'accepted',respondedAt:now});
   });
   if(typeof S!=='undefined'){S.partner=req.fromUsername;saveAccountData();}
   pMsg('بقيتوا شركاء ثابتين 💞');
  }catch(e){pMsg(e.code?pErr(e):e.message);}
 }
+async function endPartnerRequest(reqId,status){
+ const db=firebase.firestore(),me=partnerState.me;if(!me)return;
+ const req=[...partnerState.incoming,...partnerState.outgoing].find(r=>r.id===reqId);
+ await db.runTransaction(async tx=>{
+  const reqRef=db.collection('partnerRequests').doc(reqId),reqSnap=await tx.get(reqRef);
+  if(!reqSnap.exists||reqSnap.data().status!=='pending')throw new Error('الطلب ده مش موجود أو اتلغى');
+  const d=reqSnap.data();
+  if(status==='rejected'&&d.toUid!==me.uid)throw new Error('مش طلبك');
+  if(status==='cancelled'&&d.fromUid!==me.uid)throw new Error('مش طلبك');
+  const pid=d.pairId||pairId(d.fromUid,d.toUid),guardRef=db.collection('partnerPairs').doc(pid),guard=await tx.get(guardRef);
+  tx.update(reqRef,{status,respondedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  if(guard.exists&&guard.data().requestId!==reqId)throw new Error('الطلب ده مش نشط');
+  tx.set(guardRef,{members:pid.split('_'),state:'none',pendingFrom:null,pendingTo:null,requestId:reqId,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+ });
+}
 async function rejectPartnerRequest(reqId){
- try{await firebase.firestore().collection('partnerRequests').doc(reqId).update({status:'rejected',respondedAt:firebase.firestore.FieldValue.serverTimestamp()});pMsg('رفضت الطلب');}
- catch(e){pMsg('مش عارفين نرفض: '+pErr(e));}
+ try{await endPartnerRequest(reqId,'rejected');pMsg('رفضت الطلب');}
+ catch(e){pMsg(e.code?('مش عارفين نرفض: '+pErr(e)):e.message);}
 }
 async function cancelPartnerRequest(reqId){
- try{await firebase.firestore().collection('partnerRequests').doc(reqId).delete();pMsg('اتلغى الطلب');}
- catch(e){pMsg('مش عارفين نلغي: '+pErr(e));}
+ try{await endPartnerRequest(reqId,'cancelled');pMsg('اتلغى الطلب');}
+ catch(e){pMsg(e.code?('مش عارفين نلغي: '+pErr(e)):e.message);}
 }
 async function unlinkPartner(){
  const db=firebase.firestore(),me=partnerState.me,link=partnerState.link;
  if(!me||!link)return;
  if(!confirm('متأكد إنك عايز تفك الارتباط مع '+link.partnerUsername+'؟'))return;
  try{
+  const pid=pairId(me.uid,link.partnerUid),now=firebase.firestore.FieldValue.serverTimestamp();
   await db.runTransaction(async tx=>{
+   const guardRef=db.collection('partnerPairs').doc(pid);
+   const shipRef=link.partnershipId?db.collection('partnerships').doc(link.partnershipId):null;
+   const [guard,ship]=await Promise.all([tx.get(guardRef),shipRef?tx.get(shipRef):Promise.resolve(null)]);
    tx.delete(db.collection('partnerLinks').doc(me.uid));
    tx.delete(db.collection('partnerLinks').doc(link.partnerUid));
-   tx.delete(db.collection('partnerships').doc(link.partnershipId||pairId(me.uid,link.partnerUid)));
+   if(ship&&ship.exists)tx.update(shipRef,{status:'unlinked',unlinkedAt:now});
+   tx.set(guardRef,{members:pid.split('_'),state:'none',pendingFrom:null,pendingTo:null,requestId:(guard.exists?guard.data().requestId:null)||link.requestId||null,updatedAt:now});
   });
   if(typeof S!=='undefined'){S.partner='';localStorage.removeItem('sawa-partner');saveAccountData();}
   pMsg('اتفك الارتباط، تقدر تبعت طلب لشريك جديد');
