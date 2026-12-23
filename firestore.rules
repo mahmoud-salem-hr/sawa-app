@@ -1,0 +1,481 @@
+rules_version = '2';
+
+// «سوا» security — server-side enforcement.
+// Rooms: exactly host + one guest. Non-members can NEVER read a room
+// document (not even while the guest seat is empty — Firestore rules
+// cannot field-filter a get). A prospective guest joins with a blind
+// atomic update of only their own seat fields; the rules validate the
+// seat server-side, and only then (as a member) can they read the room.
+// Partner: mutual request/accept. Creating partnerLinks/partnerships
+// requires, in the SAME transaction, the request accepted AND the pair
+// guard linked for that exact requestId. Unlink is one atomic bundle:
+// both links deleted + guard none + partnership unlinked, or nothing.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+    // System timestamps: clients must use serverTimestamp(), which
+    // resolves to request.time. A client-supplied past/future/string
+    // value never equals request.time, so fake dates are rejected.
+    // Legacy docs stay readable; on updates createdAt is preserved
+    // untouched by the changedKeys() whitelists (never re-validated
+    // against request.time), so old/missing createdAt cannot break
+    // accept/reject/cancel/unlink/room updates.
+    function isNow(v) {
+      return v is timestamp && v == request.time;
+    }
+    function createdNow(data) {
+      return 'createdAt' in data && isNow(data.createdAt);
+    }
+    function updatedNow(data) {
+      return 'updatedAt' in data && isNow(data.updatedAt);
+    }
+    // Room state internal structure (audited from staging.html): the ONLY
+    // keys ever written are hostPick/guestPick (lottery picks). Games,
+    // chat, watch sync all travel over PeerJS, never Firestore.
+    function validRoomState(s) {
+      return s is map
+        && s.keys().hasOnly(['hostPick', 'guestPick'])
+        && s.keys().hasAll(['hostPick', 'guestPick'])
+        && s.hostPick is string && s.hostPick.size() <= 200
+        && s.guestPick is string && s.guestPick.size() <= 200;
+    }
+    // Deterministic pair identity: lexicographically sorted UIDs.
+    function sortedPair(a, b) {
+      return a < b ? a + '_' + b : b + '_' + a;
+    }
+    function isSortedMembers(m) {
+      return m.size() == 2 && m[0] is string && m[1] is string && m[0] < m[1];
+    }
+    function membersAre(m, a, b) {
+      return m.size() == 2 && a != b && a in m && b in m;
+    }
+    function reqAfter(reqId) {
+      return getAfter(/databases/$(database)/documents/partnerRequests/$(reqId)).data;
+    }
+    function guardAfter(pairId) {
+      return getAfter(/databases/$(database)/documents/partnerPairs/$(pairId)).data;
+    }
+    function linkAfter(uid) {
+      return getAfter(/databases/$(database)/documents/partnerLinks/$(uid)).data;
+    }
+    function shipAfter(shipId) {
+      return getAfter(/databases/$(database)/documents/partnerships/$(shipId)).data;
+    }
+    // The full accept bundle is present after this transaction:
+    // request accepted, guard linked, both links, active partnership —
+    // all for the same requestId and the same two people.
+    function acceptBundle(reqId, fromUid, toUid) {
+      return reqAfter(reqId).status == 'accepted'
+        && reqAfter(reqId).fromUid == fromUid
+        && reqAfter(reqId).toUid == toUid
+        && guardAfter(sortedPair(fromUid, toUid)).state == 'linked'
+        && guardAfter(sortedPair(fromUid, toUid)).requestId == reqId
+        && isSortedMembers(guardAfter(sortedPair(fromUid, toUid)).members)
+        && membersAre(guardAfter(sortedPair(fromUid, toUid)).members, fromUid, toUid)
+        && existsAfter(/databases/$(database)/documents/partnerLinks/$(fromUid))
+        && existsAfter(/databases/$(database)/documents/partnerLinks/$(toUid))
+        && linkAfter(fromUid).partnerUid == toUid
+        && linkAfter(toUid).partnerUid == fromUid
+        && linkAfter(fromUid).requestId == reqId
+        && linkAfter(toUid).requestId == reqId
+        && linkAfter(fromUid).partnershipId == linkAfter(toUid).partnershipId
+        && shipAfter(linkAfter(fromUid).partnershipId).status == 'active'
+        && shipAfter(linkAfter(fromUid).partnershipId).requestId == reqId
+        && membersAre(shipAfter(linkAfter(fromUid).partnershipId).members, fromUid, toUid);
+    }
+
+    match /rooms/{code} {
+      // Members only. A nonexistent doc may be probed (wrong-code error)
+      // but an existing room's data is never readable by a non-member,
+      // even when the guest seat is empty or a claim is stale.
+      allow get: if signedIn()
+        && (resource == null
+            || resource.data.hostUid == request.auth.uid
+            || resource.data.guestUid == request.auth.uid);
+      allow list: if false;
+
+      // Lifecycle whitelist (status): create=waiting; blind join
+      // waiting|joining(stale) -> joining; guest confirm joining -> full
+      // (full -> full idempotent); guest leave joining|full -> waiting;
+      // host deletes. No other status transition is allowed for anyone,
+      // and pick/name updates must leave status untouched.
+      allow create: if signedIn()
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.guestUid == null
+        && request.resource.data.hostName is string
+        && request.resource.data.hostName.size() > 0
+        && request.resource.data.hostName.size() <= 80
+        && request.resource.data.guestName == null
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.guestConfirmed == false
+        && request.resource.data.guestClaimAt == null
+        && validRoomState(request.resource.data.state)
+        && createdNow(request.resource.data)
+        && request.resource.data.state.guestPick == ''
+        && request.resource.data.keys().hasOnly(
+             ['hostUid', 'guestUid', 'hostName', 'guestName', 'status', 'state', 'createdAt', 'guestConfirmed', 'guestClaimAt']);
+
+      allow update: if signedIn() && (
+        // Blind join: waiting with empty seat, or joining with a stale
+        // unconfirmed claim (>30s). Joiner writes only their own seat
+        // and their own guestPick; hostPick/host fields cannot change.
+        (((resource.data.status == 'waiting' && resource.data.guestUid == null)
+            || (resource.data.status == 'joining'
+                && resource.data.get('guestConfirmed', false) == false
+                && resource.data.get('guestClaimAt', null) != null
+                && request.time > resource.data.guestClaimAt + duration.value(30, 's')))
+          && request.auth.uid != resource.data.hostUid
+          && request.resource.data.guestUid == request.auth.uid
+          && request.resource.data.guestName is string
+          && request.resource.data.guestName.size() > 0
+          && request.resource.data.guestName.size() <= 80
+          && request.resource.data.status == 'joining'
+          && request.resource.data.guestConfirmed == false
+          && request.resource.data.guestClaimAt == request.time
+          && validRoomState(request.resource.data.state)
+          && request.resource.data.state.hostPick
+               == resource.data.get('state', {}).get('hostPick', '')
+          && changedKeys().hasOnly(['guestUid', 'guestName', 'status', 'guestConfirmed', 'guestClaimAt', 'state']))
+        ||
+        // Guest leaves: joining|full -> waiting, clearing only their own
+        // seat and their own guestPick (no stale pick for the next guest).
+        (resource.data.guestUid == request.auth.uid
+          && resource.data.status in ['joining', 'full']
+          && request.resource.data.guestUid == null
+          && request.resource.data.guestName == null
+          && request.resource.data.status == 'waiting'
+          && request.resource.data.get('guestConfirmed', false) == false
+          && request.resource.data.get('guestClaimAt', null) == null
+          && validRoomState(request.resource.data.state)
+          && request.resource.data.state.guestPick == ''
+          && request.resource.data.state.hostPick
+               == resource.data.get('state', {}).get('hostPick', '')
+          && changedKeys().hasOnly(['guestUid', 'guestName', 'status', 'guestConfirmed', 'guestClaimAt', 'state']))
+        ||
+        // Host updates: own name and own hostPick only. Status, guest
+        // fields and guestPick can never change through this path.
+        (resource.data.hostUid == request.auth.uid
+          && request.resource.data.hostName is string
+          && request.resource.data.hostName.size() > 0
+          && request.resource.data.hostName.size() <= 80
+          && validRoomState(request.resource.data.state)
+          && request.resource.data.state.guestPick
+               == resource.data.get('state', {}).get('guestPick', '')
+          && changedKeys().hasOnly(['state', 'hostName']))
+        ||
+        // Guest updates: own name and own guestPick only. Status and
+        // hostPick can never change through this path.
+        (resource.data.guestUid == request.auth.uid
+          && request.resource.data.guestName is string
+          && request.resource.data.guestName.size() > 0
+          && request.resource.data.guestName.size() <= 80
+          && validRoomState(request.resource.data.state)
+          && request.resource.data.state.hostPick
+               == resource.data.get('state', {}).get('hostPick', '')
+          && changedKeys().hasOnly(['state', 'guestName']))
+        ||
+        // Guest confirms connection: joining -> full (full -> full is
+        // idempotent on reconnect). Nothing else may change.
+        (resource.data.guestUid == request.auth.uid
+          && resource.data.status in ['joining', 'full']
+          && request.resource.data.status == 'full'
+          && request.resource.data.guestConfirmed == true
+          && changedKeys().hasOnly(['status', 'guestConfirmed']))
+      );
+
+      allow delete: if signedIn() && resource.data.hostUid == request.auth.uid;
+    }
+
+    // ---- Mutual fixed partner (request / accept) ----
+    match /usernames/{username} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username
+        && request.auth.token.email == username + '@sawa.app'
+        && createdNow(request.resource.data)
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'createdAt']);
+      allow update, delete: if false;
+    }
+
+    // partnerRequests/{autoId}: one doc per attempt, history preserved.
+    // Legacy fixed-id docs stay readable by their parties.
+    match /partnerRequests/{reqId} {
+      allow get: if signedIn() && (resource == null
+        || resource.data.fromUid == request.auth.uid
+        || resource.data.toUid == request.auth.uid);
+      allow list: if signedIn()
+        && (resource.data.fromUid == request.auth.uid
+            || resource.data.toUid == request.auth.uid);
+      // Create only atomically with the guard moving to pending for this
+      // exact request, with deterministic sorted pairId and exact parties.
+      allow create: if signedIn()
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid != request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.auth.token.email == request.resource.data.fromUsername + '@sawa.app'
+        && get(/databases/$(database)/documents/usernames/$(request.resource.data.toUsername)).data.uid
+             == request.resource.data.toUid
+        && request.resource.data.pairId
+             == sortedPair(request.resource.data.fromUid, request.resource.data.toUid)
+        && !exists(/databases/$(database)/documents/partnerLinks/$(request.resource.data.fromUid))
+        && !exists(/databases/$(database)/documents/partnerLinks/$(request.resource.data.toUid))
+        && guardAfter(request.resource.data.pairId).state == 'pending'
+        && guardAfter(request.resource.data.pairId).requestId == reqId
+        && guardAfter(request.resource.data.pairId).pendingFrom == request.resource.data.fromUid
+        && guardAfter(request.resource.data.pairId).pendingTo == request.resource.data.toUid
+        && isSortedMembers(guardAfter(request.resource.data.pairId).members)
+        && membersAre(guardAfter(request.resource.data.pairId).members,
+             request.resource.data.fromUid, request.resource.data.toUid)
+        && createdNow(request.resource.data)
+        && request.resource.data.keys().hasOnly(
+             ['fromUid', 'toUid', 'fromUsername', 'toUsername', 'status', 'pairId', 'createdAt']);
+      // Accept: recipient only, and the whole accept bundle must land in
+      // the same transaction. Reject: recipient. Cancel: sender. Both
+      // must release the guard to none in the same transaction.
+      allow update: if signedIn()
+        && resource.data.status == 'pending'
+        && changedKeys().hasOnly(['status', 'respondedAt'])
+        && 'respondedAt' in request.resource.data
+        && isNow(request.resource.data.respondedAt)
+        && (
+          (request.resource.data.status == 'accepted'
+            && resource.data.toUid == request.auth.uid
+            && acceptBundle(reqId, resource.data.fromUid, resource.data.toUid))
+          || (request.resource.data.status == 'rejected'
+            && resource.data.toUid == request.auth.uid
+            && guardAfter(sortedPair(resource.data.fromUid, resource.data.toUid)).state == 'none'
+            && guardAfter(sortedPair(resource.data.fromUid, resource.data.toUid)).requestId == reqId)
+          || (request.resource.data.status == 'cancelled'
+            && resource.data.fromUid == request.auth.uid
+            && guardAfter(sortedPair(resource.data.fromUid, resource.data.toUid)).state == 'none'
+            && guardAfter(sortedPair(resource.data.fromUid, resource.data.toUid)).requestId == reqId)
+        );
+      allow delete: if false;
+    }
+
+    // partnerPairs/{sortedPair}: permanent guard, state none/pending/linked.
+    // pairId is deterministic: members[0] + '_' + members[1], sorted.
+    match /partnerPairs/{pairId} {
+      allow get: if signedIn()
+        && (resource == null || request.auth.uid in resource.data.members);
+      allow list: if false;
+      allow create: if signedIn()
+        && isSortedMembers(request.resource.data.members)
+        && pairId == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && request.auth.uid in request.resource.data.members
+        && updatedNow(request.resource.data)
+        && request.resource.data.keys().hasOnly(
+             ['members', 'state', 'pendingFrom', 'pendingTo', 'requestId', 'updatedAt'])
+        && (
+          // New pending request, atomically with its request doc.
+          (request.resource.data.state == 'pending'
+            && request.resource.data.pendingFrom == request.auth.uid
+            && membersAre(request.resource.data.members,
+                 request.resource.data.pendingFrom, request.resource.data.pendingTo)
+            && reqAfter(request.resource.data.requestId).status == 'pending'
+            && reqAfter(request.resource.data.requestId).fromUid == request.resource.data.pendingFrom
+            && reqAfter(request.resource.data.requestId).toUid == request.resource.data.pendingTo
+            && reqAfter(request.resource.data.requestId).pairId == pairId)
+          // Legacy pending request accepted: guard born linked, but only
+          // with the full accept bundle in the same transaction.
+          || (request.resource.data.state == 'linked'
+            && request.resource.data.pendingFrom == null
+            && request.resource.data.pendingTo == null
+            && reqAfter(request.resource.data.requestId).toUid == request.auth.uid
+            && membersAre(request.resource.data.members,
+                 reqAfter(request.resource.data.requestId).fromUid,
+                 reqAfter(request.resource.data.requestId).toUid)
+            && acceptBundle(request.resource.data.requestId,
+                 reqAfter(request.resource.data.requestId).fromUid,
+                 reqAfter(request.resource.data.requestId).toUid))
+          || (request.resource.data.state == 'none'
+            && request.resource.data.pendingFrom == null
+            && request.resource.data.pendingTo == null
+            && membersAre(request.resource.data.members,
+                 reqAfter(request.resource.data.requestId).fromUid,
+                 reqAfter(request.resource.data.requestId).toUid)
+            && ((reqAfter(request.resource.data.requestId).status == 'rejected'
+                   && reqAfter(request.resource.data.requestId).toUid == request.auth.uid)
+                || (reqAfter(request.resource.data.requestId).status == 'cancelled'
+                   && reqAfter(request.resource.data.requestId).fromUid == request.auth.uid)))
+          // Legacy unlink: guard born released, both links gone after.
+          || (request.resource.data.state == 'none'
+            && request.resource.data.pendingFrom == null
+            && request.resource.data.pendingTo == null
+            && !existsAfter(/databases/$(database)/documents/partnerLinks/$(request.resource.data.members[0]))
+            && !existsAfter(/databases/$(database)/documents/partnerLinks/$(request.resource.data.members[1])))
+        );
+      allow update: if signedIn()
+        && isSortedMembers(request.resource.data.members)
+        && pairId == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && request.resource.data.members == resource.data.members
+        && request.auth.uid in resource.data.members
+        && updatedNow(request.resource.data)
+        && request.resource.data.keys().hasOnly(
+             ['members', 'state', 'pendingFrom', 'pendingTo', 'requestId', 'updatedAt'])
+        && (
+          // none -> pending: sender, atomically with its exact request.
+          (resource.data.state == 'none'
+            && request.resource.data.state == 'pending'
+            && request.resource.data.pendingFrom == request.auth.uid
+            && membersAre(request.resource.data.members,
+                 request.resource.data.pendingFrom, request.resource.data.pendingTo)
+            && reqAfter(request.resource.data.requestId).status == 'pending'
+            && reqAfter(request.resource.data.requestId).fromUid == request.resource.data.pendingFrom
+            && reqAfter(request.resource.data.requestId).toUid == request.resource.data.pendingTo
+            && reqAfter(request.resource.data.requestId).pairId == pairId)
+          // pending -> linked: recipient accepts that exact request and
+          // the full accept bundle lands in the same transaction.
+          || (resource.data.state == 'pending'
+            && request.resource.data.state == 'linked'
+            && request.resource.data.pendingFrom == null
+            && request.resource.data.pendingTo == null
+            && resource.data.pendingTo == request.auth.uid
+            && request.resource.data.requestId == resource.data.requestId
+            && acceptBundle(resource.data.requestId,
+                 resource.data.pendingFrom, resource.data.pendingTo))
+          // pending -> none: recipient rejects or sender cancels that
+          // exact request, in the same transaction.
+          || (resource.data.state == 'pending'
+            && request.resource.data.state == 'none'
+            && request.resource.data.pendingFrom == null
+            && request.resource.data.pendingTo == null
+            && request.resource.data.requestId == resource.data.requestId
+            && ((reqAfter(resource.data.requestId).status == 'rejected'
+                   && resource.data.pendingTo == request.auth.uid)
+                || (reqAfter(resource.data.requestId).status == 'cancelled'
+                   && resource.data.pendingFrom == request.auth.uid)))
+          // linked -> none: unlink. BOTH links must be gone after this
+          // transaction (partnership unlinked is enforced by the link
+          // delete rules in the same bundle). No orphan link can remain.
+          || (resource.data.state == 'linked'
+            && request.resource.data.state == 'none'
+            && request.resource.data.pendingFrom == null
+            && request.resource.data.pendingTo == null
+            && request.resource.data.requestId == resource.data.requestId
+            && !existsAfter(/databases/$(database)/documents/partnerLinks/$(resource.data.members[0]))
+            && !existsAfter(/databases/$(database)/documents/partnerLinks/$(resource.data.members[1])))
+        );
+      allow delete: if false;
+    }
+
+    // partnerLinks/{uid}: one doc per user = exactly one fixed partner.
+    // Create ONLY inside the accept bundle (request accepted + guard
+    // linked + partnership active, same requestId, same transaction),
+    // initiated by the request recipient. Delete ONLY inside the full
+    // unlink bundle. No direct creation, no asymmetric unlink.
+    match /partnerLinks/{uid} {
+      allow get: if signedIn()
+        && (uid == request.auth.uid
+            || (resource != null && resource.data.partnerUid == request.auth.uid));
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.partnerUid != uid
+        && (uid == request.auth.uid || request.resource.data.partnerUid == request.auth.uid)
+        && reqAfter(request.resource.data.requestId).toUid == request.auth.uid
+        && membersAre([uid, request.resource.data.partnerUid],
+             reqAfter(request.resource.data.requestId).fromUid,
+             reqAfter(request.resource.data.requestId).toUid)
+        && request.resource.data.partnerUsername
+             == (uid == reqAfter(request.resource.data.requestId).fromUid
+                 ? reqAfter(request.resource.data.requestId).toUsername
+                 : reqAfter(request.resource.data.requestId).fromUsername)
+        && acceptBundle(request.resource.data.requestId,
+             reqAfter(request.resource.data.requestId).fromUid,
+             reqAfter(request.resource.data.requestId).toUid)
+        && createdNow(request.resource.data)
+        && request.resource.data.keys().hasOnly(
+             ['partnerUid', 'partnerUsername', 'partnershipId', 'requestId', 'createdAt']);
+      allow update: if false;
+      allow delete: if signedIn()
+        && (uid == request.auth.uid || resource.data.partnerUid == request.auth.uid)
+        // Other link gone after: no orphan.
+        && !existsAfter(/databases/$(database)/documents/partnerLinks/$(
+             uid == request.auth.uid ? resource.data.partnerUid : uid))
+        // Guard released to none for exactly these two people.
+        && guardAfter(sortedPair(uid, resource.data.partnerUid)).state == 'none'
+        && isSortedMembers(guardAfter(sortedPair(uid, resource.data.partnerUid)).members)
+        && membersAre(guardAfter(sortedPair(uid, resource.data.partnerUid)).members,
+             uid, resource.data.partnerUid)
+        && (guardAfter(sortedPair(uid, resource.data.partnerUid)).requestId == null
+            || resource.data.get('requestId', null) == null
+            || guardAfter(sortedPair(uid, resource.data.partnerUid)).requestId
+                 == resource.data.requestId)
+        // Partnership marked unlinked in the same transaction (or the
+        // legacy record is already absent; it can never be deleted).
+        && (resource.data.get('partnershipId', null) == null
+            || !existsAfter(/databases/$(database)/documents/partnerships/$(resource.data.partnershipId))
+            || (shipAfter(resource.data.partnershipId).status == 'unlinked'
+                && membersAre(shipAfter(resource.data.partnershipId).members,
+                     uid, resource.data.partnerUid)));
+    }
+
+    // partnerships/{autoId}: one record per linking, kept after unlink.
+    // Create ONLY inside the accept bundle; update to unlinked ONLY
+    // inside the full unlink bundle.
+    match /partnerships/{shipId} {
+      allow get: if signedIn() && resource != null
+        && request.auth.uid in resource.data.members;
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.status == 'active'
+        && reqAfter(request.resource.data.requestId).toUid == request.auth.uid
+        && membersAre(request.resource.data.members,
+             reqAfter(request.resource.data.requestId).fromUid,
+             reqAfter(request.resource.data.requestId).toUid)
+        && request.resource.data.usernames.size() == 2
+        && request.resource.data.usernames[0]
+             == (request.resource.data.members[0] == reqAfter(request.resource.data.requestId).fromUid
+                 ? reqAfter(request.resource.data.requestId).fromUsername
+                 : reqAfter(request.resource.data.requestId).toUsername)
+        && request.resource.data.usernames[1]
+             == (request.resource.data.members[1] == reqAfter(request.resource.data.requestId).fromUid
+                 ? reqAfter(request.resource.data.requestId).fromUsername
+                 : reqAfter(request.resource.data.requestId).toUsername)
+        && linkAfter(request.resource.data.members[0]).partnershipId == shipId
+        && linkAfter(request.resource.data.members[1]).partnershipId == shipId
+        && acceptBundle(request.resource.data.requestId,
+             reqAfter(request.resource.data.requestId).fromUid,
+             reqAfter(request.resource.data.requestId).toUid)
+        && createdNow(request.resource.data)
+        && request.resource.data.keys().hasOnly(
+             ['members', 'usernames', 'status', 'requestId', 'createdAt']);
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.members
+        && resource.data.status == 'active'
+        && request.resource.data.status == 'unlinked'
+        && changedKeys().hasOnly(['status', 'unlinkedAt'])
+        && 'unlinkedAt' in request.resource.data
+        && isNow(request.resource.data.unlinkedAt)
+        && guardAfter(sortedPair(resource.data.members[0], resource.data.members[1])).state == 'none'
+        && !existsAfter(/databases/$(database)/documents/partnerLinks/$(resource.data.members[0]))
+        && !existsAfter(/databases/$(database)/documents/partnerLinks/$(resource.data.members[1]));
+      allow delete: if false;
+    }
+
+    match /users/{uid} {
+      allow get, delete: if signedIn() && uid == request.auth.uid;
+      allow create: if signedIn() && uid == request.auth.uid
+        && (!('updatedAt' in request.resource.data)
+            || isNow(request.resource.data.updatedAt));
+      // Merge writes that do not touch updatedAt keep the old value;
+      // only a changed updatedAt must be the server time.
+      allow update: if signedIn() && uid == request.auth.uid
+        && (!('updatedAt' in changedKeys())
+            || isNow(request.resource.data.updatedAt));
+      allow list: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
