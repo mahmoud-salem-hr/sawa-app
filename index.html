@@ -301,7 +301,6 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
   <img id="profilePhotoHeader" alt="صورتك" style="width:64px;height:64px;flex:0 0 auto;border-radius:50%;object-fit:cover;border:3px solid #E9B76C;display:none">
   <div class="avatar large" id="profileAvatarHeader">م</div>
   <div style="flex:1 1 140px;min-width:0;overflow:hidden"><div class="eyebrow">حسابك</div><h2 id="profileNameHeader" style="margin:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:22px">حسابي</h2><div class="tiny muted" id="profileUsernameHeader" dir="ltr" style="text-align:right"></div></div>
-  <button class="btn secondary" data-go="settings" style="flex:0 0 auto;white-space:nowrap">⚙️ الإعدادات</button>
  </div>
  <div class="mobile-world-tabs world-switch"><button class="active" data-go="myworld">MY WORLD</button><button data-go="ourworld">OUR WORLD</button></div>
  <div class="grid-2">
@@ -355,7 +354,7 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
   </div>
   <aside class="panel cinema-aside">
    <div class="eyebrow">TONIGHT'S SESSION</div><h3 style="font-size:21px;margin-top:10px">اختاروا فيلمكم</h3><p class="tiny">أضيفوا فيلمًا إلى القائمة المشتركة أو اختاروا واحدًا موجودًا بالفعل.</p>
-   <div class="field"><label>اسم الفيلم</label><input class="input" placeholder="اكتب اسم الفيلم هنا"></div><button class="btn block"><svg><use href="#i-plus"/></svg> أضف للقائمة</button>
+   <div class="field"><label>اسم الفيلم</label><input class="input" id="uiMovieName" placeholder="اكتب اسم الفيلم هنا"></div><button class="btn block" id="uiAddMovie" type="button"><svg><use href="#i-plus"/></svg> ضيف الفيلم من موبايلك</button>
    <div class="rule"></div><div class="info-top"><b style="font-size:12px">قائمة أفلامنا</b><span class="pill"></span></div>
    <div class="movie-queue"><div class="queue-item"><div class="queue-cover"></div><div><b></b><small></small></div></div><div class="queue-item"><div class="queue-cover" style="background:linear-gradient(145deg,#777D9D,#252B3B)"></div><div><b></b><small></small></div></div></div>
   </aside>
@@ -392,13 +391,14 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
 <section class="page" id="partner">
  <div class="section-head"><div><div class="eyebrow">YOUR PERSON</div><h2>شريكك في SAWA.</h2><p>علاقة ثابتة بين حسابين، مستقلة عن الغرفة المؤقتة.</p></div><span class="pill"><i class="status-dot"></i> حالة الارتباط</span></div>
  <div class="panel partner-hero"><div class="avatar large">ش</div><div class="partner-details"><div class="eyebrow">CONNECTED PARTNER</div><h2 style="margin:8px 0" id="uiPartnerName">لسه مفيش شريك ثابت</h2><p>صورة واسم وحالة الشراكة من شريكك.</p><div class="partner-actions"><button class="btn violet" data-go="ourworld">افتحوا عالمكم</button><button class="btn secondary" id="btnUnlinkPartner" style="display:none">فك الارتباط</button></div>
-<div id="partnerRequestBox" style="margin-top:18px">
- <div style="display:flex;gap:9px;flex-wrap:wrap"><input class="input" id="partnerUsernameInput" placeholder="اسم مستخدم الشريك" dir="ltr" style="flex:1;min-width:180px"><button class="btn violet" id="btnSendPartnerRequest">ابعت طلب شراكة</button></div>
+<div id="partnerRequestBox" style="margin-top:18px;border-radius:16px;transition:box-shadow .3s">
+ <h3 style="margin:0 0 6px">إدارة الشراكة</h3><div id="partnerManageStatus" class="tiny" style="margin-bottom:12px">ابعت طلب شراكة أو اقبل طلب جايلك.</div>
+ <div id="partnerSendRow" style="display:flex;gap:9px;flex-wrap:wrap"><input class="input" id="partnerUsernameInput" placeholder="اسم مستخدم الشريك" dir="ltr" style="flex:1;min-width:180px"><button class="btn violet" id="btnSendPartnerRequest">ابعت طلب شراكة</button></div>
  <div id="partnerMsg" style="margin-top:10px;font-weight:800;color:#E9B76C"></div>
  <div id="incomingPartnerRequests" style="margin-top:14px"></div>
  <div id="outgoingPartnerRequests" style="margin-top:14px"></div>
 </div></div><span class="pill">شريك واحد</span></div>
- <div class="grid-2" style="margin-top:17px"><div class="panel panel-pad"><div class="icon-box violet"><svg><use href="#i-world"/></svg></div><h3 style="margin-top:18px">OUR WORLD</h3><p>مساحتكم الدائمة لا تنتهي عند الخروج من الغرفة.</p><button class="btn secondary" style="margin-top:18px" data-go="ourworld">فتح العالم المشترك</button></div><div class="panel panel-pad"><div class="icon-box"><svg><use href="#i-lock"/></svg></div><h3 style="margin-top:18px">إدارة الارتباط</h3><p>فك الارتباط يحتاج تأكيدًا واضحًا، وبعده يمكن ربط شريك جديد.</p><button class="btn secondary" style="margin-top:18px">إعدادات الارتباط</button></div></div>
+ <div class="grid-2" style="margin-top:17px"><div class="panel panel-pad"><div class="icon-box violet"><svg><use href="#i-world"/></svg></div><h3 style="margin-top:18px">OUR WORLD</h3><p>مساحتكم الدائمة لا تنتهي عند الخروج من الغرفة.</p><button class="btn secondary" style="margin-top:18px" data-go="ourworld">فتح العالم المشترك</button></div><div class="panel panel-pad"><div class="icon-box"><svg><use href="#i-lock"/></svg></div><h3 style="margin-top:18px">إدارة الارتباط</h3><p>فك الارتباط يحتاج تأكيدًا واضحًا، وبعده يمكن ربط شريك جديد.</p><button class="btn secondary" style="margin-top:18px" id="btnPartnerLinkSettings" type="button">إعدادات الارتباط</button></div></div>
 </section>
 
 <section class="page" id="settings">
@@ -524,9 +524,13 @@ document.addEventListener('click',e=>{
   <div class="card" id="moviesCard">
     <h2>أفلامنا</h2>
     <div id="movieSyncStatus" style="text-align:center;font-weight:800;color:#a7b2c5;margin-bottom:6px">مستني صاحبك</div>
+    <button class="alt" id="btnAddMovieFiles" type="button" style="width:100%;min-height:56px;font-size:16px">ضيف الفيلم من موبايلك</button>
+    <input type="file" id="movieFileInput" accept="video/*" multiple class="hidden">
+    <div class="tiny" style="text-align:center;margin:8px 0">اختار فيلم أو أكتر من موبايلك، هيتضافوا للقائمة وتقدر تشغّلهم وتبعتهم لشريكك. الملف بيقعد على موبايلك ومبيترفعش.</div>
+    <div id="movieFileStatus" style="text-align:center;font-weight:800;color:#E9B76C;min-height:20px"></div>
     <div class="row">
-      <input type="text" id="movieInput" placeholder="اسم فيلم" style="flex:3">
-      <button class="alt" id="btnAddMovie" style="flex:1">ضيف الفيلم</button>
+      <input type="text" id="movieInput" placeholder="أو اكتب اسم فيلم" style="flex:3">
+      <button class="ghost" id="btnAddMovie" style="flex:1">ضيف بالاسم</button>
     </div>
     <div id="movieList"></div>
     <h2 style="margin-top:22px">القرعة</h2>
@@ -539,26 +543,26 @@ document.addEventListener('click',e=>{
     <h2>نتفرج سوا</h2>
     <div id="watchTitle" style="text-align:center"></div>
     <div id="playerWrap">
-      <div id="playerPlaceholder">🎬</div>
+      <div id="playerPlaceholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></div>
       <video id="watchVideo" playsinline class="hidden"></video>
       <video id="remoteWatch" autoplay playsinline class="hidden"></video>
       <video id="remoteVideo" autoplay playsinline class="pip hidden"></video>
       <video id="localVideo" autoplay playsinline muted class="pip hidden"></video>
       <button id="btnUnmute" class="hidden" style="position:absolute;z-index:8;top:42%;left:50%;transform:translateX(-50%);width:auto;background:#DDBB83;color:#19150F">شغّل الصوت</button>
+      <div id="playerTopBar">
+        <button class="av-btn off" id="btnMic" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg><span class="av-label">شغّل المايك</span><i class="av-dot"></i></button>
+        <button class="av-btn off" id="btnCam" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span class="av-label">شغّل الكاميرا</span><i class="av-dot"></i></button>
+      </div>
       <div id="playerControls">
-        <button id="btnPlayPause">▶️</button>
-        <button id="btnBack10">⏪ 10</button>
-        <input type="range" id="seekBar" min="0" max="0" step="0.1" value="0">
+        <button id="btnPlayPause" type="button" aria-label="تشغيل أو إيقاف"></button>
+        <button id="btnBack10" type="button" aria-label="رجوع 10 ثواني"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 5 4 12l7 7zM20 5l-7 7 7 7z"/></svg><span>10</span></button>
+        <input type="range" id="seekBar" min="0" max="0" step="0.1" value="0" aria-label="شريط الفيلم">
         <span id="timeLabel">0:00 / 0:00</span>
-        <button id="btnFwd10">10 ⏩</button>
-        <button id="btnFullscreen">⛶ كبّر</button>
+        <button id="btnFwd10" type="button" aria-label="تقديم 10 ثواني"><span>10</span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m13 5 7 7-7 7zM4 5l7 7-7 7z"/></svg></button>
+        <button id="btnFullscreen" type="button" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span>كبّر</span></button>
       </div>
     </div>
-    <div class="row">
-      <button class="ghost" id="btnMic">شغّل المايك</button>
-      <button class="ghost" id="btnCam">شغّل الكاميرا</button>
-    </div>
-    <label class="file">اختار الفيلم من موبايلك<input type="file" id="fileInput" accept="video/*" class="hidden"></label>
+    <label class="file">اختار الفيلم من موبايلك<input type="file" id="fileInput" accept="video/*" multiple class="hidden"></label>
     <button class="green" id="btnStream">شغّل عندي وابعتله</button>
   </div>
 
@@ -1029,9 +1033,11 @@ function onData(d){
  else if(d.t==='memory-score'){addChat('🧠', (S.peerName||'صاحبك')+' وصل لمستوى '+d.level);}
 }
 /* ===== Movies + lottery ===== */
+const movieFiles={};
+let fileMovieTitles=[];try{fileMovieTitles=JSON.parse(localStorage.getItem('sawa-file-movies')||'[]');if(!Array.isArray(fileMovieTitles))fileMovieTitles=[];}catch(e){fileMovieTitles=[];}
 function merged(){
  const seen=new Set(),out=[];
- S.myMovies.forEach(t=>{const k='me|'+t;if(!seen.has(k)){seen.add(k);out.push({title:t,owner:S.myName,mine:true});}});
+ S.myMovies.forEach(t=>{const k='me|'+t;if(!seen.has(k)){seen.add(k);out.push({title:t,owner:S.myName||'أنا',mine:true});}});
  S.peerMovies.forEach(t=>{const k='peer|'+t;if(!seen.has(k)){seen.add(k);out.push({title:t,owner:S.peerName||'صاحبك',mine:false});}});
  return out;
 }
@@ -1039,11 +1045,25 @@ function renderMovies(){
  const list=$('movieList');list.innerHTML='';
  merged().forEach(m=>{
    const div=document.createElement('div');div.className='movie'+(S.myPick===m.title?' picked':'');
-   div.innerHTML='<b>'+esc(m.title)+'</b><small>'+esc(m.owner)+'</small>'+(m.mine?'<button class="red" style="width:auto;margin:0;padding:6px 10px" title="شيل">✖</button>':'');
+   const hasFile=m.mine&&movieFiles[m.title];
+   const wasFile=m.mine&&!hasFile&&fileMovieTitles.includes(m.title);
+   div.innerHTML='<b>'+esc(m.title)+'</b><small>'+esc(m.owner)+(hasFile?' • ملف على موبايلك':wasFile?' • اختار الملف تاني عشان يتشغل':'')+'</small>'
+     +(hasFile?'<button class="alt movie-play" style="width:auto;margin:0;padding:6px 12px">▶ شغّل</button><button class="ghost movie-stream" style="width:auto;margin:0;padding:6px 12px">ابعتله</button>':'')
+     +(wasFile?'<button class="ghost movie-repick" style="width:auto;margin:0;padding:6px 12px">اختار الملف</button>':'')
+     +(m.mine?'<button class="red movie-del" style="width:auto;margin:0;padding:6px 10px" title="شيل">✖</button>':'');
    div.onclick=()=>{S.myPick=m.title;saveMyPick();S.lotteryBusy=false;$('btnNewLottery').classList.add('hidden');
      $('lotteryResult').textContent='';send({t:'pick',title:m.title});renderMovies();updatePickStatus();maybeLottery();};
-   const del=div.querySelector('button');
-   if(del)del.onclick=e=>{e.stopPropagation();S.myMovies=S.myMovies.filter(t=>t!==m.title);saveMyMovies();syncMovies();renderMovies();};
+   const del=div.querySelector('.movie-del');
+   if(del)del.onclick=e=>{e.stopPropagation();S.myMovies=S.myMovies.filter(t=>t!==m.title);
+     if(movieFiles[m.title]){URL.revokeObjectURL(movieFiles[m.title].url);delete movieFiles[m.title];}
+     fileMovieTitles=fileMovieTitles.filter(t=>t!==m.title);saveFileMovieTitles();
+     saveMyMovies();syncMovies();renderMovies();};
+   const play=div.querySelector('.movie-play');
+   if(play)play.onclick=e=>{e.stopPropagation();loadMovieFile(m.title);};
+   const stream=div.querySelector('.movie-stream');
+   if(stream)stream.onclick=e=>{e.stopPropagation();if(loadMovieFile(m.title))setTimeout(()=>$('btnStream').click(),350);};
+   const repick=div.querySelector('.movie-repick');
+   if(repick)repick.onclick=e=>{e.stopPropagation();$('movieFileInput').click();};
    list.appendChild(div);
  });
 }
@@ -1054,6 +1074,42 @@ function addMovie(){
  if(!S.myMovies.includes(v))S.myMovies.push(v);
  $('movieInput').value='';saveMyMovies();syncMovies();renderMovies();
 }
+/* movie files from phone: file stays on device (object URL), title syncs, owner plays/streams it */
+function saveFileMovieTitles(){try{localStorage.setItem('sawa-file-movies',JSON.stringify(fileMovieTitles));}catch(e){}}
+function movieFileStatus(t){const el=$('movieFileStatus');if(el)el.textContent=t||'';}
+function registerMovieFiles(files){
+ const arr=[...(files||[])].filter(f=>f&&(f.type.startsWith('video/')||/\.(mp4|m4v|mov|webm|mkv|avi|3gp)$/i.test(f.name)));
+ if(!arr.length){movieFileStatus('اختار ملف فيديو من موبايلك');return [];}
+ const added=[];
+ arr.forEach(f=>{
+   let title=f.name,base=f.name.replace(/\.[^.]+$/,''),i=2;
+   while(movieFiles[title]&&movieFiles[title].file!==f){title=base+' ('+i+')'+(f.name.match(/\.[^.]+$/)||[''])[0];i++;}
+   if(movieFiles[title])URL.revokeObjectURL(movieFiles[title].url);
+   movieFiles[title]={file:f,url:URL.createObjectURL(f)};
+   if(!S.myMovies.includes(title))S.myMovies.push(title);
+   if(!fileMovieTitles.includes(title))fileMovieTitles.push(title);
+   added.push(title);
+ });
+ saveFileMovieTitles();saveMyMovies();syncMovies();renderMovies();
+ movieFileStatus('اتضاف '+added.length+' فيلم من موبايلك ✅ دوس ▶ شغّل أو ابعتله');
+ return added;
+}
+function loadMovieFile(title){
+ const entry=movieFiles[title];if(!entry){movieFileStatus('اختار ملف «'+title+'» من موبايلك الأول');return false;}
+ const v=$('watchVideo');
+ if(v.src!==entry.url)v.src=entry.url;
+ v.classList.remove('hidden');$('remoteWatch').classList.add('hidden');$('playerPlaceholder').classList.add('hidden');
+ S.receiving=false;$('watchTitle').textContent=title.replace(/\.[^.]+$/,'');
+ if(typeof showPage==='function')showPage('watch');
+ updateControlsUI();v.play().catch(()=>{});
+ return true;
+}
+$('btnAddMovieFiles').onclick=()=>$('movieFileInput').click();
+$('movieFileInput').onchange=e=>{registerMovieFiles(e.target.files);e.target.value='';};
+const uiAdd=$('uiAddMovie');
+if(uiAdd)uiAdd.onclick=()=>{const v=($('uiMovieName').value||'').trim();
+ if(v){if(!S.myMovies.includes(v))S.myMovies.push(v);$('uiMovieName').value='';saveMyMovies();syncMovies();renderMovies();movieFileStatus('اتضاف «'+v+'» للقائمة ✅');}
+ else $('movieFileInput').click();};
 function updatePickStatus(){
  $('pickStatus').textContent=
   (S.myPick?'اخترت: '+S.myPick:'لسه مخترتش')+' • '+
@@ -1095,9 +1151,8 @@ $('btnNewLottery').onclick=()=>resetLottery(true);
 /* ===== Watch sync ===== */
 const vid=$('watchVideo');
 $('fileInput').onchange=e=>{
- const f=e.target.files[0];if(!f)return;
- vid.src=URL.createObjectURL(f);vid.classList.remove('hidden');$('remoteWatch').classList.add('hidden');$('playerPlaceholder').classList.add('hidden');S.receiving=false;updateControlsUI();
- $('watchTitle').textContent=f.name.replace(/\.[^.]+$/,'');
+ const added=registerMovieFiles(e.target.files);e.target.value='';
+ if(added.length)loadMovieFile(added[0]);
 };
 ['play','pause','seeked'].forEach(ev=>vid.addEventListener(ev,()=>{
  if(S.applyingRemote||!vid.src)return;
@@ -1139,7 +1194,7 @@ function updateControlsUI(){
  bar.max=st.duration||0;
  if(!seekDragging)bar.value=st.currentTime||0;
  $('timeLabel').textContent=fmtTime(st.currentTime)+' / '+fmtTime(st.duration);
- $('btnPlayPause').textContent=st.paused?'▶️':'⏸️';
+ const pp=$('btnPlayPause');const icon=st.paused?'play':'pause';if(pp.dataset.icon!==icon){pp.dataset.icon=icon;pp.innerHTML=icon==='play'?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';}
 }
 function broadcastState(){
  if(!vid.src||S.receiving)return;
@@ -1182,30 +1237,37 @@ $('btnFullscreen').onclick=()=>{
  if(document.fullscreenElement||document.webkitFullscreenElement){
    (document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
  const req=w.requestFullscreen||w.webkitRequestFullscreen;
- if(req)req.call(w);
+ if(req){const r=req.call(w);if(r&&r.catch)r.catch(()=>{});}
  else if($('remoteWatch').webkitEnterFullscreen&&S.receiving)$('remoteWatch').webkitEnterFullscreen();
  else if(vid.webkitEnterFullscreen)vid.webkitEnterFullscreen();
 };
 /* ===== Mic / camera ===== */
+function setAVBtn(kind,state){ // state: off | on | pending
+ const btn=kind==='audio'?$('btnMic'):$('btnCam');if(!btn)return;
+ btn.classList.toggle('on',state==='on');btn.classList.toggle('off',state!=='on');
+ btn.setAttribute('aria-pressed',state==='on'?'true':'false');
+ const label=btn.querySelector('.av-label');
+ if(label)label.textContent=state==='pending'?'بيطلب الإذن…':state==='on'?(kind==='audio'?'اقفل المايك':'اقفل الكاميرا'):(kind==='audio'?'شغّل المايك':'شغّل الكاميرا');
+}
 async function toggleAV(kind){
  const btn=kind==='audio'?$('btnMic'):$('btnCam');
  const track=S.avStream&&S.avStream.getTracks().find(t=>t.kind===kind);
  if(track){track.stop();S.avStream.removeTrack(track);send({t:'av-off',kind:kind});
-   btn.textContent=kind==='audio'?'شغّل المايك':'شغّل الكاميرا';
+   setAVBtn(kind,'off');
    if(kind==='video')$('localVideo').classList.add('hidden');return;}
- btn.textContent='بيطلب الإذن…';
+ setAVBtn(kind,'pending');
  try{
    const st=await navigator.mediaDevices.getUserMedia(kind==='audio'?{audio:true}:{video:true,audio:!!(S.avStream&&S.avStream.getAudioTracks().length)});
    if(!S.avStream)S.avStream=new MediaStream();
    st.getTracks().forEach(t=>{const old=S.avStream.getTracks().find(x=>x.kind===t.kind);if(old){old.stop();S.avStream.removeTrack(old);}S.avStream.addTrack(t);
      t.onended=()=>send({t:'av-off',kind:t.kind});});
    send({t:'av-on',kind:kind});
-   btn.textContent=kind==='audio'?'اقفل المايك':'اقفل الكاميرا';
+   setAVBtn(kind,'on');
    if(kind==='video'){const lv=$('localVideo');lv.srcObject=S.avStream;lv.classList.remove('hidden');}
    if(S.partnerId&&S.conn&&S.conn.open)startAVCall();
    else showOk('هيتبعت لصاحبك أول ما يدخل الغرفة');
  }catch(e){
-   btn.textContent=kind==='audio'?'شغّل المايك':'شغّل الكاميرا';
+   setAVBtn(kind,'off');
    showErr($('roomErr'),'الإذن اترفض أو نافذة الإذن مظهرتش. افتح اللينك في Chrome (مش من جوه واتساب) واسمح بالمايك والكاميرا من إعدادات الموقع 🔒 وبعدين دوس تاني');
  }
 }
@@ -1233,7 +1295,7 @@ function cleanup(sendBye,returnHome){
  clearVideo($('localVideo'));clearVideo($('remoteVideo'));clearVideo($('remoteWatch'));
  try{vid.pause();}catch(e){}
  S.streaming=false;S.receiving=false;
- $('btnMic').textContent='شغّل المايك';$('btnCam').textContent='شغّل الكاميرا';
+ setAVBtn('audio','off');setAVBtn('video','off');
  // 2) tell partner, then close calls/connection/peer
  if(sendBye)send({t:'bye'});
  const finish=()=>{
@@ -1267,6 +1329,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('sel'));
  b.classList.add('sel');
  ['fight','kitchen','race','memory'].forEach(g=>$('game-'+g).classList.toggle('hidden',g!==b.dataset.game));
+ if(b.dataset.game==='fight')drawFightLoop();if(b.dataset.game==='kitchen')renderKitchen();if(b.dataset.game==='race')drawRace();
 });
 function drawStick(ctx,x,y,color,pose,dir,t){
  const bounce=Math.abs(Math.sin(t/180))*6;
@@ -1291,13 +1354,15 @@ function drawStick(ctx,x,y,color,pose,dir,t){
 let poseStart=0;
 /* ===== Fight ===== */
 const fight={myHP:100,peerHP:100,myMove:'',peerMove:'',myPose:'idle',peerPose:'idle',dmgText:'',dmgUntil:0,over:false};
+let fightLoopOn=false;
 function drawFightLoop(){
- const cv=$('fightCanvas');if(!cv)return;const ctx=cv.getContext('2d');
+ if(fightLoopOn)return;const cv=$('fightCanvas');if(!cv)return;fightLoopOn=true;const ctx=cv.getContext('2d');
  function frame(t){
    ctx.clearRect(0,0,520,240);
    ctx.fillStyle='rgba(182,160,255,.16)';ctx.fillRect(0,196,520,44);
    drawStick(ctx,140,158,'#DDBB83',fight.myPose,1,t);
    drawStick(ctx,380,158,'#B6A0FF',fight.peerPose,-1,t+300);
+   const hl=$('hpMeLabel'),pl=$('hpPeerLabel');if(hl&&hl.textContent!==(S.myName||'أنا'))hl.textContent=S.myName||'أنا';if(pl&&pl.textContent!==(S.peerName||'البوت 🤖'))pl.textContent=S.peerName||'البوت 🤖';
    ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';ctx.textAlign='center';
    ctx.fillText(S.myName||'أنا',140,228);
    ctx.fillText(S.peerName||'البوت 🤖',380,228);
@@ -1307,14 +1372,18 @@ function drawFightLoop(){
  }
  requestAnimationFrame(frame);
 }
+drawFightLoop();$('fightMsg').textContent='اختار حركتك: لكمة، شلوت، صد أو زوغان';
 document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{
  if(fight.over||fight.myMove)return;
  fight.myMove=b.dataset.move;
+ fight.myPose=fight.myMove;poseStart=Date.now();
+ document.querySelectorAll('[data-move]').forEach(x=>x.classList.toggle('sel',x===b));
  $('fightMsg').textContent='اخترت حركتك…';
- if(S.peerName){send({t:'fight-move',move:fight.myMove});maybeResolveFight();}
+ if(S.peerName){send({t:'fight-move',move:fight.myMove});maybeResolveFight();
+   setTimeout(()=>{if(fight.myMove&&fight.myPose===fight.myMove)fight.myPose='idle';},700);}
  else{ // solo vs bot
    fight.peerMove=['punch','kick','block','dodge'][Math.floor(Math.random()*4)];
-   resolveFight(true);
+   setTimeout(()=>resolveFight(true),280);
  }
 });
 function maybeResolveFight(){
@@ -1348,7 +1417,7 @@ function applyFightResult(d){
  fight.dmgText='💥 -'+dmgToPeer+' / -'+dmgToMe;fight.dmgUntil=Date.now()+2200;
  setTimeout(()=>{fight.myPose='idle';fight.peerPose='idle';},650);
  $('hpMe').style.width=fight.myHP+'%';$('hpPeer').style.width=fight.peerHP+'%';
- fight.myMove='';fight.peerMove='';
+ fight.myMove='';fight.peerMove='';document.querySelectorAll('[data-move]').forEach(x=>x.classList.remove('sel'));
  if(fight.myHP<=0||fight.peerHP<=0){
    fight.over=true;
    $('fightMsg').textContent=fight.peerHP<=0&&fight.myHP>0?'🏆 وين! كسبت':(fight.myHP<=0&&fight.peerHP>0?'لوز… خسرت':'تعادل!');
@@ -1357,9 +1426,10 @@ function applyFightResult(d){
 }
 $('btnFightAgain').onclick=()=>{resetFight(true);send({t:'fight-reset'});};
 function resetFight(local){
- fight.myHP=100;fight.peerHP=100;fight.myMove='';fight.peerMove='';fight.over=false;
+ fight.myHP=100;fight.peerHP=100;fight.myMove='';fight.peerMove='';fight.over=false;fight.myPose='idle';fight.peerPose='idle';fight.dmgText='';
  $('hpMe').style.width='100%';$('hpPeer').style.width='100%';
- $('fightMsg').textContent='';$('btnFightAgain').classList.add('hidden');
+ document.querySelectorAll('[data-move]').forEach(x=>x.classList.remove('sel'));
+ $('fightMsg').textContent='اختار حركتك: لكمة، شلوت، صد أو زوغان';$('btnFightAgain').classList.add('hidden');drawFightLoop();
 }
 /* ===== Kitchen co-op ===== */
 const ING=['🍞','🥩','🧀','🍅','🥬','🍟'];
@@ -1610,16 +1680,27 @@ label.file:hover{background:rgba(221,187,131,.10);border-color:rgba(221,187,131,
 /* --- cinema player --- */
 #watchTitle{color:var(--gold)!important;font-size:16px;text-align:center;margin-bottom:14px;min-height:24px}
 #playerWrap{position:relative;aspect-ratio:16/9;background:radial-gradient(ellipse at 50% 38%,#26242F 0%,#100F16 52%,#050609 100%);border:1px solid rgba(221,187,131,.28);border-radius:20px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55);margin-bottom:14px}
-#playerWrap:fullscreen{border-radius:0;border:0}
-#playerPlaceholder{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;opacity:.5;filter:grayscale(.3)}
+#playerWrap:fullscreen,#playerWrap:-webkit-full-screen{border-radius:0;border:0;width:100%;height:100%;aspect-ratio:auto;background:#000;margin:0}
+#playerPlaceholder{position:absolute;inset:0;display:grid;place-items:center;color:rgba(221,187,131,.55)}#playerPlaceholder svg{width:76px;height:76px}
 #watchVideo,#remoteWatch{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
-.pip{position:absolute;bottom:74px;width:118px;aspect-ratio:3/4;object-fit:cover;border-radius:15px;border:2px solid rgba(255,255,255,.35);box-shadow:0 16px 40px rgba(0,0,0,.55);z-index:6;background:#0B101A}
+.pip{position:absolute;top:66px;width:104px;aspect-ratio:3/4;object-fit:cover;border-radius:15px;border:2px solid rgba(255,255,255,.35);box-shadow:0 16px 40px rgba(0,0,0,.55);z-index:6;background:#0B101A}
 #remoteVideo{inset-inline-start:14px}
 #localVideo{inset-inline-end:14px;border-color:rgba(221,187,131,.6)}
 #btnUnmute{position:absolute;z-index:8;top:42%;left:50%;transform:translateX(-50%);width:auto!important;background:linear-gradient(145deg,#EED7B0,#C9A86A)!important;color:#19150F!important;border-radius:99px!important;padding:0 26px!important;box-shadow:0 16px 44px rgba(221,187,131,.35)}
 #playerControls{position:absolute;z-index:7;bottom:0;left:0;right:0;display:flex;align-items:center;gap:9px;direction:ltr;padding:26px 16px 14px;background:linear-gradient(0deg,rgba(0,0,0,.86),transparent)}
 #playerControls button{min-height:40px;min-width:44px;padding:0 13px;margin:0;border-radius:12px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);color:#fff;font-size:13px;backdrop-filter:blur(10px)}
 #playerControls button:hover{background:rgba(221,187,131,.25);border-color:rgba(221,187,131,.5);color:var(--gold)}
+#playerControls button{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+#playerControls button svg{width:19px;height:19px;flex:0 0 auto}
+#btnPlayPause{min-width:48px;background:linear-gradient(145deg,#EED7B0,#C9A86A)!important;color:#19150F!important;border-color:transparent!important}
+#playerTopBar{position:absolute;z-index:8;top:0;left:0;right:0;display:flex;gap:9px;justify-content:flex-start;padding:13px 14px 26px;background:linear-gradient(180deg,rgba(0,0,0,.72),transparent);direction:rtl}
+.av-btn{position:relative;display:inline-flex;align-items:center;gap:8px;width:auto;min-height:42px;margin:0;padding:0 15px;border-radius:99px;background:rgba(14,19,30,.72);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:12.5px;font-weight:700;backdrop-filter:blur(12px);cursor:pointer}
+.av-btn svg{width:19px;height:19px;flex:0 0 auto}
+.av-btn .av-dot{width:8px;height:8px;border-radius:50%;background:#8B94A7;flex:0 0 auto}
+.av-btn.on{background:linear-gradient(145deg,rgba(221,187,131,.92),rgba(182,160,255,.88));color:#19150F;border-color:transparent}
+.av-btn.on .av-dot{background:#1E7A4C;box-shadow:0 0 0 3px rgba(30,122,76,.25)}
+.av-btn.off svg{opacity:.75}
+.av-btn.off:after{content:"";position:absolute;inset-inline-start:13px;top:50%;width:23px;height:2px;border-radius:2px;background:#F08B91;transform:rotate(-38deg);transform-origin:center}
 #seekBar{flex:1;min-width:60px;appearance:none;-webkit-appearance:none;height:5px;border-radius:9px;background:rgba(255,255,255,.25);outline:none;cursor:pointer}
 #seekBar::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--gold);border:2px solid #19150F;box-shadow:0 2px 12px rgba(221,187,131,.6)}
 #seekBar::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--gold);border:2px solid #19150F}
@@ -1639,6 +1720,7 @@ label.file:hover{background:rgba(221,187,131,.10);border-color:rgba(221,187,131,
 .tabs{display:flex;gap:6px;padding:6px;border:1px solid var(--line);border-radius:16px;background:#0D121D;margin-bottom:18px}
 .tabs button{flex:1;min-height:46px;margin:0;padding:0 8px;border-radius:12px;background:transparent;border:0;color:var(--muted);font-size:13px}
 .tabs button:hover{color:var(--text);transform:none;filter:none}
+#game-fight [data-move].sel{background:linear-gradient(145deg,rgba(221,187,131,.4),rgba(182,160,255,.3));color:#fff;box-shadow:inset 0 0 0 2px rgba(221,187,131,.8)}
 .tabs button.sel{background:linear-gradient(145deg,rgba(182,160,255,.28),rgba(233,184,210,.16));color:#E6DEFF;box-shadow:inset 0 0 0 1px rgba(182,160,255,.4)}
 #gamesCard canvas{width:100%;max-width:100%;height:auto;display:block;border-radius:18px;border:1px solid rgba(233,184,210,.18);background:radial-gradient(600px 320px at 50% 0%,rgba(182,160,255,.14),transparent 70%),linear-gradient(180deg,#1B1830,#10131F);box-shadow:inset 0 0 60px rgba(0,0,0,.35)}
 .score{text-align:center;font-weight:700;font-size:15px;color:var(--rose);margin:14px 0;line-height:1.8;min-height:24px}
@@ -1676,7 +1758,8 @@ label.file:hover{background:rgba(221,187,131,.10);border-color:rgba(221,187,131,
  .card{padding:20px 17px;border-radius:20px;margin:14px 0}
  .card h2{font-size:18px}
  .names{grid-template-columns:1fr 1fr}
- .pip{width:88px;bottom:66px}
+ .pip{width:78px;top:60px}
+ #playerTopBar{padding:10px 10px 22px;gap:7px}.av-btn{min-height:39px;padding:0 12px;font-size:11.5px}.av-btn svg{width:17px;height:17px}.av-btn.off:after{inset-inline-start:11px;width:21px}
  #playerControls{gap:6px;padding:22px 10px 11px}
  #playerControls button{min-width:38px;padding:0 9px;font-size:12px}
  #timeLabel{display:none}
@@ -1761,11 +1844,13 @@ function renderPartner(){
  const link=partnerState.link;
  $('uiPartnerName').textContent=link?('شريكك: '+link.partnerUsername):'لسه مفيش شريك ثابت';
  const un=$('btnUnlinkPartner');if(un)un.style.display=link?'':'none';
- const box=$('partnerRequestBox');if(box)box.style.display=link?'none':'';
+ const box=$('partnerRequestBox');if(box)box.style.display='';
+ const sr=$('partnerSendRow');if(sr)sr.style.display=link?'none':'flex';
+ const ms=$('partnerManageStatus');if(ms)ms.textContent=link?('مرتبط بـ '+link.partnerUsername+' — فك الارتباط من الزرار اللي فوق، وبعده تقدر تربط شريك جديد.'):'ابعت طلب شراكة أو اقبل طلب جايلك.';
  if(typeof S!=='undefined'){S.partner=link?link.partnerUsername:'';if(link)localStorage.setItem('sawa-partner',link.partnerUsername);else localStorage.removeItem('sawa-partner');}
  const inc=$('incomingPartnerRequests'),out=$('outgoingPartnerRequests');
- if(inc)inc.innerHTML=partnerState.incoming.map(r=>'<div class="panel panel-pad" style="margin:8px 0"><b>'+r.fromUsername+'</b> عايز يبقى شريكك الثابت 💞<div style="display:flex;gap:8px;margin-top:10px"><button class="btn violet" data-accept-partner="'+r.id+'">اقبل ✅</button><button class="btn secondary" data-reject-partner="'+r.id+'">ارفض</button></div></div>').join('');
- if(out)out.innerHTML=partnerState.outgoing.map(r=>'<div class="panel panel-pad" style="margin:8px 0">طلبك لـ <b>'+r.toUsername+'</b> مستني القبول…<div style="margin-top:10px"><button class="btn secondary" data-cancel-partner="'+r.id+'">الغي الطلب</button></div></div>').join('');
+ if(inc){inc.style.display=link?'none':'';inc.innerHTML=partnerState.incoming.map(r=>'<div class="panel panel-pad" style="margin:8px 0"><b>'+r.fromUsername+'</b> عايز يبقى شريكك الثابت 💞<div style="display:flex;gap:8px;margin-top:10px"><button class="btn violet" data-accept-partner="'+r.id+'">اقبل ✅</button><button class="btn secondary" data-reject-partner="'+r.id+'">ارفض</button></div></div>').join('');}
+ if(out){out.style.display=link?'none':'';out.innerHTML=partnerState.outgoing.map(r=>'<div class="panel panel-pad" style="margin:8px 0">طلبك لـ <b>'+r.toUsername+'</b> مستني القبول…<div style="margin-top:10px"><button class="btn secondary" data-cancel-partner="'+r.id+'">الغي الطلب</button></div></div>').join('');}
 }
 function updatePartnerUI(){renderPartner();}
 async function sendPartnerRequest(raw){
@@ -1857,26 +1942,69 @@ document.addEventListener('click',e=>{
  const can=e.target.closest('[data-cancel-partner]');if(can){cancelPartnerRequest(can.dataset.cancelPartner);return;}
  if(e.target.closest('#btnSendPartnerRequest')){sendPartnerRequest($('partnerUsernameInput').value);return;}
  if(e.target.closest('#btnUnlinkPartner')){unlinkPartner();return;}
+ if(e.target.closest('#btnPartnerLinkSettings')){showPage('partner');renderPartner();const box=$('partnerRequestBox');if(box){box.scrollIntoView({behavior:'smooth',block:'center'});box.style.boxShadow='0 0 0 2px rgba(221,187,131,.85)';setTimeout(()=>box.style.boxShadow='',1600);}const f=partnerState.link?$('btnUnlinkPartner'):$('partnerUsernameInput');if(f)setTimeout(()=>f.focus({preventScroll:true}),350);return;}
 });
 // settings: name / language / logout wiring to engine
 const uiName=$('uiSetName');
 if(uiName)uiName.addEventListener('change',()=>{const v=uiName.value.trim();if(v){$('setName').value=v;$('btnSetName').click();document.querySelector('.profile-name').textContent=v;}});
-// language: dictionary on text nodes of buttons/headings, preserve icons by only replacing exact trimmed matches in leaf spans/buttons without svg
-const DICT={'المشاهدة':'Watch','القرعة':'Lottery','اللعب':'Games','شريكك':'Partner','الإعدادات':'Settings','عالمنا المشترك':'Our World','دخول إلى SAWA':'Enter SAWA','إنشاء حساب جديد':'Create account','نسيت كلمة المرور؟':'Forgot password?','أهلًا بعودتك':'Welcome back','اسم المستخدم':'Username','كلمة المرور':'Password','افتح عالمنا':'Open Our World','إعدادات حسابك':'Account settings','إدارة الحساب':'Manage account','عرض الشريك':'View partner','افتح المشاهدة':'Open Watch','ابدأوا القرعة':'Start Lottery','افتح الألعاب':'Open Games','ابدأوا المشاهدة':'Start Watching','افتحوا الشات':'Open Chat','المشاهدة ':'Watch','تسجيل الخروج':'Log out','إدارة الشريك':'Manage partner','فتح العالم المشترك':'Open Our World','إعدادات الارتباط':'Link settings','افتحوا عالمكم':'Open your world','إدارة الشراكة':'Manage partnership','الحساب الشخصي':'Profile','اللغة والمظهر':'Language','الشريك الثابت':'Fixed partner','الأمان والجلسة':'Security'};
-const REV={};Object.entries(DICT).forEach(([a,b])=>REV[b]=a);
-function applyLang(l){
- localStorage.setItem('sawa-lang',l);
- document.documentElement.lang=l==='en'?'en':'ar-EG';
- document.documentElement.dir=l==='en'?'ltr':'rtl';
- const sel=$('uiLang');if(sel)sel.value=l;
- document.querySelectorAll('button span,button,h1,h2,h3,label,.eyebrow').forEach(el=>{
-   if(el.querySelector('svg')&&el.tagName==='BUTTON')return;
-   const t=el.textContent.trim();
-   if(l==='en'&&DICT[t])el.textContent=DICT[t];
-   if(l==='ar'&&REV[t])el.textContent=REV[t];
+// language: full UI translation AR<->EN (text nodes + attributes, originals kept for exact restore)
+const DICT={"اللغة": "Language", "م": "M", "ح": "H", "ملف الحساب": "Account profile", "حسابي": "My account", "مش مجرد تطبيق.": "Not just an app.", "دي مساحتكم سوا.": "This is your space, together.", "عالم شخصي ليك، وعالم مشترك ليكم. أفلام، لعب، وكلام — في تجربة واحدة معمولة عشان تجمعكم.": "A personal world for you, and a shared world for both of you. Movies, games, and talk — in one experience made to bring you together.", "أهلًا بعودتك": "Welcome back", "سجّل دخولك وافتح عالمك.": "Sign in and open your world.", "اسم المستخدم": "Username", "كلمة المرور": "Password", "تذكرني — ادخلني على طول المرة الجاية": "Remember me — sign me in automatically next time", "دخول إلى SAWA": "Enter SAWA", "نسيت كلمة المرور؟": "Forgot password?", "إنشاء حساب جديد": "Create a new account", "جلسة خاصة وآمنة — التجربة الكاملة للحسابات المسجلة": "A private, secure session — the full experience is for registered accounts", "حسابك": "Your account", "⚙️ الإعدادات": "⚙️ Settings", "مساحتك.": "Your space.", "اختياراتك.": "Your choices.", "هنا تبدأ تجربتك الشخصية. حسابك، تفضيلاتك، والطريق لعالمكم المشترك.": "Your personal experience starts here. Your account, your preferences, and the way to your shared world.", "افتح عالمنا": "Open our world", "إعدادات حسابك": "Account settings", "ملفك الشخصي": "Your profile", "مساحتك الخاصة": "Your private space", "الاسم والصورة واللغة وتفضيلات الحساب.": "Name, photo, language, and account preferences.", "إدارة الحساب": "Manage account", "رابط ثابت": "Fixed link", "شريكك في SAWA": "Your partner in SAWA", "شريك واحد في الوقت نفسه، وعلاقة مستقلة عن الغرفة.": "One partner at a time, in a relationship independent of the room.", "عرض الشريك": "View partner", "اختصاراتك": "Your shortcuts", "غرفة المشاهدة": "Watch room", "ارجعوا للفيلم وشغّلوا لحظتكم.": "Get back to the movie and start your moment.", "افتح المشاهدة": "Open Watch", "اختيار بالقرعة": "Pick by lottery", "سيبوا الاختيار للحظ من قائمتكم.": "Leave the choice to luck, from your list.", "ابدأوا القرعة": "Start the lottery", "مساحة اللعب": "Play space", "أربع ألعابكم الحالية في مكان واحد.": "Your four current games in one place.", "افتح الألعاب": "Open Games", "عالمكم المشترك.": "Your shared world.", "مساحة ثابتة تجمعكم، سواء كنتم داخل غرفة أو خارجها.": "A permanent space that brings you together, in a room or outside it.", "مساحة الشريكين": "The partners’ space", "كل حاجة": "Everything", "بتحلى سوا.": "is sweeter together.", "اختاروا فيلم، العبوا جولة، أو افتحوا كلامكم. كل ده من مكان واحد.": "Pick a movie, play a round, or open your chat. All from one place.", "ابدأوا المشاهدة": "Start watching", "افتحوا الشات": "Open chat", "مساحتكم": "Your space", "قائمة أفلامنا": "Our movie list", "القائمة المشتركة بين الحسابين": "The list shared between both accounts", "ألعابنا": "Our games", "ألعاب موجودة في التطبيق": "Games available in the app", "كلامنا": "Our chat", "مساحة التواصل الخاصة": "Your private communication space", "ابدأوا من هنا": "Start here", "سينما هادية": "Calm cinema", "شاشة مشاهدة مصممة عشان تركزوا في الفيلم.": "A watch screen designed so you can focus on the movie.", "المشاهدة": "Watch", "الاختيار عليكم؟": "Can’t decide?", "خلّوا القرعة تختار من القائمة.": "Let the lottery pick from the list.", "القرعة": "Lottery", "جولة لعب": "A game round", "ادخلوا على الألعاب المتاحة.": "Jump into the available games.", "اللعب": "Games", "الفيلم هو الحكاية.": "The movie is the story.", "واجهة سينمائية هادئة؛ أقل عناصر ممكنة وأكبر مساحة للمشاهدة.": "A calm cinematic interface; as few elements as possible and the largest space for watching.", "حالة الاتصال": "Connection status", "اختاروا فيلمكم": "Pick your movie", "أضيفوا فيلمًا إلى القائمة المشتركة أو اختاروا واحدًا موجودًا بالفعل.": "Add a movie to the shared list, or pick one that is already there.", "اسم الفيلم": "Movie name", "ضيف الفيلم من موبايلك": "Add the movie from your phone", "سيبوها للحظ.": "Leave it to luck.", "قرعة مشتركة تختار من قائمة أفلامكم الحالية.": "A shared lottery that picks from your current movie list.", "نتيجة واحدة للطرفين": "One result for both of you", "اختيار الليلة": "Tonight’s pick", "مستعدين للاختيار؟": "Ready to pick?", "النتيجة واحدة للطرفين.": "The result is the same for both of you.", "قائمة أفلامكم": "Your movie list", "قائمتكم المشتركة.": "Your shared list.", "قائمتكم تحت": "Your list is below", "ضيفوا أفلامكم واختاروا، والقرعة تحسمها بينكم": "Add your movies and pick; the lottery will settle it between you", "مشترك": "Shared", "اللعب بطريقتكم.": "Play your way.", "مساحة خفيفة وحالمة لأربع ألعاب تلعبوها سوا.": "A light, dreamy space for four games to play together.", "خناقة الستيك مان": "Stickman fight", "لكمة وشلوت وصد وزوغان — مين هيوقع التاني الأول؟": "Punch, kick, block, and dodge — who knocks the other down first?", "فتح اللعبة": "Open game", "مطبخ سوا": "SAWA kitchen", "نفذوا الطلبات سوا، مكون ورا مكون، قبل ما النقط تقل.": "Complete orders together, ingredient by ingredient, before points drop.", "سباق الجري": "Running race", "دوس بسرعة واجري — أول واحد يوصل لخط النهاية يكسب.": "Tap fast and run — first to the finish line wins.", "لعبة الذاكرة": "Memory game", "بص على الترتيب وكرره — كل مستوى أصعب من اللي قبله.": "Watch the sequence and repeat it — each level is harder than the last.", "كل جولة ليها حكاية.": "Every round has a story.", "نتائجكم ومزامنتكم شغالة بين الجهازين لحظة بلحظة.": "Your results and sync work between both devices moment by moment.", "المسافة مش في الكلام.": "Distance is not in the talking.", "شات مستقبلي بتوهج خفيف، وقراءة مريحة من غير زحمة.": "A futuristic chat with a soft glow, and comfortable reading without clutter.", "ش": "P", "الشريك": "Partner", "شريكك": "Your partner", "المحادثة الخاصة بين الحسابين.": "The private conversation between both accounts.", "المحادثة": "Conversation", "محادثتكم الخاصة": "Your private conversation", "إرسال": "Send", "شريكك في SAWA.": "Your partner in SAWA.", "علاقة ثابتة بين حسابين، مستقلة عن الغرفة المؤقتة.": "A fixed relationship between two accounts, independent of the temporary room.", "حالة الارتباط": "Link status", "لسه مفيش شريك ثابت": "No fixed partner yet", "صورة واسم وحالة الشراكة من شريكك.": "Photo, name, and partnership status from your partner.", "افتحوا عالمكم": "Open your world", "فك الارتباط": "Unlink", "إدارة الشراكة": "Manage partnership", "ابعت طلب شراكة أو اقبل طلب جايلك.": "Send a partnership request, or accept one sent to you.", "ابعت طلب شراكة": "Send partnership request", "شريك واحد": "One partner", "مساحتكم الدائمة لا تنتهي عند الخروج من الغرفة.": "Your permanent space does not end when you leave the room.", "فتح العالم المشترك": "Open the shared world", "إدارة الارتباط": "Manage the link", "فك الارتباط يحتاج تأكيدًا واضحًا، وبعده يمكن ربط شريك جديد.": "Unlinking needs a clear confirmation; after that you can link a new partner.", "إعدادات الارتباط": "Link settings", "إعدادات عالمك.": "Your world settings.", "تحكم في حسابك وتجربتك من مكان واحد.": "Control your account and experience from one place.", "الحساب الشخصي": "Profile", "اللغة والمظهر": "Language & appearance", "الشريك الثابت": "Fixed partner", "الأمان والجلسة": "Security & session", "بيانات الحساب": "Account details", "الاسم الظاهر": "Display name", "الاسم الذي يظهر للشريك داخل التطبيق، ولا يغيّر Username.": "The name your partner sees in the app; it does not change your username.", "حفظ": "Save", "صورة الحساب": "Account photo", "تظهر في ملفك وعالمكم المشترك.": "Shown on your profile and in your shared world.", "تغيير الصورة": "Change photo", "لغة التطبيق": "App language", "عربية RTL أو English LTR بشكل كامل.": "Arabic RTL or English LTR, fully.", "العربية": "Arabic", "حساب واحد فقط في الوقت نفسه.": "Only one account at a time.", "إدارة الشريك": "Manage partner", "تسجيل الخروج": "Log out", "إنهاء الجلسة وتنظيف بيانات الحساب من الواجهة.": "End the session and clear account data from the interface.", "الإعدادات": "Settings", "🎬 سوا": "🎬 SAWA", "ليلتنا سوا 🍿": "Our night, together 🍿", "👤 حسابي": "👤 My account", "دخول كضيف — اعمل حساب عشان أفلامك وصورتك يتحفظوا": "Guest mode — create an account so your movies and photo are saved", "دخول": "Sign in", "حساب جديد": "New account", "🖼️ حط صورتك": "🖼️ Add your photo", "خروج من الحساب": "Log out of account", "حفظ الاسم": "Save name", "🖼️ غيّر صورتك": "🖼️ Change your photo", "🌐 اللغة: عربي / English": "🌐 Language: Arabic / English", "💞 ابعت طلب شراكة": "💞 Send partnership request", "ادخل كضيف من غير حساب": "Enter as guest without an account", "عالمي": "My world", "عالمنا": "Our world", "ليلتكم تبدأ هنا": "Your night starts here", "اعمل غرفة جديدة": "Create a new room", "أو صاحبك عمل الغرفة؟": "Or did your partner create the room?", "ادخل الغرفة": "Join the room", "إعادة محاولة الاتصال": "Retry connection", "انسخ الكود": "Copy code", "انسخ اللينك": "Copy link", "أنا": "Me", "مستني صاحبك…": "Waiting for your partner…", "اخرج واقفل المايك والكاميرا": "Leave and turn off mic & camera", "أفلامنا": "Our movies", "مستني صاحبك": "Waiting for your partner", "اختار فيلم أو أكتر من موبايلك، هيتضافوا للقائمة وتقدر تشغّلهم وتبعتهم لشريكك. الملف بيقعد على موبايلك ومبيترفعش.": "Pick one or more movies from your phone; they will be added to the list and you can play them and send them to your partner. The file stays on your phone and is not uploaded.", "ضيف بالاسم": "Add by name", "دوس على فيلم من اللي فوق عشان تختاره": "Tap a movie above to pick it", "قرعة جديدة": "New lottery", "نتفرج سوا": "Watch together", "شغّل الصوت": "Turn sound on", "شغّل المايك": "Turn mic on", "شغّل الكاميرا": "Turn camera on", "كبّر": "Full screen", "اختار الفيلم من موبايلك": "Pick the movie from your phone", "شغّل عندي وابعتله": "Play on mine and send it to them", "ابعت": "Send", "خناقة": "Fight", "مطبخ": "Kitchen", "سباق": "Race", "ذاكرة": "Memory", "لكمة": "Punch", "شلوت": "Kick", "صد": "Block", "زوغان": "Dodge", "جولة جديدة": "New round", "النقط: 0": "Points: 0", "اجري! دوس بسرعة": "Run! Tap fast", "سباق جديد": "New race", "دوس ابدأ وبص على الترتيب": "Tap start and watch the sequence", "ابدأ": "Start", "اللغة / Language": "Language / اللغة", "صورتك": "Your photo", "اكتب اسم الفيلم هنا": "Type the movie name here", "اكتب رسالة…": "Type a message…", "اسم مستخدم الشريك": "Partner username", "اسمك": "Your name", "التنقل الرئيسي": "Main navigation", "كلمة السر": "Password", "غيّر اسمك": "Change your name", "اسم الشريك الثابت (يوزر)": "Fixed partner username", "أو اكتب اسم فيلم": "Or type a movie name", "تشغيل أو إيقاف": "Play or pause", "رجوع 10 ثواني": "Back 10 seconds", "شريط الفيلم": "Movie seek bar", "تقديم 10 ثواني": "Forward 10 seconds", "ملء الشاشة": "Full screen", "اكتب…": "Type…", "اقفل المايك": "Turn mic off", "اقفل الكاميرا": "Turn camera off", "بيطلب الإذن…": "Asking for permission…", "اختار حركتك: لكمة، شلوت، صد أو زوغان": "Pick your move: punch, kick, block, or dodge", "اخترت حركتك…": "You picked your move…", "اختار حركتك الجاية": "Pick your next move", "🏆 وين! كسبت": "🏆 Win! You won", "لوز… خسرت": "Lose… you lost", "تعادل!": "Draw!", "صاحبك": "Your partner", "البوت 🤖": "The bot 🤖", "▶ شغّل": "▶ Play", "ابعتله": "Send it", "اختار الملف": "Pick the file", "مرتبط بـ": "Linked to", "ابعت طلب شراكة أو اقبل طلب جايلك": "Send a partnership request, or accept one sent to you", "ضيفوا أفلام الأول من قائمة أفلامنا تحت": "Add movies first from our movie list below", "اختار فيلمك من القائمة تحت، ولما شريكك يختار هتطلع النتيجة سوا": "Pick your movie from the list below; when your partner picks, the result appears for both of you", "اكتب اسم المستخدم وكلمة المرور الأول": "Type your username and password first", "اكتب اسم المستخدم وكلم محمود يعملك باسورد جديد": "Type your username and ask Mahmoud to make you a new password", "اختار ملف فيديو من موبايلك": "Pick a video file from your phone", "هيتبعت لصاحبك أول ما يدخل الغرفة": "It will be sent to your partner as soon as they join the room", "مستني صاحبك يدخل الأول": "Waiting for your partner to join first", "اختار الفيلم من موبايلك الأول": "Pick the movie from your phone first", "بتبث الفيلم لصاحبك 📡": "Streaming the movie to your partner 📡", "صورتك اتحفظت ✅": "Your photo is saved ✅", "لسه مخترتش": "You have not picked yet", "مستني صاحبك يختار": "Waiting for your partner to pick", "طلب خلص! +10 🍔": "Order done! +10 🍔", "🏆 وين! وصلت الأول": "🏆 Win! You arrived first", "لوز… هو وصل الأول": "Lose… they arrived first", "بص على الترتيب…": "Watch the sequence…", "كرر الترتيب 👆": "Repeat the sequence 👆", "طلبت البدء من صاحبك…": "You asked your partner to start…", "سجل دخول الأول": "Sign in first", "عندك شريك ثابت خلاص، فك الارتباط الأول لو عايز تغيّر": "You already have a fixed partner; unlink first if you want to change", "اكتب اسم مستخدم الشريك": "Type the partner username", "مش هينفع تبقى شريك نفسك 😄": "You cannot be your own partner 😄", "الحساب ده مش متسجل": "This account is not registered", "الشخص ده عنده شريك ثابت خلاص": "This person already has a fixed partner", "هو بعتلك طلب أصلاً، اقبله من تحت 👇": "They already sent you a request; accept it below 👇", "عندك شريك ثابت خلاص": "You already have a fixed partner", "الشخص ده بقى عنده شريك خلاص": "This person now has a partner", "الطلب ده مش موجود أو اتلغى": "This request does not exist or was cancelled", "بقيتوا شركاء ثابتين 💞": "You are now fixed partners 💞", "رفضت الطلب": "You rejected the request", "اتلغى الطلب": "The request was cancelled", "اتفك الارتباط، تقدر تبعت طلب لشريك جديد": "Unlinked; you can send a request to a new partner", "الشراكة لسه مش مفعّلة، جرّب تاني بعد شوية": "Partnership is not activated yet; try again in a bit", "اقبل ✅": "Accept ✅", "ارفض": "Reject", "الغي الطلب": "Cancel request", "وين 🏆": "Win 🏆", "لوز": "Lose", "صاحبك خرج": "Your partner left", "الاتصال قطع… بنحاول نرجع": "Connection dropped… trying to reconnect"};
+const PHRASES=[["مرتبط بـ ", "Linked to "], [" — فك الارتباط من الزرار اللي فوق، وبعده تقدر تربط شريك جديد.", " — unlink from the button above, then you can link a new partner."], ["شريكك: ", "Your partner: "], ["اتبعث طلب الشراكة لـ ", "Partnership request sent to "], [" 💞 مستني قبوله", " 💞 waiting for acceptance"], ["مش عارفين نبعت الطلب: ", "Could not send the request: "], ["مش عارفين نرفض: ", "Could not reject: "], ["مش عارفين نلغي: ", "Could not cancel: "], ["مش عارفين نفك الارتباط: ", "Could not unlink: "], ["متأكد إنك عايز تفك الارتباط مع ", "Are you sure you want to unlink from "], [" عايز يبقى شريكك الثابت 💞", " wants to be your fixed partner 💞"], ["طلبك لـ ", "Your request to "], [" مستني القبول…", " is waiting for acceptance…"], ["اتضاف ", "Added "], [" فيلم من موبايلك ✅ دوس ▶ شغّل أو ابعتله", " movie(s) from your phone ✅ tap ▶ Play or Send it"], ["اتضاف «", "Added “"], ["» للقائمة ✅", "” to the list ✅"], ["اختار ملف «", "Pick the file “"], ["» من موبايلك الأول", "” from your phone first"], [" • ملف على موبايلك", " • file on your phone"], ["أنا •", "Me •"], [" • اختار الملف تاني عشان يتشغل", " • pick the file again to play it"], ["اخترت: ", "You picked: "], [" اختار: ", " picked: "], ["اتفقتوا! هتتفرجوا على: ", "You agreed! You will watch: "], ["🎲 الفيلم الكسبان: ", "🎲 Winning movie: "], ["الطلب: ", "Order: "], ["النقط: ", "Points: "], ["مستواك: ", "Your level: "], [" • مستوى ", " • level "], ["مستوى صاحبك ", "your partner’s level "], ["✅ مستوى ", "✅ Level "], [" — مستني صاحبك", " — waiting for your partner"], [" — بص على اللي جاي", " — watch what comes next"], ["❌ غلط! وصلت لمستوى ", "❌ Wrong! You reached level "], ["بص على الترتيب… مستوى ", "Watch the sequence… level "], ["خلصت الذاكرة — مستواك ", "Memory finished — your level "], [" ومستوى صاحبك ", " and your partner’s level "], ["وصل لمستوى ", "reached level "]];
+let curLang='ar';
+const origText=new WeakMap(),origAttr=new WeakMap();
+const LANG_SKIP='#chatBox,#watchTitle,#movieList b';
+function translateStr(t){
+ const key=t.trim();
+ if(DICT[key])return t.replace(key,DICT[key]);
+ let out=t;PHRASES.forEach(([a,b])=>{out=out.split(a).join(b);});
+ return out;
+}
+function langWalk(root){
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(node=>{
+   const parent=node.parentElement;if(!parent||parent.closest('script,style'))return;
+   if(parent.closest(LANG_SKIP)&&!parent.closest('button'))return;
+   if(!origText.has(node)){
+     if(!/[\u0600-\u06FF]/.test(node.nodeValue))return;
+     origText.set(node,node.nodeValue);
+   }
+   const orig=origText.get(node);
+   const next=curLang==='en'?translateStr(orig):orig;
+   if(node.nodeValue!==next)node.nodeValue=next;
  });
+ root.querySelectorAll('[placeholder],[title],[aria-label],[alt]').forEach(el=>{
+   ['placeholder','title','aria-label','alt'].forEach(attr=>{
+     const v=el.getAttribute(attr);if(!v)return;
+     let store=origAttr.get(el);if(!store){store={};origAttr.set(el,store);}
+     if(!(attr in store)){if(!/[\u0600-\u06FF]/.test(v))return;store[attr]=v;}
+     const next=curLang==='en'?translateStr(store[attr]):store[attr];
+     if(v!==next)el.setAttribute(attr,next);
+   });
+ });
+}
+function applyLang(l){
+ curLang=l==='en'?'en':'ar';
+ localStorage.setItem('sawa-lang',curLang);
+ document.documentElement.lang=curLang==='en'?'en':'ar-EG';
+ document.documentElement.dir=curLang==='en'?'ltr':'rtl';
+ const sel=$('uiLang');if(sel)sel.value=curLang;
+ langWalk(document.body);
  if(typeof S!=='undefined'&&S.accountUid&&typeof saveAccountData==='function')saveAccountData();
 }
+// translate dynamic UI text as it appears (messages, statuses, request cards)
+new MutationObserver(muts=>{
+ let dirty=false;
+ muts.forEach(m=>{
+   if(m.type==='characterData'){
+     const node=m.target,parent=node.parentElement;
+     if(parent&&!parent.closest('script,style')&&!(parent.closest(LANG_SKIP)&&!parent.closest('button'))){
+       if(/[\u0600-\u06FF]/.test(node.nodeValue)){origText.set(node,node.nodeValue);dirty=true;}
+     }
+   }else if(m.addedNodes.length)dirty=true;
+ });
+ if(dirty&&curLang==='en')langWalk(document.body);
+}).observe(document.body,{childList:true,subtree:true,characterData:true});
 const sel=$('uiLang');if(sel)sel.onchange=()=>applyLang(sel.value);
 applyLang(localStorage.getItem('sawa-lang')||'ar');
 const gl=$('globeLang');if(gl)gl.onclick=()=>applyLang(localStorage.getItem('sawa-lang')==='en'?'ar':'en');
@@ -1893,6 +2021,7 @@ new MutationObserver(()=>{const t=$('lotteryResult').textContent;if(t)$('lottery
 const gameIds=['fight','kitchen','race','memory'];
 document.querySelectorAll('#games .game-card button').forEach((b,i)=>{b.onclick=()=>{
  document.querySelectorAll('#gamesCard [data-game]').forEach(x=>{if(x.dataset.game===gameIds[i])x.click();});
+ if(gameIds[i]==='fight'&&typeof drawFightLoop==='function')drawFightLoop();if(gameIds[i]==='kitchen'&&typeof renderKitchen==='function')renderKitchen();if(gameIds[i]==='race'&&typeof drawRace==='function')drawRace();
  $('gamesCard').scrollIntoView({behavior:'smooth'});
 };});
 // chat partner label sync
