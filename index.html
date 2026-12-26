@@ -4,6 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080A10">
+<script>
+/* UI restore anti-flash: if a saved position exists, keep the app hidden
+   until auth confirms the same account and the exact page/scroll are back.
+   Hard timeout so the app can never stay hidden. */
+try{
+ var __sawaUi=JSON.parse(localStorage.getItem('sawa-ui-state-v1')||'null');
+ if(__sawaUi&&__sawaUi.page&&__sawaUi.page!=='login'&&__sawaUi.uid){
+  document.documentElement.classList.add('sawa-restoring');
+  setTimeout(function(){document.documentElement.classList.remove('sawa-restoring');},4000);
+ }
+}catch(e){}
+</script>
+<style>html.sawa-restoring body{visibility:hidden}</style>
+
 <title>SAWA — A world of two</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -793,7 +807,7 @@ async function joinRoomFlow(){
  if(S.joining)return;
  if(S.inRoom&&!S.isHost){showRoomWaiting(!!S.peerName);return;}
  S.myName=($('myName').value.trim()||'أنا').slice(0,80);S.isHost=false;$('lobbyErr').style.display='none';
- S.code=$('joinCode').value.replace(/[^a-z0-9]/gi,'').toUpperCase().slice(0,6);$('joinCode').value=S.code;
+ S.code=$('joinCode').value.replace(/[^a-z0-9]/gi,'').toUpperCase().slice(0,6);$('joinCode').value=S.code;S.lastJoinCode=S.code;
  if(S.code.length!==6){showErr($('lobbyErr'),'اكتب كود الغرفة ٦ حروف/أرقام');return;}
  $('btnCreate').disabled=$('btnJoin').disabled=true;$('btnLobbyRetry').classList.add('hidden');
  lobbyStatus('بيتحقق من الكود…');
@@ -822,8 +836,11 @@ async function joinRoomFlow(){
        setTimeout(()=>{if(S.inRoom&&!connAlive()&&!S.leaving)scheduleReconnect();},8000);return;}
      throw {code:'room-full'};
    }else{
-     await ref.update({guestUid:S.uid,guestName:S.myName,status:'joining',guestConfirmed:false,guestClaimAt:firebase.firestore.FieldValue.serverTimestamp(),'state.guestPick':(S.myPick||'').slice(0,200)});
-     snap=await ref.get();data=snap.data();
+     try{await ref.update({guestUid:S.uid,guestName:S.myName,status:'joining',guestConfirmed:false,guestClaimAt:firebase.firestore.FieldValue.serverTimestamp(),'state.guestPick':(S.myPick||'').slice(0,200)});}
+     catch(e){throw {code:(e&&e.code==='permission-denied')?'room-full':(e&&e.code)||'join-failed'};}
+     snap=await ref.get();data=snap.exists?snap.data():null;
+     if(!data||!data.hostUid)throw {code:'room-not-found'};
+     if(data.guestUid!==S.uid)throw {code:'room-full'};
    }
    if(data.state){S.peerPick=data.state.hostPick||'';}
    saveRoomSession();lobbyStatus('الكود صح، بيتصل بالغرفة…');showRoomWaiting(false);startPeer(null);
@@ -838,15 +855,9 @@ async function verifyMembership(){
  const db=firebase.firestore();const ref=db.collection('rooms').doc(S.code);
  let snap;try{snap=await ref.get();}catch(e){if(e.code==='permission-denied')throw {code:'room-full'};throw e;}
  if(!snap.exists){
-   if(S.isHost){ // host room doc gone (closed) -> recreate same code as host
-     await db.runTransaction(async tx=>{
-       const cur=await tx.get(ref);
-       if(!cur.exists)tx.set(ref,{hostUid:S.uid,guestUid:null,hostName:S.myName,guestName:null,
-         status:'waiting',guestConfirmed:false,guestClaimAt:null,state:{hostPick:(S.myPick||'').slice(0,200),guestPick:''},
-         createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-     });
-     return true;
-   }
+   /* NEVER recreate a room silently: entering/restoring a code must land
+      in that exact room or fail clearly (Mahmoud 2026-12-27: same code
+      put him in a new room away from Basbousa). */
    throw {code:'room-not-found'};
  }
  const d=snap.data();
@@ -887,15 +898,15 @@ function showRoomWaiting(connected,navigate){
  $('roomCodeShow').textContent=S.code;
  $('seatMe').textContent='🟢 '+(S.myName||'أنا');$('seatMe').classList.add('on');
  if(connected){
-   $('roomTitle').textContent='انتوا سوا دلوقتي ✅';
+   $('roomTitle').textContent='انتوا سوا دلوقتي ✅ — غرفة '+S.code;
    $('roomWaitMsg').textContent=(S.peerName||'شريكك')+' دخل الغرفة — اختاروا فيلم أو لعبة من الشريط اللي تحت';
    $('btnExit').textContent='اخرج واقفل المايك والكاميرا';
  }else if(S.isHost){
-   $('roomTitle').textContent='الغرفة اتعملت ✅';
+   $('roomTitle').textContent='الغرفة اتعملت ✅ — كود الغرفة '+S.code;
    $('roomWaitMsg').textContent='مستني '+roomPartnerLabel()+' يدخل بالكود ده — ابعتهوله أو ابعت اللينك، وخليك فاتح الصفحة دي لحد ما يدخل';
    $('btnExit').textContent='إلغاء الغرفة والخروج';
  }else{
-   $('roomTitle').textContent='بيتصل بالغرفة…';
+   $('roomTitle').textContent='بيتصل بالغرفة '+S.code+'…';
    $('roomWaitMsg').textContent='الكود صح، مستني تأكيد صاحب الغرفة';
    $('btnExit').textContent='اخرج من الغرفة';
  }
@@ -915,14 +926,22 @@ function failJoin(msg){
  if(!S.isHost&&!S.connectedOnce)firestoreLeave(); // release claimed seat so room is not phantom-full
  try{if(S.conn)S.conn.close();}catch(e){}
  try{if(S.peer)S.peer.destroy();}catch(e){}
- S.conn=null;S.peer=null;S.partnerId='';S.inRoom=false;S.code='';
+ S.conn=null;S.peer=null;S.partnerId='';S.inRoom=false;
+ if(S.code){S.lastJoinCode=S.code;const jc=$('joinCode');if(jc)jc.value=S.code;}
+ S.code='';S.isHost=false;
  $('room').classList.add('hidden');$('lobby').classList.remove('hidden');
  showLobbyCards();
  $('btnLobbyRetry').classList.remove('hidden');
  lobbyStatus('');showErr($('lobbyErr'),msg);
  setTimeout(()=>{try{$('lobbyErr').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}},80);
 }
-$('btnLobbyRetry').onclick=()=>{if(S.isHost)createRoomFlow();else joinRoomFlow();};
+$('btnLobbyRetry').onclick=()=>{
+ /* Retry must re-enter the SAME code, never silently create a new room.
+    joinRoomFlow reclaims our seat (host or guest) in that exact room. */
+ const code=S.lastJoinCode||S.code||$('joinCode').value.replace(/[^a-z0-9]/gi,'').toUpperCase().slice(0,6);
+ if(code&&code.length===6){$('joinCode').value=code;S.isHost=false;joinRoomFlow();}
+ else createRoomFlow();
+};
 $('btnRetryConn').onclick=()=>{$('btnRetryConn').classList.add('hidden');forceReconnect();};
 function iceWatch(pc){
  if(!pc||pc._sawaIce)return;pc._sawaIce=true;
@@ -992,10 +1011,13 @@ function startPeer(id){
    if(e.type==='unavailable-id'&&S.isHost){
      if(S.hostIdRetries<8){S.hostIdRetries++;showConnStatus('الكود محجوز لحظة من جلسة قديمة، بنحاول بنفس الكود '+S.code+'…');
        if(!S.hostIdTimer)S.hostIdTimer=setTimeout(()=>{S.hostIdTimer=null;if(!S.leaving)startPeer('sawa-room-'+S.code);},3000);return;}
-     if(S.inRoom){S.hostIdRetries=0;showErr($('roomErr'),'مش عارفين نرجع لنفس الغرفة دلوقتي. دوس إعادة محاولة');
-       $('btnRetryConn').classList.remove('hidden');return;}
-     {const oldCode=S.code;try{S.peer.destroy();}catch(x){}S.peer=null;S.hostIdRetries=0;
-       firestoreLeave().then(()=>{S.code='';showErr($('lobbyErr'),'الكود '+oldCode+' ما نفعش، هنعمل غرفة بكود جديد — ابعت الكود الجديد لشريكك');createRoomFlow();});return;}
+     /* Keep the SAME code/room: never delete the room or generate a new
+        code from a join/reclaim path. Retry re-enters this exact room. */
+     S.hostIdRetries=0;try{S.peer.destroy();}catch(x){}S.peer=null;
+     S.lastJoinCode=S.code;$('joinCode').value=S.code;
+     showErr($('lobbyErr'),'الكود '+S.code+' محجوز لحظة من جلسة قديمة. دوس إعادة محاولة وهنرجعك لنفس الغرفة '+S.code);
+     $('btnLobbyRetry').classList.remove('hidden');
+     $('btnCreate').disabled=$('btnJoin').disabled=false;return;
    }
    if(e.type==='peer-unavailable'&&!S.isHost){
      if(S.reconnecting){scheduleReconnect();return;}
@@ -1104,7 +1126,7 @@ async function restoreRoomSession(){
  if(!S.uid||saved.uid!==S.uid)return false;
  const key=saved.code+':'+saved.uid;
  if(S.restoreTriedFor===key)return false;S.restoreTriedFor=key;
- S.code=saved.code;S.isHost=!!saved.isHost;const jc=$('joinCode');if(jc)jc.value=saved.code;
+ S.code=saved.code;S.lastJoinCode=saved.code;S.isHost=!!saved.isHost;const jc=$('joinCode');if(jc)jc.value=saved.code;
  if(saved.name&&!S.myName){S.myName=saved.name;const mn=$('myName');if(mn&&!mn.value)mn.value=saved.name;}
  S.leaving=false;S.byeReceived=false;S.connectedOnce=true;S.reclaiming=true;S.reconnecting=true;S.reconnectTries=0;
  lobbyStatus('بنرجعك لغرفتك…');showRoomWaiting(false);
@@ -1206,7 +1228,7 @@ function onData(d){
    if(S.isHost)maybeNextMemory();return;}
  if(d.t==='memory-over'){memClearWait();memLock=true;memSeq=[];
    $('memoryMsg').textContent='خلصت الذاكرة — مستواك '+memLevel+' ومستوى صاحبك '+memPeerLevel;return;}
- if(d.t==='hello'){if(!verifyPartnerUid(d.uid))return;S.connectedOnce=true;reconnectSucceeded();S.peerName=d.name;S.peerMovies=d.movies||[];S.peerPick=d.pick||'';
+ if(d.t==='hello'){if(!verifyPartnerUid(d.uid))return;S.connectedOnce=true;S._guestSeen=true;reconnectSucceeded();S.peerName=d.name;S.peerMovies=d.movies||[];S.peerPick=d.pick||'';
    $('seatPeer').textContent='🟢 '+S.peerName;$('seatPeer').classList.add('on');
    $('hpPeerLabel').textContent=S.peerName;renderMovies();updateMovieSyncStatus();
    lobbyStatus('');showRoomWaiting(true,false);try{if(!S._helloToasted){S._helloToasted=true;toast(S.peerName+' دخل الغرفة ✅');}}catch(e){}
@@ -1239,7 +1261,7 @@ function onData(d){
  else if(d.t==='rope-state'){if(!S.isHost)applyRopeState(d);}
  else if(d.t==='rope-reset'){if(S.isHost){resetRope();broadcastRope();}else resetRope();}
  else if(d.t&&d.t.indexOf('couple-')===0){coupleOnMsg(d);}
- else if(d.t==='bye'){S.byeReceived=true;partnerLeft(false);}
+ else if(d.t==='bye'){closeRoomByPartner();}
  else if(d.t==='memory-score'){addChat('🧠', (S.peerName||'صاحبك')+' وصل لمستوى '+d.level);}
 }
 /* ===== Movies + lottery ===== */
@@ -1486,6 +1508,43 @@ $('btnCam').onclick=()=>toggleAV('video');
 /* ===== Exit cleanup ===== */
 function stopTracks(stream){if(stream)stream.getTracks().forEach(t=>{try{t.stop();}catch(e){}});}
 function clearVideo(v){try{v.pause();}catch(e){}v.srcObject=null;v.classList.add('hidden');}
+/* Explicit leave closes the room for BOTH (Mahmoud 2026-12-27:
+   «لو حد مننا خرج من الغرفه التاني يخرج تلقائي والغرفه تتقفل»).
+   Only an explicit 'bye' triggers this. Transient disconnect, refresh
+   and pagehide never send bye, so they never close the room. */
+async function closeRoomByPartner(){
+ if(S.leaving)return;
+ S.byeReceived=true;S.reconnecting=false;S.reclaiming=false;
+ clearTimeout(S.reconnectTimer);S.reconnectTimer=null;
+ clearRoomSession();
+ try{var ui=JSON.parse(localStorage.getItem('sawa-ui-state-v1')||'null');
+   if(ui){ui.cp=null;localStorage.setItem('sawa-ui-state-v1',JSON.stringify(ui));}}catch(e){}
+ partnerLeft(false);
+ /* Rules: only the host may delete the room doc. If the guest left,
+    the host deletes it here so the code is no longer joinable. If the
+    host left, they already deleted it before sending bye. */
+ if(S.isHost&&S.code){try{await Promise.race([firestoreLeave(),
+   new Promise(r=>setTimeout(r,3000))]);}catch(e){}}
+ cleanup(false,true);
+ setTimeout(()=>{showErr($('lobbyErr'),'شريكك خرج، الغرفة اتقفلت');
+   try{toast('شريكك خرج، الغرفة اتقفلت');}catch(e){}},450);
+}
+/* If the explicit-leave 'bye' cannot be delivered (connection already
+   dropped), the Firestore room doc still tells the truth: host deleted
+   it, or guest seat was cleared after having been occupied. Transient
+   disconnect/refresh never changes the doc, so this never closes the
+   room by mistake. */
+setInterval(async()=>{
+ if(!S.inRoom||!S.code||S.leaving||S.byeReceived||!S.fbReady||
+    typeof firebase==='undefined'||!S.connectedOnce)return;
+ try{
+  const snap=await firebase.firestore().collection('rooms').doc(S.code).get();
+  if(S.leaving||S.byeReceived||!S.inRoom)return;
+  if(!snap.exists){closeRoomByPartner();return;}
+  const d=snap.data();
+  if(S.isHost&&S._guestSeen&&!d.guestUid)closeRoomByPartner();
+ }catch(e){}
+},3000);
 function partnerLeft(dropped){
  if(!dropped){try{if(S.conn)S.conn.close();}catch(e){}S.conn=null;S.lastSeen=0;S.byeReceived=false;}
  S.receiving=false;S.streaming=false;
@@ -1525,7 +1584,7 @@ function cleanup(sendBye,returnHome){
    try{if(S.conn)S.conn.close();}catch(e){}
    try{if(S.peer)S.peer.destroy();}catch(e){}
    S.conn=null;S.peer=null;S.peerId='';S.partnerId='';S.peerName='';S.peerMovies=[];S.peerPick='';
-   S.inRoom=false;S.connectedOnce=false;S.reconnecting=false;clearTimeout(S.reconnectTimer);S.reconnectTimer=null;
+   S.inRoom=false;S.connectedOnce=false;S._guestSeen=false;S.reconnecting=false;clearTimeout(S.reconnectTimer);S.reconnectTimer=null;
    if(returnHome){
      $('room').classList.add('hidden');$('lobby').classList.remove('hidden');
      $('seatPeer').textContent='مستني صاحبك…';$('seatPeer').classList.remove('on');
@@ -1536,11 +1595,15 @@ function cleanup(sendBye,returnHome){
  if(returnHome)setTimeout(finish,300);else finish(); // small delay lets 'bye' flush on button exit
 }
 $('btnExit').onclick=async()=>{clearRoomSession();S.reclaiming=false;$('btnExit').disabled=true;
- send({t:'bye'});
+ /* explicit leave: partner auto-exits and the room closes for both */
+ send({t:'bye',reason:'explicit-leave'});
+ try{var ui=JSON.parse(localStorage.getItem('sawa-ui-state-v1')||'null');
+   if(ui){ui.cp=null;localStorage.setItem('sawa-ui-state-v1',JSON.stringify(ui));}}catch(e){}
  /* free our seat NOW and wait for it (max 3s) so re-entering with the
     same code is never blocked by our own stale seat */
  try{await Promise.race([firestoreLeave(),new Promise(r=>setTimeout(r,3000))]);}catch(e){}
- $('btnExit').disabled=false;cleanup(false,true);};
+ $('btnExit').disabled=false;cleanup(false,true);
+ setTimeout(()=>{showErr($('lobbyErr'),'خرجت، الغرفة اتقفلت عليكم انتوا الاتنين');},450);};
 window.addEventListener('pagehide',()=>cleanup(false,false)); // refresh/close: stop media, keep seat for rejoin
 /* ===== Chat ===== */
 function addChat(who,text){
@@ -2934,7 +2997,8 @@ cpRender();
   });
  });
  window.__sawaGameFullscreen={enter:enterGameFullscreen,exit:exitGameFullscreen,
-  entered:function(){return active;},real:function(){return !!fsElement();}};
+  entered:function(){return active;},real:function(){return !!fsElement();},
+  restoreLayout:function(){active=true;applyLayout();}};
 })();
 </script>
 
@@ -2992,6 +3056,240 @@ cpRender();
  }
  document.querySelectorAll('input[type="password"], #accPass').forEach(enhance);
  window.__sawaPasswordEye={enhance:enhance};
+})();
+</script>
+
+<script>
+/* ===== Exact UI-state restore after refresh (Mahmoud 2026-12-27:
+   «اعمل ريفريش ميحركنيش من النقطه اللي انا فيها ولا حتي مللي واحد») =====
+   Persists page, games tab, per-page scroll, games-card scroll,
+   pseudo-fullscreen layout and couple-game state, keyed to the account uid.
+   On load, once auth confirms the SAME account, returns to the exact
+   page/tab/scroll before revealing the app (anti-flash class in <head>).
+   Browser real fullscreen cannot auto-restore without a tap; the
+   pseudo-fullscreen layout is restored instead. Cleared on logout /
+   account switch; couple snapshot cleared on explicit room leave. */
+(function(){
+ var KEY='sawa-ui-state-v1';
+ var PAGES=['myworld','ourworld','watch','lottery','games','chat','partner','settings'];
+ var GAMES=['fight','kitchen','rope','memory','couple'];
+ try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}
+ function read(){try{var r=JSON.parse(localStorage.getItem(KEY)||'null');
+   if(r&&PAGES.indexOf(r.page)>=0&&r.uid)return r;}catch(e){}return null;}
+ function uid(){try{
+   if(typeof S!=='undefined'&&S.accountUid)return S.accountUid;
+   if(typeof firebase!=='undefined'&&firebase.auth){var u=firebase.auth().currentUser;
+     if(u&&!u.isAnonymous)return u.uid;}
+ }catch(e){}return '';}
+ function activePage(){var el=document.querySelector('.page.active');return el?el.id:'';}
+ function activeGame(){var b=document.querySelector('#gamesCard [data-game].sel');
+   return b?b.dataset.game:'fight';}
+ var state=read()||{page:'myworld',game:'fight',scroll:{},cardScroll:0,fs:false,cp:null,uid:''};
+ if(!state.scroll)state.scroll={};
+ var restoring=!!read();           /* a saved position is pending auth check */
+ var restored=false, manualNav=false, userScrolled=false, saveTimer=null;
+ var loadAt=Date.now();
+
+ function cpSnapshot(){
+  try{
+   if(typeof CP==='undefined')return null;
+   return {role:CP.role,peerRole:CP.peerRole,mode:CP.mode,rounds:CP.rounds,
+    idx:CP.idx,score:CP.score,phase:CP.phase,step:CP.step,q:CP.q,
+    answers:CP.answers,deadline:CP.deadline,myAnswer:CP.myAnswer,
+    lastGain:CP.lastGain,used:CP.used,deck:CP.deck,
+    isHost:(typeof S!=='undefined')?!!S.isHost:null,
+    roomCode:(typeof S!=='undefined'&&S.code)||''};
+  }catch(e){return null;}
+ }
+ function save(now){
+  var run=function(){
+   saveTimer=null;
+   var u=uid(); if(!u)return;                 /* only persist for a real account */
+   if(state.uid&&state.uid!==u){state={page:'myworld',game:'fight',scroll:{},cardScroll:0,fs:false,cp:null,uid:u};}
+   state.uid=u;
+   var pg=activePage();
+   if(pg&&pg!=='login'){
+     state.page=pg;
+     state.scroll[pg]=Math.round(window.scrollY||0);
+   }
+   state.game=activeGame();
+   var card=document.getElementById('gamesCard');
+   if(card)state.cardScroll=Math.round(card.scrollTop||0);
+   state.fs=document.body.classList.contains('fs-games');
+   var cp=cpSnapshot(); if(cp)state.cp=cp;
+   state.ts=Date.now();
+   try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
+  };
+  if(now){if(saveTimer)clearTimeout(saveTimer);run();}
+  else if(!saveTimer)saveTimer=setTimeout(run,120);
+ }
+ function clearAll(){try{localStorage.removeItem(KEY);}catch(e){}
+   state={page:'myworld',game:'fight',scroll:{},cardScroll:0,fs:false,cp:null,uid:''};
+   restoring=false;}
+ function applyScroll(){
+   var y=state.scroll[state.page]||0;
+   window.scrollTo(0,y);
+   var card=document.getElementById('gamesCard');
+   if(card&&state.page==='games')card.scrollTop=state.cardScroll||0;
+ }
+ function applyPosition(){
+   /* page + tab + fs layout, without triggering fullscreen request */
+   document.querySelectorAll('.page').forEach(function(p){
+     p.classList.toggle('active',p.id===state.page);});
+   var nav=document.getElementById('bottomNav');
+   if(nav){nav.classList.remove('hidden');
+     nav.querySelectorAll('[data-page]').forEach(function(b){
+       b.classList.toggle('active',b.dataset.page===state.page);});}
+   document.body.dataset.theme=state.page==='watch'?'cinema':
+     state.page==='games'?'dream':state.page==='chat'?'neon':'base';
+   if(state.page==='games'&&GAMES.indexOf(state.game)>=0){
+     document.querySelectorAll('#gamesCard [data-game]').forEach(function(b){
+       b.classList.toggle('sel',b.dataset.game===state.game);});
+     GAMES.forEach(function(g){var el=document.getElementById('game-'+g);
+       if(el)el.classList.toggle('hidden',g!==state.game);});
+     if(state.game==='fight'&&typeof drawFightLoop==='function')drawFightLoop();
+     if(state.game==='kitchen'&&typeof renderKitchen==='function')renderKitchen();
+     if(state.game==='rope'&&typeof startRopeLoop==='function')startRopeLoop();
+   }
+   if(state.fs&&state.page==='games'&&window.__sawaGameFullscreen&&
+      window.__sawaGameFullscreen.restoreLayout){
+     window.__sawaGameFullscreen.restoreLayout();
+   }
+   applyScroll();
+ }
+ function restoreCouple(){
+   var cp=state.cp; if(!cp||typeof CP==='undefined')return;
+   if(cp.phase==='lobby'&&(!cp.step||cp.step==='home'))return;
+   /* room game: only restore into the same room session */
+   var room=null; try{room=JSON.parse(localStorage.getItem('sawa-session')||'null');}catch(e){}
+   if(cp.roomCode&&(!room||room.code!==cp.roomCode))return;
+   CP.role=cp.role||CP.role; CP.peerRole=cp.peerRole||'';
+   CP.mode=cp.mode||'all'; CP.rounds=cp.rounds||6; CP.idx=cp.idx||0;
+   CP.score=cp.score||0; CP.phase=cp.phase||'lobby'; CP.step=cp.step||'home';
+   CP.q=cp.q||null; CP.answers=cp.answers||{host:null,guest:null};
+   CP.deadline=cp.deadline||0; CP.myAnswer=(cp.myAnswer===undefined?null:cp.myAnswer);
+   CP.lastGain=cp.lastGain||0; CP.used=cp.used||[]; CP.deck=cp.deck||{};
+   CP.needSync=true;
+   clearInterval(CP.timer);
+   if(CP.phase==='q'){
+     if(Date.now()>=CP.deadline){
+       /* time ran out while away: host reveals with locked answers;
+          guest waits for host state via sync-request */
+       if(cp.isHost&&typeof cpReveal==='function'){cpReveal();}
+       else if(typeof cpRender==='function')cpRender();
+     }else{
+       CP.timer=setInterval(function(){if(CP.phase==='q'){
+         if(typeof cpRender==='function')cpRender();
+         if(Date.now()>=CP.deadline&&cp.isHost&&typeof cpReveal==='function')cpReveal();
+       }},1000);
+       if(typeof cpRender==='function')cpRender();
+       /* solo bot game (no room): re-arm the bot answer */
+       if(!cp.roomCode&&CP.answers.guest===null){
+         setTimeout(function(){if(CP.phase==='q'&&CP.answers.guest===null&&CP.q){
+           CP.answers.guest=Math.floor(Math.random()*CP.q.opts.length);
+           if(typeof cpMaybeReveal==='function')cpMaybeReveal();}},1800+Math.random()*2500);
+       }
+     }
+   }else if(typeof cpRender==='function')cpRender();
+   /* host: partner resyncs from us on reconnect (couple-sync-request);
+      guest: existing sync timer + hello handler pull host state. */
+ }
+ function finishRestore(){
+   restored=true; restoring=false;
+   applyPosition(); restoreCouple(); applyScroll();
+   document.documentElement.classList.remove('sawa-restoring');
+   /* content height can grow as cards/images settle: re-pin scroll
+      briefly, unless the user starts scrolling themselves */
+   [100,300,700,1500].forEach(function(ms){
+     setTimeout(function(){if(!userScrolled&&!manualNav)applyScroll();},ms);});
+ }
+
+ /* --- wrap showPage: keep per-page scroll, block auto-yanks during restore --- */
+ var origShow=window.showPage;
+ if(typeof origShow==='function'){
+  window.showPage=function(id){
+   if(restoring&&id!=='login')id=state.page;         /* auth/room auto-nav */
+   else if(!manualNav&&restored&&Date.now()-loadAt<8000&&
+           (id==='ourworld'||id==='watch')&&state.page!==id&&
+           activePage()===state.page){
+     return; /* room/movie auto-navigation must not move him after refresh */
+   }
+   var cur=activePage();
+   if(cur&&cur!=='login'&&cur!==id)state.scroll[cur]=Math.round(window.scrollY||0);
+   origShow(id);
+   if(id!=='login'){
+     state.page=id;
+     window.scrollTo(0,state.scroll[id]||0);
+     save();
+   }
+  };
+ }
+
+ /* --- persist on every relevant change --- */
+ document.addEventListener('click',function(e){
+   var t=e.target; if(!t||!t.closest)return;
+   if(t.closest('#bottomNav [data-page]')||t.closest('[data-go]')||
+      t.closest('#games .game-card button')){
+     manualNav=true;
+   }
+   if(t.closest('#btnLogout')||t.closest('#uiLogout')){clearAll();return;}
+   if(t.closest('#btnExit')){state.cp=null;save(true);return;}
+   setTimeout(function(){save();},60);
+   setTimeout(function(){save();},400);   /* after smooth scrolls settle */
+ },true);
+ window.addEventListener('scroll',function(){
+   if(restoring)return;
+   var pg=activePage();
+   if(pg&&pg!=='login')state.scroll[pg]=Math.round(window.scrollY||0);
+   save();
+ },{passive:true});
+ document.addEventListener('scroll',function(e){
+   if(e.target&&e.target.id==='gamesCard'){state.cardScroll=Math.round(e.target.scrollTop||0);save();}
+ },true);
+ ['wheel','touchmove','keydown'].forEach(function(ev){
+   window.addEventListener(ev,function(){userScrolled=true;},{passive:true});});
+ window.addEventListener('pagehide',function(){save(true);});
+ document.addEventListener('visibilitychange',function(){
+   if(document.visibilityState==='hidden')save(true);});
+ /* couple state changes have no single hook: cheap change-check */
+ var lastCp='';
+ setInterval(function(){
+   var cp=cpSnapshot(); if(!cp)return;
+   var j=''; try{j=JSON.stringify(cp);}catch(e){}
+   if(j&&j!==lastCp){lastCp=j;save();}
+ },600);
+ /* fs layout toggles */
+ new MutationObserver(function(){if(!restoring)save();})
+   .observe(document.body,{attributes:true,attributeFilter:['class']});
+
+ /* --- auth gate: restore only for the same account --- */
+ var tries=0;
+ var iv=setInterval(function(){
+   tries++;
+   var u=uid();
+   if(u){
+     clearInterval(iv);
+     if(restoring&&state.uid===u){finishRestore();}
+     else if(restoring&&state.uid&&state.uid!==u){
+       clearAll(); document.documentElement.classList.remove('sawa-restoring');
+     }else{
+       restoring=false;
+       document.documentElement.classList.remove('sawa-restoring');
+       save();
+     }
+     /* watch for later account switch */
+     var lastUid=u;
+     setInterval(function(){var nu=uid();
+       if(nu&&nu!==lastUid){lastUid=nu;clearAll();state.uid=nu;save(true);}
+     },1500);
+   }else if(tries>35){ /* ~3.5s, no account: show login, keep state for its owner */
+     clearInterval(iv); restoring=false;
+     document.documentElement.classList.remove('sawa-restoring');
+   }
+ },100);
+
+ window.__sawaUiRestore={save:function(){save(true);},clear:clearAll,
+   state:function(){return state;}};
 })();
 </script>
 </body>
