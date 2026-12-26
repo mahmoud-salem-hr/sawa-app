@@ -548,6 +548,8 @@ document.addEventListener('click',e=>{
 
 <div id="room" class="hidden">
   <div class="card" id="roomHead">
+    <h2 id="roomTitle" style="justify-content:center;border-bottom:0;padding-bottom:0;margin-bottom:4px">الغرفة اتعملت ✅</h2>
+    <div id="roomWaitMsg" style="text-align:center;font-weight:800;color:var(--gold);margin-bottom:8px">مستني شريكك يدخل بالكود ده</div>
     <div class="bigcode" id="roomCodeShow"></div>
     <div class="row">
       <button class="ghost" id="btnCopyCode">انسخ الكود</button>
@@ -678,10 +680,12 @@ const S={peer:null,conn:null,isHost:false,code:'',myName:'',peerName:'',peerId:'
  myMovies:[],peerMovies:[],myPick:'',peerPick:'',avStream:null,avCall:null,watchCall:null,
  applyingRemote:false,streaming:false,receiving:false,watchStream:null,inWatchCall:null,leaving:false,remoteState:{duration:0,currentTime:0,paused:true,ts:0},
  partnerId:'',uid:'',peerUid:'',fbReady:false,inRoom:false,connectedOnce:false,joining:false,reconnecting:false,reconnectTries:0,reconnectTimer:null,joinTimer:null,lastSeen:0,lotteryBusy:false,hostIdRetries:0,byeReceived:false};
-function showErr(el,msg){el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',6000);}
+function showErr(el,msg){el.textContent=msg;el.style.display='block';if(el.id!=='lobbyErr')setTimeout(()=>el.style.display='none',6000);}
 function showOk(msg){const e=$('roomOk');e.textContent=msg;e.style.display='block';setTimeout(()=>e.style.display='none',3500);}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function send(obj){if(S.conn&&S.conn.open)S.conn.send(obj);}
+function sendReliable(obj){let tries=0;const attempt=()=>{if(S.conn&&S.conn.open){S.conn.send(obj);return;}
+ if(++tries<=20&&!S.leaving)setTimeout(attempt,500);};attempt();}
 try{S.myMovies=JSON.parse(localStorage.getItem('sawa-my-movies')||'[]');if(!Array.isArray(S.myMovies))S.myMovies=[];}catch(e){S.myMovies=[];}
 try{S.myPick=localStorage.getItem('sawa-my-pick')||'';}catch(e){}
 function saveMyPick(){try{localStorage.setItem('sawa-my-pick',S.myPick||'');}catch(e){}
@@ -738,7 +742,8 @@ function fbErrMsg(e){
  return 'مش عارفين نتحقق من الغرفة دلوقتي، اتأكد من النت وجرّب تاني';
 }
 async function createRoomFlow(){
- S.myName=$('myName').value.trim()||'أنا';S.isHost=true;
+ if(S.code&&S.isHost&&(S.inRoom||S.peer)){showRoomWaiting(!!S.peerName);return;}
+ S.myName=($('myName').value.trim()||'أنا').slice(0,80);S.isHost=true;$('lobbyErr').style.display='none';
  $('btnCreate').disabled=$('btnJoin').disabled=true;$('btnLobbyRetry').classList.add('hidden');
  lobbyStatus('بيعمل غرفة آمنة…');
  try{
@@ -750,11 +755,11 @@ async function createRoomFlow(){
      try{
        await db.runTransaction(async tx=>{
          const data={hostUid:S.uid,guestUid:null,hostName:S.myName,guestName:null,
-           status:'waiting',guestConfirmed:false,guestClaimAt:null,state:{hostPick:S.myPick||'',guestPick:''},
+           status:'waiting',guestConfirmed:false,guestClaimAt:null,state:{hostPick:(S.myPick||'').slice(0,200),guestPick:''},
            createdAt:firebase.firestore.FieldValue.serverTimestamp()};
          if(tx.create)tx.create(ref,data);else{const snap=await tx.get(ref);if(snap.exists)throw {code:'code-taken'};tx.set(ref,data);}
        });
-       lobbyStatus('');$('roomCodeShow').textContent=S.code;startPeer('sawa-room-'+S.code);return;
+       lobbyStatus('الغرفة اتعملت، بنجهز الاتصال…');showRoomWaiting(false);startPeer('sawa-room-'+S.code);return;
      }catch(e){if(!['code-taken','already-exists','permission-denied'].includes(e.code))throw e;}
    }
    throw {code:'code-taken'};
@@ -764,8 +769,10 @@ async function createRoomFlow(){
  }
 }
 async function joinRoomFlow(){
- S.myName=$('myName').value.trim()||'أنا';S.isHost=false;
- S.code=$('joinCode').value.trim().toUpperCase();
+ if(S.joining)return;
+ if(S.inRoom&&!S.isHost){showRoomWaiting(!!S.peerName);return;}
+ S.myName=($('myName').value.trim()||'أنا').slice(0,80);S.isHost=false;$('lobbyErr').style.display='none';
+ S.code=$('joinCode').value.replace(/[^a-z0-9]/gi,'').toUpperCase().slice(0,6);$('joinCode').value=S.code;
  if(S.code.length!==6){showErr($('lobbyErr'),'اكتب كود الغرفة ٦ حروف/أرقام');return;}
  $('btnCreate').disabled=$('btnJoin').disabled=true;$('btnLobbyRetry').classList.add('hidden');
  lobbyStatus('بيتحقق من الكود…');
@@ -784,11 +791,11 @@ async function joinRoomFlow(){
      data=snap.data();
      if(data.hostUid===S.uid||data.guestUid!==S.uid)throw {code:'room-full'};
    }else{
-     await ref.update({guestUid:S.uid,guestName:S.myName,status:'joining',guestConfirmed:false,guestClaimAt:firebase.firestore.FieldValue.serverTimestamp(),'state.guestPick':S.myPick||''});
+     await ref.update({guestUid:S.uid,guestName:S.myName,status:'joining',guestConfirmed:false,guestClaimAt:firebase.firestore.FieldValue.serverTimestamp(),'state.guestPick':(S.myPick||'').slice(0,200)});
      snap=await ref.get();data=snap.data();
    }
    if(data.state){S.peerPick=data.state.hostPick||'';}
-   lobbyStatus('');startPeer(null);
+   lobbyStatus('الكود صح، بيتصل بالغرفة…');showRoomWaiting(false);startPeer(null);
  }catch(e){
    $('btnCreate').disabled=$('btnJoin').disabled=false;lobbyStatus('');
    $('btnLobbyRetry').classList.remove('hidden');showErr($('lobbyErr'),fbErrMsg(e));
@@ -804,7 +811,7 @@ async function verifyMembership(){
      await db.runTransaction(async tx=>{
        const cur=await tx.get(ref);
        if(!cur.exists)tx.set(ref,{hostUid:S.uid,guestUid:null,hostName:S.myName,guestName:null,
-         status:'waiting',guestConfirmed:false,guestClaimAt:null,state:{hostPick:S.myPick||'',guestPick:''},
+         status:'waiting',guestConfirmed:false,guestClaimAt:null,state:{hostPick:(S.myPick||'').slice(0,200),guestPick:''},
          createdAt:firebase.firestore.FieldValue.serverTimestamp()});
      });
      return true;
@@ -828,17 +835,55 @@ async function firestoreLeave(){
 
 $('btnCreate').onclick=()=>{createRoomFlow();};
 $('btnJoin').onclick=()=>{joinRoomFlow();};
+$('joinCode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/[^a-z0-9]/gi,'').toUpperCase().slice(0,6);});
+$('joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoomFlow();});
 function lobbyStatus(msg){const e=$('lobbyStatus');if(!msg){e.style.display='none';return;}e.textContent=msg;e.style.display='block';}
+/* Room entry UX: creating/joining must land on a clear waiting/connected
+   screen (roomHead on the ourworld page), not just reveal a code in place.
+   lobbyStatus/lobbyErr/btnLobbyRetry are moved into ourworld by the UI
+   bridge; before that they sat in the hidden #engine and were invisible. */
+function roomPartnerLabel(){return S.partner?('«'+S.partner+'»'):'شريكك';}
+function showRoomWaiting(connected,navigate){
+ if(!S.code)return;
+ $('createCard').classList.add('hidden');$('joinCard').classList.add('hidden');
+ const rh=$('roomHead');rh.classList.remove('hidden');
+ $('roomCodeShow').textContent=S.code;
+ $('seatMe').textContent='🟢 '+(S.myName||'أنا');$('seatMe').classList.add('on');
+ if(connected){
+   $('roomTitle').textContent='انتوا سوا دلوقتي ✅';
+   $('roomWaitMsg').textContent=(S.peerName||'شريكك')+' دخل الغرفة — اختاروا فيلم أو لعبة من الشريط اللي تحت';
+   $('btnExit').textContent='اخرج واقفل المايك والكاميرا';
+ }else if(S.isHost){
+   $('roomTitle').textContent='الغرفة اتعملت ✅';
+   $('roomWaitMsg').textContent='مستني '+roomPartnerLabel()+' يدخل بالكود ده — ابعتهوله أو ابعت اللينك، وخليك فاتح الصفحة دي لحد ما يدخل';
+   $('btnExit').textContent='إلغاء الغرفة والخروج';
+ }else{
+   $('roomTitle').textContent='بيتصل بالغرفة…';
+   $('roomWaitMsg').textContent='الكود صح، مستني تأكيد صاحب الغرفة';
+   $('btnExit').textContent='اخرج من الغرفة';
+ }
+ if(navigate!==false&&document.body.classList.contains('authed')&&typeof showPage==='function'){
+   showPage('ourworld');
+   setTimeout(()=>{try{rh.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}},80);
+ }
+}
+function showLobbyCards(){
+ $('roomHead').classList.add('hidden');
+ $('createCard').classList.remove('hidden');$('joinCard').classList.remove('hidden');
+ $('btnCreate').disabled=$('btnJoin').disabled=false;
+ if(document.body.classList.contains('authed')&&typeof showPage==='function')showPage('ourworld');
+}
 function failJoin(msg){
- clearTimeout(S.joinTimer);S.joining=false;S.reconnecting=false;
+ clearTimeout(S.joinTimer);clearInterval(S.helloTimer);S.helloTimer=null;S.joining=false;S.reconnecting=false;
  if(!S.isHost&&!S.connectedOnce)firestoreLeave(); // release claimed seat so room is not phantom-full
  try{if(S.conn)S.conn.close();}catch(e){}
  try{if(S.peer)S.peer.destroy();}catch(e){}
- S.conn=null;S.peer=null;S.partnerId='';S.inRoom=false;
- $('room').classList.add('hidden');$('lobby').classList.remove('hidden');const bn2=document.getElementById('bottomNav');if(bn2)bn2.classList.add('hidden');
- $('btnCreate').disabled=$('btnJoin').disabled=false;
+ S.conn=null;S.peer=null;S.partnerId='';S.inRoom=false;S.code='';
+ $('room').classList.add('hidden');$('lobby').classList.remove('hidden');
+ showLobbyCards();
  $('btnLobbyRetry').classList.remove('hidden');
  lobbyStatus('');showErr($('lobbyErr'),msg);
+ setTimeout(()=>{try{$('lobbyErr').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}},80);
 }
 $('btnLobbyRetry').onclick=()=>{if(S.isHost)createRoomFlow();else joinRoomFlow();};
 $('btnRetryConn').onclick=()=>{$('btnRetryConn').classList.add('hidden');forceReconnect();};
@@ -854,12 +899,14 @@ function iceWatch(pc){
 }
 function startPeer(id){
  S.leaving=false;S.byeReceived=false;
- if(typeof Peer==='undefined'){showErr($('lobbyErr'),'النت ضعيف، حدّث الصفحة وجرّب تاني');return;}
+ if(typeof Peer==='undefined'){showLobbyCards();$('btnLobbyRetry').classList.remove('hidden');lobbyStatus('');showErr($('lobbyErr'),'النت ضعيف، حدّث الصفحة وجرّب تاني');return;}
  $('btnCreate').disabled=$('btnJoin').disabled=true;
  $('btnLobbyRetry').classList.add('hidden');
- if(!S.isHost&&!S.inRoom){S.joining=true;lobbyStatus('بيتصل بالغرفة '+S.code+'…');
+ if(!S.isHost&&!S.inRoom){S.joining=true;lobbyStatus('بيتصل بالغرفة '+S.code+'… خلي صاحبك فاتح التطبيق');
    clearTimeout(S.joinTimer);
-   S.joinTimer=setTimeout(()=>{if(S.joining)failJoin('الكود ده مش موجود، اتأكد منه وجرّب تاني');},12000);}
+   setTimeout(()=>{if(S.joining)lobbyStatus('لسه بيتصل بالغرفة '+S.code+'… اتأكد إن صاحبك فاتح التطبيق ومستني في الغرفة');},12000);
+   S.joinTimer=setTimeout(()=>{if(S.joining)failJoin('ما وصلناش للغرفة. اتأكد من الكود، وإن صاحبك فاتح التطبيق ومستني جواها، وجرّب تاني');},30000);}
+ if(S.peer&&!S.peer.destroyed){try{S.peer.destroy();}catch(e){}}
  S.peer=id?new Peer(id):new Peer();
  S.peer.on('open',()=>{
    S.hostIdRetries=0;
@@ -902,9 +949,10 @@ function startPeer(id){
  });
  S.peer.on('error',e=>{
    if(e.type==='unavailable-id'&&S.isHost){
-     if(S.reconnecting&&S.hostIdRetries<15){S.hostIdRetries++;showConnStatus('بنرجع بنفس الكود '+S.code+'…');
+     if(S.hostIdRetries<8){S.hostIdRetries++;showConnStatus('الكود محجوز لحظة من جلسة قديمة، بنحاول بنفس الكود '+S.code+'…');
        setTimeout(()=>{if(!S.leaving)startPeer('sawa-room-'+S.code);},3000);return;}
-     if(!S.inRoom){try{S.peer.destroy();}catch(x){}firestoreLeave().then(()=>createRoomFlow());return;}
+     if(!S.inRoom){const oldCode=S.code;try{S.peer.destroy();}catch(x){}S.peer=null;S.hostIdRetries=0;
+       firestoreLeave().then(()=>{S.code='';showErr($('lobbyErr'),'الكود '+oldCode+' ما نفعش، هنعمل غرفة بكود جديد — ابعت الكود الجديد لشريكك');createRoomFlow();});return;}
    }
    if(e.type==='peer-unavailable'&&!S.isHost){
      if(S.reconnecting){scheduleReconnect();return;}
@@ -968,13 +1016,20 @@ function forceReconnect(){
 window.addEventListener('online',()=>{
  if(S.inRoom&&!S.leaving&&!(S.conn&&S.conn.open)){S.reconnectTries=0;scheduleReconnect();}
 });
-function enterRoom(){const bn=document.getElementById('bottomNav');if(bn)bn.classList.remove('hidden');
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState!=='visible'||S.leaving)return;
+ if(S.peer&&S.peer.disconnected&&!S.peer.destroyed){try{S.peer.reconnect();}catch(e){}}
+ if(S.inRoom&&!(S.conn&&S.conn.open)&&!S.byeReceived){S.reconnectTries=0;scheduleReconnect();}
+});
+function enterRoom(connected){const bn=document.getElementById('bottomNav');if(bn)bn.classList.remove('hidden');
+ const wasInRoom=S.inRoom;
  S.inRoom=true;lobbyStatus('');try{localStorage.setItem('sawa-session',JSON.stringify({code:S.code,isHost:S.isHost,name:S.myName}));}catch(e){}
  $('lobby').classList.add('hidden');$('room').classList.remove('hidden');
  $('roomCodeShow').textContent=S.code;
  $('seatMe').textContent='🟢 '+S.myName;
  $('hpMeLabel').textContent=S.myName;$('hpPeerLabel').textContent='صاحبك';
  renderMovies();updateMovieSyncStatus();drawFightLoop();drawKitchen();startRopeLoop();const wc=document.getElementById('watchCard');if(wc)wc.classList.remove('hidden');
+ lobbyStatus('');showRoomWaiting(!!connected||!!S.peerName,!wasInRoom);
 }
 function wireConn(c){
  S.conn=c;S.partnerId=c.peer;S.lastSeen=Date.now();
@@ -984,6 +1039,7 @@ function wireConn(c){
    if(c.peerConnection)iceWatch(c.peerConnection);
    if(!S.isHost&&!S.inRoom)lobbyStatus('وصلنا للغرفة، مستني التأكيد…');
    send({t:'hello',name:S.myName,movies:S.myMovies,pick:S.myPick,uid:S.uid});
+   if(!S.isHost&&!S.connectedOnce){clearInterval(S.helloTimer);S.helloTimer=setInterval(()=>{if(S.inRoom||!S.joining){clearInterval(S.helloTimer);S.helloTimer=null;return;}if(S.conn&&S.conn.open)send({t:'hello',name:S.myName,movies:S.myMovies,pick:S.myPick,uid:S.uid});},4000);}
    if(!S.isHost){try{CP.needSync=true;}catch(e){}send({t:'couple-sync-request'});}
    syncMovies();send({t:'movies-request'});updateMovieSyncStatus();showOk('اتصلتوا ببعض ✅');
    if(S.avStream&&S.avStream.getTracks().some(t=>t.readyState==='live'))startAVCall(); // mic/cam opened before partner arrived
@@ -1027,8 +1083,8 @@ function verifyPartnerUid(uid){
    const expected=S.isHost?d.guestUid:d.hostUid;
    if(expected&&expected!==uid){
      showErr($('roomErr'),'الشخص المتصل مش عضو الغرفة، قفلنا الاتصال');
-     try{if(S.conn)S.conn.close();}catch(e){}
-     partnerLeft(false);
+     try{send({t:'join-rejected'});}catch(e){}
+     setTimeout(()=>{try{if(S.conn)S.conn.close();}catch(e){}partnerLeft(false);},350);
    }
  }).catch(()=>{});
  return true;
@@ -1036,6 +1092,7 @@ function verifyPartnerUid(uid){
 function onData(d){
  if(!d||!d.t)return;
  if(d.t==='ping')return;
+ if(d.t==='join-rejected'){if(!S.connectedOnce)failJoin('الغرفة دي فيها شريك تاني أو الكود قديم. اعملوا غرفة جديدة وادخلوا بالكود الجديد');return;}
  if(d.t==='room-full'){
    if(S.reconnecting){try{if(S.conn)S.conn.close();}catch(e){}S.conn=null;scheduleReconnect();}
    else if(!S.connectedOnce)failJoin('الغرفة مليانة، فيها اتنين خلاص');
@@ -1056,15 +1113,19 @@ function onData(d){
  if(d.t==='hello'){if(!verifyPartnerUid(d.uid))return;S.connectedOnce=true;S.reconnecting=false;S.reconnectTries=0;$('btnRetryConn').classList.add('hidden');S.peerName=d.name;S.peerMovies=d.movies||[];S.peerPick=d.pick||'';
    $('seatPeer').textContent='🟢 '+S.peerName;$('seatPeer').classList.add('on');
    $('hpPeerLabel').textContent=S.peerName;renderMovies();updateMovieSyncStatus();
-   send({t:'hello-ack',name:S.myName,movies:S.myMovies,pick:S.myPick,uid:S.uid});syncMovies();send({t:'movies-request'});
+   lobbyStatus('');showRoomWaiting(true,false);try{if(!S._helloToasted){S._helloToasted=true;toast(S.peerName+' دخل الغرفة ✅');}}catch(e){}
+   if(!S.isHost&&!S.inRoom){clearTimeout(S.joinTimer);clearInterval(S.helloTimer);S.helloTimer=null;S.joining=false;enterRoom(true);
+     $('seatPeer').textContent='🟢 '+S.peerName;$('seatPeer').classList.add('on');showRoomWaiting(true,false);}
+   sendReliable({t:'hello-ack',name:S.myName,movies:S.myMovies,pick:S.myPick,uid:S.uid});syncMovies();send({t:'movies-request'});
    updatePickStatus();maybeLottery();
    if(S.isHost)send({t:'kitchen',state:kitchen});
    if(S.avStream&&S.avStream.getTracks().some(t=>t.readyState==='live')&&!S.avCall)startAVCall();}
  else if(d.t==='hello-ack'){if(!verifyPartnerUid(d.uid))return;S.connectedOnce=true;try{firebase.firestore().collection('rooms').doc(S.code).update({guestConfirmed:true,status:'full'});}catch(e){}S.reconnecting=false;S.reconnectTries=0;
-   clearTimeout(S.joinTimer);S.joining=false;if(!S.inRoom)enterRoom();
+   clearTimeout(S.joinTimer);clearInterval(S.helloTimer);S.helloTimer=null;S.joining=false;if(!S.inRoom)enterRoom(true);
    $('btnRetryConn').classList.add('hidden');S.peerName=d.name;S.peerMovies=d.movies||[];S.peerPick=d.pick||'';
    $('seatPeer').textContent='🟢 '+S.peerName;$('seatPeer').classList.add('on');
-   $('hpPeerLabel').textContent=S.peerName;renderMovies();updateMovieSyncStatus();syncMovies();updatePickStatus();maybeLottery();}
+   $('hpPeerLabel').textContent=S.peerName;renderMovies();updateMovieSyncStatus();syncMovies();updatePickStatus();maybeLottery();
+   lobbyStatus('');showRoomWaiting(true,false);}
  else if(d.t==='movies'){S.peerMovies=Array.isArray(d.list)?d.list:[];renderMovies();updateMovieSyncStatus();}
  else if(d.t==='movies-request'){syncMovies();}
  else if(d.t==='pick'){S.peerPick=d.title;updatePickStatus();maybeLottery();}
@@ -1348,6 +1409,7 @@ function partnerLeft(dropped){
  try{if(!dropped){clearInterval(CP.timer);CP.phase='lobby';CP.step='home';CP.myAnswer=null;CP.peerRole='';CP.needSync=true;cpRender();cpHideBanner();}}catch(e){}
  try{toast(dropped?'الاتصال قطع… بنحاول نرجع':'صاحبك خرج من الغرفة');}catch(e){}
  if(dropped&&!S.byeReceived)$('seatPeer').textContent='الاتصال قطع… بنحاول نرجع';
+ if(S.inRoom&&S.code)showRoomWaiting(false,false);
 }
 function cleanup(sendBye,returnHome){
  if(S.leaving)return;S.leaving=true;
@@ -1368,9 +1430,10 @@ function cleanup(sendBye,returnHome){
    S.conn=null;S.peer=null;S.peerId='';S.partnerId='';S.peerName='';S.peerMovies=[];S.peerPick='';
    S.inRoom=false;S.connectedOnce=false;S.reconnecting=false;clearTimeout(S.reconnectTimer);S.reconnectTimer=null;
    if(returnHome){
-     $('room').classList.add('hidden');$('lobby').classList.remove('hidden');const bn2=document.getElementById('bottomNav');if(bn2)bn2.classList.add('hidden');
-     $('btnCreate').disabled=$('btnJoin').disabled=false;
+     $('room').classList.add('hidden');$('lobby').classList.remove('hidden');
      $('seatPeer').textContent='مستني صاحبك…';$('seatPeer').classList.remove('on');
+     $('roomCodeShow').textContent='';S.code='';
+     lobbyStatus('');showLobbyCards();
    }
  };
  if(returnHome)setTimeout(finish,300);else finish(); // small delay lets 'bye' flush on button exit
@@ -2072,7 +2135,8 @@ const $=id=>document.getElementById(id);
 let authed=false;
 // move real engine cards into UI pages, remove dummy panels they replace
 const move=(id,page)=>{const el=$(id),pg=$(page);if(el&&pg){el.classList.remove('hidden');pg.appendChild(el);}};
-move('createCard','ourworld');move('joinCard','ourworld');move('roomHead','ourworld');
+move('createCard','ourworld');move('joinCard','ourworld');move('lobbyStatus','ourworld');move('lobbyErr','ourworld');move('btnLobbyRetry','ourworld');move('roomHead','ourworld');
+$('roomHead').classList.add('hidden');$('btnLobbyRetry').classList.add('hidden');$('lobbyStatus').style.display='none';
 move('watchCard','watch');move('moviesCard','lottery');move('gamesCard','games');move('chatCard','chat');/* accountCard stays in hidden engine: settings uses new UI only */
 document.querySelectorAll('.movie-queue,.chat-messages').forEach(e=>e.remove());
 // hide duplicate dummy controls in watch/chat/settings (real cards below them work)
@@ -2264,7 +2328,7 @@ document.addEventListener('click',e=>{
 const uiName=$('uiSetName');
 if(uiName)uiName.addEventListener('change',()=>{const v=uiName.value.trim();if(v){$('setName').value=v;$('btnSetName').click();document.querySelector('.profile-name').textContent=v;}});
 // language: full UI translation AR<->EN (text nodes + attributes, originals kept for exact restore)
-const DICT={"الرئيسية": "Home", "اللغة": "Language", "م": "M", "ح": "H", "ملف الحساب": "Account profile", "حسابي": "My account", "مش مجرد تطبيق.": "Not just an app.", "دي مساحتكم سوا.": "This is your space, together.", "عالم شخصي ليك، وعالم مشترك ليكم. أفلام، لعب، وكلام — في تجربة واحدة معمولة عشان تجمعكم.": "A personal world for you, and a shared world for both of you. Movies, games, and talk — in one experience made to bring you together.", "أهلًا بعودتك": "Welcome back", "سجّل دخولك وافتح عالمك.": "Sign in and open your world.", "اسم المستخدم": "Username", "كلمة المرور": "Password", "تذكرني — ادخلني على طول المرة الجاية": "Remember me — sign me in automatically next time", "دخول إلى SAWA": "Enter SAWA", "نسيت كلمة المرور؟": "Forgot password?", "إنشاء حساب جديد": "Create a new account", "جلسة خاصة وآمنة — التجربة الكاملة للحسابات المسجلة": "A private, secure session — the full experience is for registered accounts", "حسابك": "Your account", "⚙️ الإعدادات": "⚙️ Settings", "مساحتك.": "Your space.", "اختياراتك.": "Your choices.", "هنا تبدأ تجربتك الشخصية. حسابك، تفضيلاتك، والطريق لعالمكم المشترك.": "Your personal experience starts here. Your account, your preferences, and the way to your shared world.", "افتح عالمنا": "Open our world", "إعدادات حسابك": "Account settings", "ملفك الشخصي": "Your profile", "مساحتك الخاصة": "Your private space", "الاسم والصورة واللغة وتفضيلات الحساب.": "Name, photo, language, and account preferences.", "إدارة الحساب": "Manage account", "رابط ثابت": "Fixed link", "شريكك في SAWA": "Your partner in SAWA", "شريك واحد في الوقت نفسه، وعلاقة مستقلة عن الغرفة.": "One partner at a time, in a relationship independent of the room.", "عرض الشريك": "View partner", "اختصاراتك": "Your shortcuts", "غرفة المشاهدة": "Watch room", "ارجعوا للفيلم وشغّلوا لحظتكم.": "Get back to the movie and start your moment.", "افتح المشاهدة": "Open Watch", "اختيار بالقرعة": "Pick by lottery", "سيبوا الاختيار للحظ من قائمتكم.": "Leave the choice to luck, from your list.", "ابدأوا القرعة": "Start the lottery", "مساحة اللعب": "Play space", "أربع ألعابكم الحالية في مكان واحد.": "Your four current games in one place.", "افتح الألعاب": "Open Games", "عالمكم المشترك.": "Your shared world.", "مساحة ثابتة تجمعكم، سواء كنتم داخل غرفة أو خارجها.": "A permanent space that brings you together, in a room or outside it.", "مساحة الشريكين": "The partners’ space", "كل حاجة": "Everything", "بتحلى سوا.": "is sweeter together.", "اختاروا فيلم، العبوا جولة، أو افتحوا كلامكم. كل ده من مكان واحد.": "Pick a movie, play a round, or open your chat. All from one place.", "ابدأوا المشاهدة": "Start watching", "افتحوا الشات": "Open chat", "مساحتكم": "Your space", "قائمة أفلامنا": "Our movie list", "القائمة المشتركة بين الحسابين": "The list shared between both accounts", "ألعابنا": "Our games", "ألعاب موجودة في التطبيق": "Games available in the app", "كلامنا": "Our chat", "مساحة التواصل الخاصة": "Your private communication space", "ابدأوا من هنا": "Start here", "سينما هادية": "Calm cinema", "شاشة مشاهدة مصممة عشان تركزوا في الفيلم.": "A watch screen designed so you can focus on the movie.", "المشاهدة": "Watch", "الاختيار عليكم؟": "Can’t decide?", "خلّوا القرعة تختار من القائمة.": "Let the lottery pick from the list.", "القرعة": "Lottery", "جولة لعب": "A game round", "ادخلوا على الألعاب المتاحة.": "Jump into the available games.", "اللعب": "Games", "الفيلم هو الحكاية.": "The movie is the story.", "واجهة سينمائية هادئة؛ أقل عناصر ممكنة وأكبر مساحة للمشاهدة.": "A calm cinematic interface; as few elements as possible and the largest space for watching.", "حالة الاتصال": "Connection status", "اختاروا فيلمكم": "Pick your movie", "أضيفوا فيلمًا إلى القائمة المشتركة أو اختاروا واحدًا موجودًا بالفعل.": "Add a movie to the shared list, or pick one that is already there.", "اسم الفيلم": "Movie name", "ضيف الفيلم من موبايلك": "Add the movie from your phone", "سيبوها للحظ.": "Leave it to luck.", "قرعة مشتركة تختار من قائمة أفلامكم الحالية.": "A shared lottery that picks from your current movie list.", "نتيجة واحدة للطرفين": "One result for both of you", "اختيار الليلة": "Tonight’s pick", "مستعدين للاختيار؟": "Ready to pick?", "النتيجة واحدة للطرفين.": "The result is the same for both of you.", "قائمة أفلامكم": "Your movie list", "قائمتكم المشتركة.": "Your shared list.", "قائمتكم تحت": "Your list is below", "ضيفوا أفلامكم واختاروا، والقرعة تحسمها بينكم": "Add your movies and pick; the lottery will settle it between you", "مشترك": "Shared", "اللعب بطريقتكم.": "Play your way.", "مساحة خفيفة وحالمة لخمس ألعاب تلعبوها سوا.": "A light, dreamy space for four games to play together.", "خناقة الستيك مان": "Stickman fight", "لكمة وشلوت وصد وزوغان — مين هيوقع التاني الأول؟": "Punch, kick, block, and dodge — who knocks the other down first?", "فتح اللعبة": "Open game", "مطبخ سوا": "SAWA kitchen", "نفذوا الطلبات سوا، مكون ورا مكون، قبل ما النقط تقل.": "Complete orders together, ingredient by ingredient, before points drop.", "قردين وحبل": "Two monkeys & a rope", "انت وشريكك مربوطين بحبل — اسحب واطلق، وتأرجحوا سوا لحد العلم.": "You and your partner are tied by a rope — drag, launch, and swing together to the flag.", "اسحب قردك لورا وسيّبه عشان يطير 🐒": "Drag your monkey back and release to launch 🐒", "ابدأ من الأول": "Start over", "وصلتوا للعلم سوا! 🏆": "You reached the flag together! 🏆", "لعبة الذاكرة": "Memory game", "بص على الترتيب وكرره — كل مستوى أصعب من اللي قبله.": "Watch the sequence and repeat it — each level is harder than the last.", "كل جولة ليها حكاية.": "Every round has a story.", "نتائجكم ومزامنتكم شغالة بين الجهازين لحظة بلحظة.": "Your results and sync work between both devices moment by moment.", "المسافة مش في الكلام.": "Distance is not in the talking.", "شات مستقبلي بتوهج خفيف، وقراءة مريحة من غير زحمة.": "A futuristic chat with a soft glow, and comfortable reading without clutter.", "ش": "P", "الشريك": "Partner", "شريكك": "Your partner", "المحادثة الخاصة بين الحسابين.": "The private conversation between both accounts.", "المحادثة": "Conversation", "محادثتكم الخاصة": "Your private conversation", "إرسال": "Send", "شريكك في SAWA.": "Your partner in SAWA.", "علاقة ثابتة بين حسابين، مستقلة عن الغرفة المؤقتة.": "A fixed relationship between two accounts, independent of the temporary room.", "حالة الارتباط": "Link status", "لسه مفيش شريك ثابت": "No fixed partner yet", "صورة واسم وحالة الشراكة من شريكك.": "Photo, name, and partnership status from your partner.", "افتحوا عالمكم": "Open your world", "فك الارتباط": "Unlink", "إدارة الشراكة": "Manage partnership", "ابعت طلب شراكة أو اقبل طلب جايلك.": "Send a partnership request, or accept one sent to you.", "ابعت طلب شراكة": "Send partnership request", "شريك واحد": "One partner", "مساحتكم الدائمة لا تنتهي عند الخروج من الغرفة.": "Your permanent space does not end when you leave the room.", "فتح العالم المشترك": "Open the shared world", "إدارة الارتباط": "Manage the link", "فك الارتباط يحتاج تأكيدًا واضحًا، وبعده يمكن ربط شريك جديد.": "Unlinking needs a clear confirmation; after that you can link a new partner.", "إعدادات الارتباط": "Link settings", "إعدادات عالمك.": "Your world settings.", "تحكم في حسابك وتجربتك من مكان واحد.": "Control your account and experience from one place.", "الحساب الشخصي": "Profile", "اللغة والمظهر": "Language & appearance", "الشريك الثابت": "Fixed partner", "الأمان والجلسة": "Security & session", "بيانات الحساب": "Account details", "الاسم الظاهر": "Display name", "الاسم الذي يظهر للشريك داخل التطبيق، ولا يغيّر Username.": "The name your partner sees in the app; it does not change your username.", "حفظ": "Save", "صورة الحساب": "Account photo", "تظهر في ملفك وعالمكم المشترك.": "Shown on your profile and in your shared world.", "تغيير الصورة": "Change photo", "لغة التطبيق": "App language", "عربية RTL أو English LTR بشكل كامل.": "Arabic RTL or English LTR, fully.", "العربية": "Arabic", "حساب واحد فقط في الوقت نفسه.": "Only one account at a time.", "إدارة الشريك": "Manage partner", "تسجيل الخروج": "Log out", "إنهاء الجلسة وتنظيف بيانات الحساب من الواجهة.": "End the session and clear account data from the interface.", "الإعدادات": "Settings", "🎬 سوا": "🎬 SAWA", "ليلتنا سوا 🍿": "Our night, together 🍿", "👤 حسابي": "👤 My account", "دخول كضيف — اعمل حساب عشان أفلامك وصورتك يتحفظوا": "Guest mode — create an account so your movies and photo are saved", "دخول": "Sign in", "حساب جديد": "New account", "🖼️ حط صورتك": "🖼️ Add your photo", "خروج من الحساب": "Log out of account", "حفظ الاسم": "Save name", "🖼️ غيّر صورتك": "🖼️ Change your photo", "🌐 اللغة: عربي / English": "🌐 Language: Arabic / English", "💞 ابعت طلب شراكة": "💞 Send partnership request", "ادخل كضيف من غير حساب": "Enter as guest without an account", "عالمي": "My world", "عالمنا": "Our world", "ليلتكم تبدأ هنا": "Your night starts here", "اعمل غرفة جديدة": "Create a new room", "أو صاحبك عمل الغرفة؟": "Or did your partner create the room?", "ادخل الغرفة": "Join the room", "إعادة محاولة الاتصال": "Retry connection", "انسخ الكود": "Copy code", "انسخ اللينك": "Copy link", "أنا": "Me", "مستني صاحبك…": "Waiting for your partner…", "اخرج واقفل المايك والكاميرا": "Leave and turn off mic & camera", "أفلامنا": "Our movies", "مستني صاحبك": "Waiting for your partner", "اختار فيلم أو أكتر من موبايلك، هيتضافوا للقائمة وتقدر تشغّلهم وتبعتهم لشريكك. الملف بيقعد على موبايلك ومبيترفعش.": "Pick one or more movies from your phone; they will be added to the list and you can play them and send them to your partner. The file stays on your phone and is not uploaded.", "ضيف بالاسم": "Add by name", "دوس على فيلم من اللي فوق عشان تختاره": "Tap a movie above to pick it", "قرعة جديدة": "New lottery", "نتفرج سوا": "Watch together", "شغّل الصوت": "Turn sound on", "شغّل المايك": "Turn mic on", "شغّل الكاميرا": "Turn camera on", "كبّر": "Full screen", "اختار الفيلم من موبايلك": "Pick the movie from your phone", "شغّل عندي وابعتله": "Play on mine and send it to them", "ابعت": "Send", "خناقة": "Fight", "مطبخ": "Kitchen", "الحبل": "Rope", "ذاكرة": "Memory", "لكمة": "Punch", "شلوت": "Kick", "صد": "Block", "زوغان": "Dodge", "جولة جديدة": "New round", "النقط: 0": "Points: 0", "دوس ابدأ وبص على الترتيب": "Tap start and watch the sequence", "ابدأ": "Start", "اللغة / Language": "Language / اللغة", "صورتك": "Your photo", "اكتب اسم الفيلم هنا": "Type the movie name here", "اكتب رسالة…": "Type a message…", "اسم مستخدم الشريك": "Partner username", "اسمك": "Your name", "التنقل الرئيسي": "Main navigation", "كلمة السر": "Password", "غيّر اسمك": "Change your name", "اسم الشريك الثابت (يوزر)": "Fixed partner username", "أو اكتب اسم فيلم": "Or type a movie name", "تشغيل أو إيقاف": "Play or pause", "رجوع 10 ثواني": "Back 10 seconds", "شريط الفيلم": "Movie seek bar", "تقديم 10 ثواني": "Forward 10 seconds", "ملء الشاشة": "Full screen", "اكتب…": "Type…", "اقفل المايك": "Turn mic off", "اقفل الكاميرا": "Turn camera off", "بيطلب الإذن…": "Asking for permission…", "اختار حركتك: لكمة، شلوت، صد أو زوغان": "Pick your move: punch, kick, block, or dodge", "اخترت حركتك…": "You picked your move…", "اختار حركتك الجاية": "Pick your next move", "🏆 وين! كسبت": "🏆 Win! You won", "لوز… خسرت": "Lose… you lost", "تعادل!": "Draw!", "صاحبك": "Your partner", "البوت 🤖": "The bot 🤖", "▶ شغّل": "▶ Play", "ابعتله": "Send it", "اختار الملف": "Pick the file", "مرتبط بـ": "Linked to", "ابعت طلب شراكة أو اقبل طلب جايلك": "Send a partnership request, or accept one sent to you", "ضيفوا أفلام الأول من قائمة أفلامنا تحت": "Add movies first from our movie list below", "اختار فيلمك من القائمة تحت، ولما شريكك يختار هتطلع النتيجة سوا": "Pick your movie from the list below; when your partner picks, the result appears for both of you", "اكتب اسم المستخدم وكلمة المرور الأول": "Type your username and password first", "اكتب اسم المستخدم وكلم محمود يعملك باسورد جديد": "Type your username and ask Mahmoud to make you a new password", "اختار ملف فيديو من موبايلك": "Pick a video file from your phone", "هيتبعت لصاحبك أول ما يدخل الغرفة": "It will be sent to your partner as soon as they join the room", "مستني صاحبك يدخل الأول": "Waiting for your partner to join first", "اختار الفيلم من موبايلك الأول": "Pick the movie from your phone first", "بتبث الفيلم لصاحبك 📡": "Streaming the movie to your partner 📡", "صورتك اتحفظت ✅": "Your photo is saved ✅", "لسه مخترتش": "You have not picked yet", "مستني صاحبك يختار": "Waiting for your partner to pick", "طلب خلص! +10 🍔": "Order done! +10 🍔", "🏆 وين! وصلت الأول": "🏆 Win! You arrived first", "لوز… هو وصل الأول": "Lose… they arrived first", "بص على الترتيب…": "Watch the sequence…", "كرر الترتيب 👆": "Repeat the sequence 👆", "طلبت البدء من صاحبك…": "You asked your partner to start…", "سجل دخول الأول": "Sign in first", "عندك شريك ثابت خلاص، فك الارتباط الأول لو عايز تغيّر": "You already have a fixed partner; unlink first if you want to change", "اكتب اسم مستخدم الشريك": "Type the partner username", "مش هينفع تبقى شريك نفسك 😄": "You cannot be your own partner 😄", "الحساب ده مش متسجل": "This account is not registered", "الشخص ده عنده شريك ثابت خلاص": "This person already has a fixed partner", "هو بعتلك طلب أصلاً، اقبله من تحت 👇": "They already sent you a request; accept it below 👇", "عندك شريك ثابت خلاص": "You already have a fixed partner", "الشخص ده بقى عنده شريك خلاص": "This person now has a partner", "الطلب ده مش موجود أو اتلغى": "This request does not exist or was cancelled", "بقيتوا شركاء ثابتين 💞": "You are now fixed partners 💞", "رفضت الطلب": "You rejected the request", "اتلغى الطلب": "The request was cancelled", "اتفك الارتباط، تقدر تبعت طلب لشريك جديد": "Unlinked; you can send a request to a new partner", "الشراكة لسه مش مفعّلة، جرّب تاني بعد شوية": "Partnership is not activated yet; try again in a bit", "اقبل ✅": "Accept ✅", "ارفض": "Reject", "الغي الطلب": "Cancel request", "وين 🏆": "Win 🏆", "لوز": "Lose", "صاحبك خرج": "Your partner left", "الاتصال قطع… بنحاول نرجع": "Connection dropped… trying to reconnect"};
+const DICT={"الغرفة اتعملت ✅": "Room created ✅", "انتوا سوا دلوقتي ✅": "You are together now ✅", "بيتصل بالغرفة…": "Connecting to the room…", "إلغاء الغرفة والخروج": "Cancel room and leave", "اخرج من الغرفة": "Leave the room", "مستني شريكك يدخل بالكود ده": "Waiting for your partner to join with this code", "الرئيسية": "Home", "اللغة": "Language", "م": "M", "ح": "H", "ملف الحساب": "Account profile", "حسابي": "My account", "مش مجرد تطبيق.": "Not just an app.", "دي مساحتكم سوا.": "This is your space, together.", "عالم شخصي ليك، وعالم مشترك ليكم. أفلام، لعب، وكلام — في تجربة واحدة معمولة عشان تجمعكم.": "A personal world for you, and a shared world for both of you. Movies, games, and talk — in one experience made to bring you together.", "أهلًا بعودتك": "Welcome back", "سجّل دخولك وافتح عالمك.": "Sign in and open your world.", "اسم المستخدم": "Username", "كلمة المرور": "Password", "تذكرني — ادخلني على طول المرة الجاية": "Remember me — sign me in automatically next time", "دخول إلى SAWA": "Enter SAWA", "نسيت كلمة المرور؟": "Forgot password?", "إنشاء حساب جديد": "Create a new account", "جلسة خاصة وآمنة — التجربة الكاملة للحسابات المسجلة": "A private, secure session — the full experience is for registered accounts", "حسابك": "Your account", "⚙️ الإعدادات": "⚙️ Settings", "مساحتك.": "Your space.", "اختياراتك.": "Your choices.", "هنا تبدأ تجربتك الشخصية. حسابك، تفضيلاتك، والطريق لعالمكم المشترك.": "Your personal experience starts here. Your account, your preferences, and the way to your shared world.", "افتح عالمنا": "Open our world", "إعدادات حسابك": "Account settings", "ملفك الشخصي": "Your profile", "مساحتك الخاصة": "Your private space", "الاسم والصورة واللغة وتفضيلات الحساب.": "Name, photo, language, and account preferences.", "إدارة الحساب": "Manage account", "رابط ثابت": "Fixed link", "شريكك في SAWA": "Your partner in SAWA", "شريك واحد في الوقت نفسه، وعلاقة مستقلة عن الغرفة.": "One partner at a time, in a relationship independent of the room.", "عرض الشريك": "View partner", "اختصاراتك": "Your shortcuts", "غرفة المشاهدة": "Watch room", "ارجعوا للفيلم وشغّلوا لحظتكم.": "Get back to the movie and start your moment.", "افتح المشاهدة": "Open Watch", "اختيار بالقرعة": "Pick by lottery", "سيبوا الاختيار للحظ من قائمتكم.": "Leave the choice to luck, from your list.", "ابدأوا القرعة": "Start the lottery", "مساحة اللعب": "Play space", "أربع ألعابكم الحالية في مكان واحد.": "Your four current games in one place.", "افتح الألعاب": "Open Games", "عالمكم المشترك.": "Your shared world.", "مساحة ثابتة تجمعكم، سواء كنتم داخل غرفة أو خارجها.": "A permanent space that brings you together, in a room or outside it.", "مساحة الشريكين": "The partners’ space", "كل حاجة": "Everything", "بتحلى سوا.": "is sweeter together.", "اختاروا فيلم، العبوا جولة، أو افتحوا كلامكم. كل ده من مكان واحد.": "Pick a movie, play a round, or open your chat. All from one place.", "ابدأوا المشاهدة": "Start watching", "افتحوا الشات": "Open chat", "مساحتكم": "Your space", "قائمة أفلامنا": "Our movie list", "القائمة المشتركة بين الحسابين": "The list shared between both accounts", "ألعابنا": "Our games", "ألعاب موجودة في التطبيق": "Games available in the app", "كلامنا": "Our chat", "مساحة التواصل الخاصة": "Your private communication space", "ابدأوا من هنا": "Start here", "سينما هادية": "Calm cinema", "شاشة مشاهدة مصممة عشان تركزوا في الفيلم.": "A watch screen designed so you can focus on the movie.", "المشاهدة": "Watch", "الاختيار عليكم؟": "Can’t decide?", "خلّوا القرعة تختار من القائمة.": "Let the lottery pick from the list.", "القرعة": "Lottery", "جولة لعب": "A game round", "ادخلوا على الألعاب المتاحة.": "Jump into the available games.", "اللعب": "Games", "الفيلم هو الحكاية.": "The movie is the story.", "واجهة سينمائية هادئة؛ أقل عناصر ممكنة وأكبر مساحة للمشاهدة.": "A calm cinematic interface; as few elements as possible and the largest space for watching.", "حالة الاتصال": "Connection status", "اختاروا فيلمكم": "Pick your movie", "أضيفوا فيلمًا إلى القائمة المشتركة أو اختاروا واحدًا موجودًا بالفعل.": "Add a movie to the shared list, or pick one that is already there.", "اسم الفيلم": "Movie name", "ضيف الفيلم من موبايلك": "Add the movie from your phone", "سيبوها للحظ.": "Leave it to luck.", "قرعة مشتركة تختار من قائمة أفلامكم الحالية.": "A shared lottery that picks from your current movie list.", "نتيجة واحدة للطرفين": "One result for both of you", "اختيار الليلة": "Tonight’s pick", "مستعدين للاختيار؟": "Ready to pick?", "النتيجة واحدة للطرفين.": "The result is the same for both of you.", "قائمة أفلامكم": "Your movie list", "قائمتكم المشتركة.": "Your shared list.", "قائمتكم تحت": "Your list is below", "ضيفوا أفلامكم واختاروا، والقرعة تحسمها بينكم": "Add your movies and pick; the lottery will settle it between you", "مشترك": "Shared", "اللعب بطريقتكم.": "Play your way.", "مساحة خفيفة وحالمة لخمس ألعاب تلعبوها سوا.": "A light, dreamy space for four games to play together.", "خناقة الستيك مان": "Stickman fight", "لكمة وشلوت وصد وزوغان — مين هيوقع التاني الأول؟": "Punch, kick, block, and dodge — who knocks the other down first?", "فتح اللعبة": "Open game", "مطبخ سوا": "SAWA kitchen", "نفذوا الطلبات سوا، مكون ورا مكون، قبل ما النقط تقل.": "Complete orders together, ingredient by ingredient, before points drop.", "قردين وحبل": "Two monkeys & a rope", "انت وشريكك مربوطين بحبل — اسحب واطلق، وتأرجحوا سوا لحد العلم.": "You and your partner are tied by a rope — drag, launch, and swing together to the flag.", "اسحب قردك لورا وسيّبه عشان يطير 🐒": "Drag your monkey back and release to launch 🐒", "ابدأ من الأول": "Start over", "وصلتوا للعلم سوا! 🏆": "You reached the flag together! 🏆", "لعبة الذاكرة": "Memory game", "بص على الترتيب وكرره — كل مستوى أصعب من اللي قبله.": "Watch the sequence and repeat it — each level is harder than the last.", "كل جولة ليها حكاية.": "Every round has a story.", "نتائجكم ومزامنتكم شغالة بين الجهازين لحظة بلحظة.": "Your results and sync work between both devices moment by moment.", "المسافة مش في الكلام.": "Distance is not in the talking.", "شات مستقبلي بتوهج خفيف، وقراءة مريحة من غير زحمة.": "A futuristic chat with a soft glow, and comfortable reading without clutter.", "ش": "P", "الشريك": "Partner", "شريكك": "Your partner", "المحادثة الخاصة بين الحسابين.": "The private conversation between both accounts.", "المحادثة": "Conversation", "محادثتكم الخاصة": "Your private conversation", "إرسال": "Send", "شريكك في SAWA.": "Your partner in SAWA.", "علاقة ثابتة بين حسابين، مستقلة عن الغرفة المؤقتة.": "A fixed relationship between two accounts, independent of the temporary room.", "حالة الارتباط": "Link status", "لسه مفيش شريك ثابت": "No fixed partner yet", "صورة واسم وحالة الشراكة من شريكك.": "Photo, name, and partnership status from your partner.", "افتحوا عالمكم": "Open your world", "فك الارتباط": "Unlink", "إدارة الشراكة": "Manage partnership", "ابعت طلب شراكة أو اقبل طلب جايلك.": "Send a partnership request, or accept one sent to you.", "ابعت طلب شراكة": "Send partnership request", "شريك واحد": "One partner", "مساحتكم الدائمة لا تنتهي عند الخروج من الغرفة.": "Your permanent space does not end when you leave the room.", "فتح العالم المشترك": "Open the shared world", "إدارة الارتباط": "Manage the link", "فك الارتباط يحتاج تأكيدًا واضحًا، وبعده يمكن ربط شريك جديد.": "Unlinking needs a clear confirmation; after that you can link a new partner.", "إعدادات الارتباط": "Link settings", "إعدادات عالمك.": "Your world settings.", "تحكم في حسابك وتجربتك من مكان واحد.": "Control your account and experience from one place.", "الحساب الشخصي": "Profile", "اللغة والمظهر": "Language & appearance", "الشريك الثابت": "Fixed partner", "الأمان والجلسة": "Security & session", "بيانات الحساب": "Account details", "الاسم الظاهر": "Display name", "الاسم الذي يظهر للشريك داخل التطبيق، ولا يغيّر Username.": "The name your partner sees in the app; it does not change your username.", "حفظ": "Save", "صورة الحساب": "Account photo", "تظهر في ملفك وعالمكم المشترك.": "Shown on your profile and in your shared world.", "تغيير الصورة": "Change photo", "لغة التطبيق": "App language", "عربية RTL أو English LTR بشكل كامل.": "Arabic RTL or English LTR, fully.", "العربية": "Arabic", "حساب واحد فقط في الوقت نفسه.": "Only one account at a time.", "إدارة الشريك": "Manage partner", "تسجيل الخروج": "Log out", "إنهاء الجلسة وتنظيف بيانات الحساب من الواجهة.": "End the session and clear account data from the interface.", "الإعدادات": "Settings", "🎬 سوا": "🎬 SAWA", "ليلتنا سوا 🍿": "Our night, together 🍿", "👤 حسابي": "👤 My account", "دخول كضيف — اعمل حساب عشان أفلامك وصورتك يتحفظوا": "Guest mode — create an account so your movies and photo are saved", "دخول": "Sign in", "حساب جديد": "New account", "🖼️ حط صورتك": "🖼️ Add your photo", "خروج من الحساب": "Log out of account", "حفظ الاسم": "Save name", "🖼️ غيّر صورتك": "🖼️ Change your photo", "🌐 اللغة: عربي / English": "🌐 Language: Arabic / English", "💞 ابعت طلب شراكة": "💞 Send partnership request", "ادخل كضيف من غير حساب": "Enter as guest without an account", "عالمي": "My world", "عالمنا": "Our world", "ليلتكم تبدأ هنا": "Your night starts here", "اعمل غرفة جديدة": "Create a new room", "أو صاحبك عمل الغرفة؟": "Or did your partner create the room?", "ادخل الغرفة": "Join the room", "إعادة محاولة الاتصال": "Retry connection", "انسخ الكود": "Copy code", "انسخ اللينك": "Copy link", "أنا": "Me", "مستني صاحبك…": "Waiting for your partner…", "اخرج واقفل المايك والكاميرا": "Leave and turn off mic & camera", "أفلامنا": "Our movies", "مستني صاحبك": "Waiting for your partner", "اختار فيلم أو أكتر من موبايلك، هيتضافوا للقائمة وتقدر تشغّلهم وتبعتهم لشريكك. الملف بيقعد على موبايلك ومبيترفعش.": "Pick one or more movies from your phone; they will be added to the list and you can play them and send them to your partner. The file stays on your phone and is not uploaded.", "ضيف بالاسم": "Add by name", "دوس على فيلم من اللي فوق عشان تختاره": "Tap a movie above to pick it", "قرعة جديدة": "New lottery", "نتفرج سوا": "Watch together", "شغّل الصوت": "Turn sound on", "شغّل المايك": "Turn mic on", "شغّل الكاميرا": "Turn camera on", "كبّر": "Full screen", "اختار الفيلم من موبايلك": "Pick the movie from your phone", "شغّل عندي وابعتله": "Play on mine and send it to them", "ابعت": "Send", "خناقة": "Fight", "مطبخ": "Kitchen", "الحبل": "Rope", "ذاكرة": "Memory", "لكمة": "Punch", "شلوت": "Kick", "صد": "Block", "زوغان": "Dodge", "جولة جديدة": "New round", "النقط: 0": "Points: 0", "دوس ابدأ وبص على الترتيب": "Tap start and watch the sequence", "ابدأ": "Start", "اللغة / Language": "Language / اللغة", "صورتك": "Your photo", "اكتب اسم الفيلم هنا": "Type the movie name here", "اكتب رسالة…": "Type a message…", "اسم مستخدم الشريك": "Partner username", "اسمك": "Your name", "التنقل الرئيسي": "Main navigation", "كلمة السر": "Password", "غيّر اسمك": "Change your name", "اسم الشريك الثابت (يوزر)": "Fixed partner username", "أو اكتب اسم فيلم": "Or type a movie name", "تشغيل أو إيقاف": "Play or pause", "رجوع 10 ثواني": "Back 10 seconds", "شريط الفيلم": "Movie seek bar", "تقديم 10 ثواني": "Forward 10 seconds", "ملء الشاشة": "Full screen", "اكتب…": "Type…", "اقفل المايك": "Turn mic off", "اقفل الكاميرا": "Turn camera off", "بيطلب الإذن…": "Asking for permission…", "اختار حركتك: لكمة، شلوت، صد أو زوغان": "Pick your move: punch, kick, block, or dodge", "اخترت حركتك…": "You picked your move…", "اختار حركتك الجاية": "Pick your next move", "🏆 وين! كسبت": "🏆 Win! You won", "لوز… خسرت": "Lose… you lost", "تعادل!": "Draw!", "صاحبك": "Your partner", "البوت 🤖": "The bot 🤖", "▶ شغّل": "▶ Play", "ابعتله": "Send it", "اختار الملف": "Pick the file", "مرتبط بـ": "Linked to", "ابعت طلب شراكة أو اقبل طلب جايلك": "Send a partnership request, or accept one sent to you", "ضيفوا أفلام الأول من قائمة أفلامنا تحت": "Add movies first from our movie list below", "اختار فيلمك من القائمة تحت، ولما شريكك يختار هتطلع النتيجة سوا": "Pick your movie from the list below; when your partner picks, the result appears for both of you", "اكتب اسم المستخدم وكلمة المرور الأول": "Type your username and password first", "اكتب اسم المستخدم وكلم محمود يعملك باسورد جديد": "Type your username and ask Mahmoud to make you a new password", "اختار ملف فيديو من موبايلك": "Pick a video file from your phone", "هيتبعت لصاحبك أول ما يدخل الغرفة": "It will be sent to your partner as soon as they join the room", "مستني صاحبك يدخل الأول": "Waiting for your partner to join first", "اختار الفيلم من موبايلك الأول": "Pick the movie from your phone first", "بتبث الفيلم لصاحبك 📡": "Streaming the movie to your partner 📡", "صورتك اتحفظت ✅": "Your photo is saved ✅", "لسه مخترتش": "You have not picked yet", "مستني صاحبك يختار": "Waiting for your partner to pick", "طلب خلص! +10 🍔": "Order done! +10 🍔", "🏆 وين! وصلت الأول": "🏆 Win! You arrived first", "لوز… هو وصل الأول": "Lose… they arrived first", "بص على الترتيب…": "Watch the sequence…", "كرر الترتيب 👆": "Repeat the sequence 👆", "طلبت البدء من صاحبك…": "You asked your partner to start…", "سجل دخول الأول": "Sign in first", "عندك شريك ثابت خلاص، فك الارتباط الأول لو عايز تغيّر": "You already have a fixed partner; unlink first if you want to change", "اكتب اسم مستخدم الشريك": "Type the partner username", "مش هينفع تبقى شريك نفسك 😄": "You cannot be your own partner 😄", "الحساب ده مش متسجل": "This account is not registered", "الشخص ده عنده شريك ثابت خلاص": "This person already has a fixed partner", "هو بعتلك طلب أصلاً، اقبله من تحت 👇": "They already sent you a request; accept it below 👇", "عندك شريك ثابت خلاص": "You already have a fixed partner", "الشخص ده بقى عنده شريك خلاص": "This person now has a partner", "الطلب ده مش موجود أو اتلغى": "This request does not exist or was cancelled", "بقيتوا شركاء ثابتين 💞": "You are now fixed partners 💞", "رفضت الطلب": "You rejected the request", "اتلغى الطلب": "The request was cancelled", "اتفك الارتباط، تقدر تبعت طلب لشريك جديد": "Unlinked; you can send a request to a new partner", "الشراكة لسه مش مفعّلة، جرّب تاني بعد شوية": "Partnership is not activated yet; try again in a bit", "اقبل ✅": "Accept ✅", "ارفض": "Reject", "الغي الطلب": "Cancel request", "وين 🏆": "Win 🏆", "لوز": "Lose", "صاحبك خرج": "Your partner left", "الاتصال قطع… بنحاول نرجع": "Connection dropped… trying to reconnect"};
 const PHRASES=[["مرتبط بـ ", "Linked to "], [" — فك الارتباط من الزرار اللي فوق، وبعده تقدر تربط شريك جديد.", " — unlink from the button above, then you can link a new partner."], ["شريكك: ", "Your partner: "], ["اتبعث طلب الشراكة لـ ", "Partnership request sent to "], [" 💞 مستني قبوله", " 💞 waiting for acceptance"], ["مش عارفين نبعت الطلب: ", "Could not send the request: "], ["مش عارفين نرفض: ", "Could not reject: "], ["مش عارفين نلغي: ", "Could not cancel: "], ["مش عارفين نفك الارتباط: ", "Could not unlink: "], ["متأكد إنك عايز تفك الارتباط مع ", "Are you sure you want to unlink from "], [" عايز يبقى شريكك الثابت 💞", " wants to be your fixed partner 💞"], ["طلبك لـ ", "Your request to "], [" مستني القبول…", " is waiting for acceptance…"], ["اتضاف ", "Added "], [" فيلم من موبايلك ✅ دوس ▶ شغّل أو ابعتله", " movie(s) from your phone ✅ tap ▶ Play or Send it"], ["اتضاف «", "Added “"], ["» للقائمة ✅", "” to the list ✅"], ["اختار ملف «", "Pick the file “"], ["» من موبايلك الأول", "” from your phone first"], [" • ملف على موبايلك", " • file on your phone"], ["أنا •", "Me •"], [" • اختار الملف تاني عشان يتشغل", " • pick the file again to play it"], ["اخترت: ", "You picked: "], [" اختار: ", " picked: "], ["اتفقتوا! هتتفرجوا على: ", "You agreed! You will watch: "], ["🎲 الفيلم الكسبان: ", "🎲 Winning movie: "], ["الطلب: ", "Order: "], ["النقط: ", "Points: "], ["مستواك: ", "Your level: "], [" • مستوى ", " • level "], ["مستوى صاحبك ", "your partner’s level "], ["✅ مستوى ", "✅ Level "], [" — مستني صاحبك", " — waiting for your partner"], [" — بص على اللي جاي", " — watch what comes next"], ["❌ غلط! وصلت لمستوى ", "❌ Wrong! You reached level "], ["بص على الترتيب… مستوى ", "Watch the sequence… level "], ["خلصت الذاكرة — مستواك ", "Memory finished — your level "], [" ومستوى صاحبك ", " and your partner’s level "], ["وصل لمستوى ", "reached level "]];
 let curLang='ar';
 const origText=new WeakMap(),origAttr=new WeakMap();
