@@ -618,6 +618,7 @@ document.addEventListener('click',e=>{
 
   <div class="card" id="gamesCard">
     <h2>ألعابنا</h2>
+    <button type="button" id="btnExitGameFs" class="ghost" style="display:none;width:100%;min-height:48px;margin-bottom:12px">✕ خروج من ملء الشاشة</button>
     <div class="tabs">
       <button data-game="fight" class="sel">خناقة</button>
       <button data-game="kitchen">مطبخ</button>
@@ -1966,6 +1967,8 @@ label.file:hover{background:rgba(221,187,131,.10);border-color:rgba(221,187,131,
 .memgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:16px 0}
 .memgrid button{min-height:78px;font-size:32px;border-radius:18px;margin:0}
 .memgrid button.flash{background:linear-gradient(145deg,#EED7B0,#C9A86A)!important;color:#19150F;transform:scale(1.06);box-shadow:0 14px 38px rgba(221,187,131,.4)}
+#gamesCard:fullscreen,#gamesCard:-webkit-full-screen{width:100%;height:100%;max-width:none;max-height:none;overflow-y:auto;border-radius:0;border:0;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));background:radial-gradient(700px 400px at 50% 0%,rgba(182,160,255,.16),transparent 70%),linear-gradient(180deg,#141126,#0B0E18)}
+#gamesCard:fullscreen #btnExitGameFs,#gamesCard:-webkit-full-screen #btnExitGameFs{display:block!important}
 .game-art{display:grid;place-items:center;font-size:44px}
 .game-art span{position:relative;z-index:1;filter:drop-shadow(0 10px 24px rgba(0,0,0,.4))}
 
@@ -2617,6 +2620,52 @@ function coupleOnMsg(d){
 setInterval(()=>{if(S.conn&&S.conn.open&&!cpIsHost()&&CP.phase!=='lobby')send({t:'couple-sync-request'});},8000);
 cpRender();
 
+</script>
+<script>
+/* ===== Game fullscreen: opening any game goes fullscreen (Mahmoud 2026-12-27) ===== */
+(function(){
+ var card=document.getElementById('gamesCard');
+ if(!card)return;
+ var enteredByGame=false;
+ function fsElement(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
+ function enterGameFullscreen(){
+  if(fsElement())return;
+  var req=card.requestFullscreen||card.webkitRequestFullscreen;
+  if(!req)return; /* iOS Safari: no element fullscreen, game still works */
+  try{
+   var r=req.call(card);
+   enteredByGame=true;
+   if(r&&r.catch)r.catch(function(){enteredByGame=false;});
+  }catch(e){enteredByGame=false;}
+ }
+ function exitGameFullscreen(){
+  if(!enteredByGame)return;
+  enteredByGame=false;
+  if(!fsElement())return;
+  try{var ex=document.exitFullscreen||document.webkitExitFullscreen;if(ex){var r=ex.call(document);if(r&&r.catch)r.catch(function(){});}}catch(e){}
+ }
+ /* game cards (فتح اللعبة) and game tabs both count as opening a game */
+ document.querySelectorAll('#games .game-card button').forEach(function(b){
+  b.addEventListener('click',enterGameFullscreen);
+ });
+ document.querySelectorAll('#gamesCard [data-game]').forEach(function(b){
+  b.addEventListener('click',enterGameFullscreen);
+ });
+ var exitBtn=document.getElementById('btnExitGameFs');
+ if(exitBtn)exitBtn.addEventListener('click',exitGameFullscreen);
+ /* leaving the games page exits fullscreen we entered */
+ document.addEventListener('click',function(e){
+  var nav=e.target.closest?e.target.closest('#bottomNav [data-page]'):null;
+  if(nav&&nav.dataset.page!=='games')exitGameFullscreen();
+  var go=e.target.closest?e.target.closest('[data-go]'):null;
+  if(go&&go.dataset.go!=='games')exitGameFullscreen();
+ });
+ /* user exited via system gesture/button: just reset our flag, game state untouched */
+ ['fullscreenchange','webkitfullscreenchange'].forEach(function(ev){
+  document.addEventListener(ev,function(){if(!fsElement())enteredByGame=false;});
+ });
+ window.__sawaGameFullscreen={enter:enterGameFullscreen,exit:exitGameFullscreen,entered:function(){return enteredByGame;}};
+})();
 </script>
 </body>
 </html>
