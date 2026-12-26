@@ -2668,5 +2668,62 @@ cpRender();
  window.__sawaGameFullscreen={enter:enterGameFullscreen,exit:exitGameFullscreen,entered:function(){return enteredByGame;}};
 })();
 </script>
+
+<style>
+.pw-eye-wrap{position:relative;display:block;width:100%}
+.pw-eye-wrap>input{padding-right:48px!important}
+.pw-eye-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;display:grid;place-items:center;background:transparent;border:0;border-radius:10px;color:#E9D9B8;opacity:.45;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.pw-eye-btn:hover,.pw-eye-btn:focus-visible{opacity:.95}
+.pw-eye-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+</style>
+<script>
+(function(){
+ var EYE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>';
+ var EYE_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-2.9 3.5M6.6 7.3A16.9 16.9 0 0 0 2.5 12S6 18 12 18c1.5 0 2.9-.4 4.1-1"/><path d="M9.9 9.9a3.2 3.2 0 0 0 4.2 4.2"/></svg>';
+ function enhance(input){
+  if(!input||input.dataset.pwEye)return;
+  input.dataset.pwEye='1';
+  var wrap=document.createElement('span');
+  wrap.className='pw-eye-wrap';
+  input.parentNode.insertBefore(wrap,input);
+  wrap.appendChild(input);
+  var btn=document.createElement('button');
+  btn.type='button';
+  btn.className='pw-eye-btn';
+  btn.setAttribute('aria-label','إظهار كلمة السر');
+  btn.setAttribute('aria-pressed','false');
+  btn.title='إظهار كلمة السر';
+  btn.innerHTML=EYE;
+  wrap.appendChild(btn);
+  /* keep focus + caret in the field when tapping the eye */
+  ['pointerdown','mousedown'].forEach(function(ev){
+   btn.addEventListener(ev,function(e){e.preventDefault();});
+  });
+  btn.addEventListener('click',function(e){
+   e.preventDefault();
+   var start=null,end=null;
+   try{start=input.selectionStart;end=input.selectionEnd;}catch(err){}
+   var shown;
+   if(input.id==='accPass'){
+    shown=input.style.webkitTextSecurity!=='none';
+    input.style.webkitTextSecurity=shown?'none':'disc';
+    input.type=shown?'text':'password';
+   }else{
+    shown=input.type==='password';
+    input.type=shown?'text':'password';
+   }
+   btn.innerHTML=shown?EYE_OFF:EYE;
+   btn.setAttribute('aria-label',shown?'إخفاء كلمة السر':'إظهار كلمة السر');
+   btn.setAttribute('aria-pressed',shown?'true':'false');
+   btn.title=shown?'إخفاء كلمة السر':'إظهار كلمة السر';
+   if(document.activeElement===input){
+    try{if(start!==null)input.setSelectionRange(start,end);}catch(err){}
+   }
+  });
+ }
+ document.querySelectorAll('input[type="password"], #accPass').forEach(enhance);
+ window.__sawaPasswordEye={enhance:enhance};
+})();
+</script>
 </body>
 </html>
