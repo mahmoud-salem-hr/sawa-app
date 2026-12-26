@@ -12,7 +12,7 @@ try{
  var __sawaUi=JSON.parse(localStorage.getItem('sawa-ui-state-v1')||'null');
  if(__sawaUi&&__sawaUi.page&&__sawaUi.page!=='login'&&__sawaUi.uid){
   document.documentElement.classList.add('sawa-restoring');
-  setTimeout(function(){document.documentElement.classList.remove('sawa-restoring');},4000);
+  setTimeout(function(){document.documentElement.classList.remove('sawa-restoring');},6500);
  }
 }catch(e){}
 </script>
@@ -342,7 +342,7 @@ p{color:var(--muted);line-height:1.85;margin-bottom:0;font-size:14px}
    <h2>أهلًا بعودتك</h2><p>سجّل دخولك وافتح عالمك.</p>
    <div class="field"><label for="username">اسم المستخدم</label><input id="username" class="input" placeholder="اسم المستخدم" autocomplete="username" dir="ltr"></div>
    <div class="field"><label for="password">كلمة المرور</label><input id="password" class="input" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="ltr"></div>
-   <label style="display:flex;align-items:center;gap:10px;margin:14px 2px;font-weight:800;cursor:pointer"><input type="checkbox" id="rememberMe" style="width:20px;height:20px;accent-color:#E9B76C"> تذكرني — ادخلني على طول المرة الجاية</label>
+   <label style="display:flex;align-items:center;gap:10px;margin:14px 2px;font-weight:800;cursor:pointer"><input type="checkbox" id="rememberMe" checked style="width:20px;height:20px;accent-color:#E9B76C"> تذكرني — ادخلني على طول المرة الجاية</label>
    <button class="btn block" id="uiLogin">دخول إلى SAWA <svg><use href="#i-arrow"/></svg></button>
    <div class="login-links"><button id="uiForgot">نسيت كلمة المرور؟</button><button id="uiRegister">إنشاء حساب جديد</button></div>
    <div id="uiLoginErr" style="color:#ff8a8a;font-weight:800;text-align:center;min-height:22px"></div><div class="login-foot"><svg style="width:13px;height:13px;vertical-align:middle"><use href="#i-lock"/></svg> جلسة خاصة وآمنة — التجربة الكاملة للحسابات المسجلة</div>
@@ -602,10 +602,10 @@ document.addEventListener('click',e=>{
     <div id="watchTitle" style="text-align:center"></div>
     <div id="playerWrap">
       <div id="playerPlaceholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></div>
-      <video id="watchVideo" playsinline class="hidden"></video>
-      <video id="remoteWatch" autoplay playsinline class="hidden"></video>
-      <video id="remoteVideo" autoplay playsinline class="pip hidden"></video>
-      <video id="localVideo" autoplay playsinline muted class="pip hidden"></video>
+      <video id="watchVideo" playsinline webkit-playsinline class="hidden"></video>
+      <video id="remoteWatch" autoplay playsinline webkit-playsinline class="hidden"></video>
+      <video id="remoteVideo" autoplay playsinline webkit-playsinline class="pip hidden"></video>
+      <video id="localVideo" autoplay playsinline webkit-playsinline muted class="pip hidden"></video>
       <button id="btnUnmute" class="hidden" style="position:absolute;z-index:8;top:42%;left:50%;transform:translateX(-50%);width:auto;background:#DDBB83;color:#19150F">شغّل الصوت</button>
       <div id="playerTopBar">
         <button class="av-btn off" id="btnMic" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg><span class="av-label">شغّل المايك</span><i class="av-dot"></i></button>
@@ -621,6 +621,7 @@ document.addEventListener('click',e=>{
       </div>
     </div>
     <label class="file">اختار الفيلم من موبايلك<input type="file" id="fileInput" accept="video/*" multiple class="hidden"></label>
+    <div id="filmStatus" style="text-align:center;font-weight:800;color:var(--muted);min-height:22px;margin:8px 0"></div>
     <button class="green" id="btnStream">شغّل عندي وابعتله</button>
   </div>
 
@@ -636,6 +637,13 @@ document.addEventListener('click',e=>{
   <div class="card" id="gamesCard">
     <h2>ألعابنا</h2>
     <button type="button" id="btnExitGameFs" class="ghost" style="display:none;width:100%;min-height:48px;margin-bottom:12px">✕ خروج من ملء الشاشة</button>
+    <div id="avGameBar" style="display:flex;gap:9px;margin-bottom:12px">
+      <button class="av-btn off" id="btnMicGame" type="button" aria-pressed="false"><span class="av-label">شغّل المايك</span><i class="av-dot"></i></button>
+      <button class="av-btn off" id="btnCamGame" type="button" aria-pressed="false"><span class="av-label">شغّل الكاميرا</span><i class="av-dot"></i></button>
+      <button id="btnUnmuteGame" class="hidden" type="button" style="width:auto">شغّل الصوت</button>
+    </div>
+    <video id="remoteVideoGame" autoplay playsinline webkit-playsinline class="pip game-pip hidden"></video>
+    <video id="localVideoGame" autoplay playsinline webkit-playsinline muted class="pip game-pip hidden"></video>
     <div class="tabs">
       <button data-game="fight" class="sel">خناقة</button>
       <button data-game="kitchen">مطبخ</button>
@@ -693,7 +701,7 @@ const $=id=>document.getElementById(id);
 const S={peer:null,conn:null,isHost:false,code:'',myName:'',peerName:'',peerId:'',
  myMovies:[],peerMovies:[],myPick:'',peerPick:'',avStream:null,avCall:null,watchCall:null,
  applyingRemote:false,streaming:false,receiving:false,watchStream:null,inWatchCall:null,leaving:false,remoteState:{duration:0,currentTime:0,paused:true,ts:0},
- partnerId:'',uid:'',peerUid:'',fbReady:false,inRoom:false,connectedOnce:false,joining:false,reconnecting:false,reconnectTries:0,reconnectTimer:null,reconnectInFlight:false,hostIdTimer:null,restoreTriedFor:'',reclaiming:false,joinTimer:null,lastSeen:0,lotteryBusy:false,hostIdRetries:0,byeReceived:false};
+ partnerId:'',uid:'',peerUid:'',fbReady:false,filmOwner:'',filmTitle:'',peerAV:{audio:false,video:false},avCallOut:null,avCallIn:null,avFallbackTimer:null,filmReqTimer:null,inRoom:false,connectedOnce:false,joining:false,reconnecting:false,reconnectTries:0,reconnectTimer:null,reconnectInFlight:false,hostIdTimer:null,restoreTriedFor:'',reclaiming:false,joinTimer:null,lastSeen:0,lotteryBusy:false,hostIdRetries:0,byeReceived:false};
 function showErr(el,msg){el.textContent=msg;el.style.display='block';if(el.id!=='lobbyErr')setTimeout(()=>el.style.display='none',6000);}
 function showOk(msg){const e=$('roomOk');e.textContent=msg;e.style.display='block';setTimeout(()=>e.style.display='none',3500);}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -759,7 +767,14 @@ function ensureAuth(){
    if(typeof firebase==='undefined')throw {code:'fb-missing'};
    if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
    const auth=firebase.auth();
-   const restored=await new Promise(r=>{const un=auth.onAuthStateChanged(u=>{un();r(u);});});
+   /* Refresh must never log a real account out: if a saved room/UI state
+      belongs to a real account, wait for Firebase to restore that session
+      before falling back to anonymous. Signing in anonymously first would
+      replace S.uid, break the saved-room uid match and dump him at login. */
+   let savedUid='';try{savedUid=(JSON.parse(localStorage.getItem('sawa-session')||'null')||{}).uid||(JSON.parse(localStorage.getItem('sawa-ui-state-v1')||'null')||{}).uid||'';}catch(e){}
+   const restored=await new Promise(r=>{let done=false;const finish=u=>{if(done)return;done=true;try{un();}catch(e){}r(u);};
+     const un=auth.onAuthStateChanged(u=>{if((u&&!u.isAnonymous)||!savedUid)finish(u);});
+     if(savedUid)setTimeout(()=>finish(auth.currentUser||null),4500);});
    const user=restored||(await auth.signInAnonymously()).user;
    if(user&&!user.isAnonymous)setTimeout(()=>loadAccountData(user),0);
    S.uid=user.uid;S.fbReady=true;
@@ -986,21 +1001,45 @@ function startPeer(id){
    if(S.conn&&c.peer!==S.partnerId){try{S.conn.close();}catch(e){}} // stale partner replaced on reconnect
    wireConn(c);
  });
- S.peer.on('call',call=>{
-   if(S.partnerId&&call.peer!==S.partnerId){try{call.close();}catch(e){}return;} // third party media rejected
-   const type=(call.metadata&&call.metadata.type)||'av';
-   if(type==='watch'){call.answer();S.inWatchCall=call;S.receiving=true;call.on('stream',st=>{
-     const v=$('remoteWatch');v.srcObject=st;v.classList.remove('hidden');
-     $('watchVideo').classList.add('hidden');$('playerPlaceholder').classList.add('hidden');
-     playWithSound(v);updateControlsUI();
-   });call.on('close',()=>{if(S.inWatchCall===call)S.inWatchCall=null;S.receiving=false;clearVideo($('remoteWatch'));updateControlsUI();});
-   call.on('error',()=>{S.receiving=false;clearVideo($('remoteWatch'));});}
-   else{call.answer(S.avStream||undefined);S.avCall=call;call.on('stream',st=>{
-     const v=$('remoteVideo');v.srcObject=st;v.classList.remove('hidden');playWithSound(v);
-   });call.on('close',()=>{if(S.avCall===call){S.avCall=null;clearVideo($('remoteVideo'));}});
-   call.on('error',()=>{if(S.avCall===call)clearVideo($('remoteVideo'));});}
-   if(call.peerConnection)iceWatch(call.peerConnection);
- });
+  S.peer.on('call',call=>{
+    if(S.partnerId&&call.peer!==S.partnerId){try{call.close();}catch(e){}return;} // third party media rejected
+    const type=(call.metadata&&call.metadata.type)||'av';
+    if(type==='watch'){
+      /* Single-streamer lock: if I am already streaming, a second film
+         stream is rejected instead of overwriting/confusing the player. */
+      if(S.streaming||S.filmOwner==='me'){try{call.close();}catch(e){}send({t:'film-deny'});return;}
+      if(S.inWatchCall&&S.inWatchCall!==call){try{S.inWatchCall.close();}catch(e){}}
+      call.answer();S.inWatchCall=call;S.receiving=true;S.filmOwner='peer';updateFilmUI();
+      call.on('stream',st=>{
+        if(S.inWatchCall!==call)return;
+        const v=$('remoteWatch');v.playsInline=true;v.setAttribute('webkit-playsinline','');
+        v.srcObject=st;v.classList.remove('hidden');
+        $('watchVideo').classList.add('hidden');$('playerPlaceholder').classList.add('hidden');
+        playWithSound(v);updateControlsUI();updateFilmUI();
+      });
+      call.on('close',()=>{if(S.inWatchCall!==call)return;S.inWatchCall=null;S.receiving=false;
+        if(S.filmOwner==='peer')S.filmOwner='';clearVideo($('remoteWatch'));updateControlsUI();updateFilmUI();});
+      call.on('error',()=>{if(S.inWatchCall!==call)return;S.receiving=false;
+        if(S.filmOwner==='peer')S.filmOwner='';clearVideo($('remoteWatch'));updateFilmUI();
+        showErr($('roomErr'),'بث الفيلم قطع، خلي صاحبك يدوس شغّل عندي وابعتله تاني');});
+    }else{
+      /* AV glare fix: the host-initiated call is canonical (it carries
+         host tracks and is answered with guest tracks = two-way). A
+         guest call arriving while the host call exists is redundant. */
+      const fromHost=!!(call.metadata&&call.metadata.fromHost);
+      if(S.isHost&&S.avCallOut){try{call.close();}catch(e){}return;}
+      if(!S.isHost&&fromHost&&S.avCallOut){try{S.avCallOut.close();}catch(e){}S.avCallOut=null;}
+      if(S.avCallIn&&S.avCallIn!==call){try{S.avCallIn.close();}catch(e){}}
+      call.answer(hasLiveAV()?S.avStream:undefined);
+      S.avCallIn=call;S.avCall=call;
+      call.on('stream',st=>{if(S.avCallIn===call)attachRemoteAV(st);});
+      call.on('close',()=>{if(S.avCallIn!==call)return;S.avCallIn=null;
+        if(S.avCall===call){S.avCall=null;clearRemoteAV();}});
+      call.on('error',e=>{if(S.avCallIn!==call)return;
+        showErr($('roomErr'),'مكالمة المايك والكاميرا قطعت، اقفل وافتح المايك أو الكاميرا تاني');});
+    }
+    if(call.peerConnection)iceWatch(call.peerConnection);
+  });
  S.peer.on('disconnected',()=>{
    if(S.leaving)return;
    try{S.peer.reconnect();}catch(e){}
@@ -1031,17 +1070,24 @@ function showConnStatus(msg){
  if(S.inRoom)showOk(msg);else lobbyStatus(msg);
 }
 function playWithSound(v){
- v.muted=false;
- const pr=v.play();
- if(pr&&pr.catch)pr.catch(()=>{ // autoplay with sound blocked
-   v.muted=true;v.play().catch(()=>{});
-   $('btnUnmute').classList.remove('hidden');
- });
+  if(!v)return;v.playsInline=true;v.setAttribute('webkit-playsinline','');
+  v.muted=false;
+  const pr=v.play();
+  if(pr&&pr.catch)pr.catch(()=>{ // autoplay with sound blocked (Safari)
+    v.muted=true;v.play().catch(()=>{});
+    $('btnUnmute').classList.remove('hidden');
+    const g=$('btnUnmuteGame');if(g)g.classList.remove('hidden');
+  });
 }
-$('btnUnmute').onclick=()=>{
- [$('remoteWatch'),$('remoteVideo')].forEach(v=>{if(v.srcObject){v.muted=false;v.play().catch(()=>{});}});
- $('btnUnmute').classList.add('hidden');
-};
+function unmuteAll(){
+  S.peerAV.audio=true;syncAVAudioRouting();
+  [$('remoteWatch'),$('remoteVideo'),$('remoteVideoGame')].forEach(v=>{
+    if(v&&v.srcObject){if(v.id==='remoteWatch')v.muted=false;v.play().catch(()=>{});}});
+  $('btnUnmute').classList.add('hidden');
+  const g=$('btnUnmuteGame');if(g)g.classList.add('hidden');
+}
+$('btnUnmute').onclick=unmuteAll;
+{const g=$('btnUnmuteGame');if(g)g.onclick=unmuteAll;}
 const RECONNECT_MAX=10;
 function connAlive(){return !!(S.conn&&S.conn.open&&(!S.connectedOnce||!S.lastSeen||Date.now()-S.lastSeen<45000));}
 function reconnectSucceeded(){
@@ -1153,11 +1199,11 @@ function wireConn(c){
    S.lastSeen=Date.now();
    if(c.peerConnection)iceWatch(c.peerConnection);
    if(!S.isHost&&!S.inRoom)lobbyStatus('وصلنا للغرفة، مستني التأكيد…');
-   send({t:'hello',name:S.myName,movies:S.myMovies,pick:S.myPick,uid:S.uid});
-   if(!S.isHost&&!S.connectedOnce){clearInterval(S.helloTimer);S.helloTimer=setInterval(()=>{if(S.inRoom||!S.joining){clearInterval(S.helloTimer);S.helloTimer=null;return;}if(S.conn&&S.conn.open)send({t:'hello',name:S.myName,movies:S.myMovies,pick:S.myPick,uid:S.uid});},4000);}
+   send({t:'hello',name:S.myName,movies:S.myMovies,pick:S.myPick,uid:S.uid,av:avState()});
+   if(!S.isHost&&!S.connectedOnce){clearInterval(S.helloTimer);S.helloTimer=setInterval(()=>{if(S.inRoom||!S.joining){clearInterval(S.helloTimer);S.helloTimer=null;return;}if(S.conn&&S.conn.open)send({t:'hello',name:S.myName,movies:S.myMovies,pick:S.myPick,uid:S.uid,av:avState()});},4000);}
    if(!S.isHost){try{CP.needSync=true;}catch(e){}send({t:'couple-sync-request'});}
    syncMovies();send({t:'movies-request'});updateMovieSyncStatus();showOk('اتصلتوا ببعض ✅');
-   if(S.avStream&&S.avStream.getTracks().some(t=>t.readyState==='live'))startAVCall(); // mic/cam opened before partner arrived
+   maybeStartAVCall(); // mic/cam opened before partner arrived
  });
  c.on('data',d=>{if(S.conn!==c)return;S.lastSeen=Date.now();onData(d);});
  c.on('close',()=>{
@@ -1174,16 +1220,96 @@ function wireConn(c){
    showErr($('roomErr'),'الاتصال قطع، بنحاول نرجع…');scheduleReconnect();
  });
 }
-function startAVCall(){
- if(!S.peer||!S.partnerId||!S.avStream)return;
- if(S.avCall){try{S.avCall.close();}catch(e){}}
- S.avCall=S.peer.call(S.partnerId,S.avStream,{metadata:{type:'av'}});
- if(S.avCall.peerConnection)iceWatch(S.avCall.peerConnection);
- const call=S.avCall;
- call.on('stream',rs=>{const v=$('remoteVideo');v.srcObject=rs;v.classList.remove('hidden');playWithSound(v);});
- call.on('close',()=>{if(S.avCall===call){S.avCall=null;clearVideo($('remoteVideo'));}});
- call.on('error',()=>{if(S.avCall===call)clearVideo($('remoteVideo'));});
+function avState(){return{audio:!!(S.avStream&&S.avStream.getAudioTracks().some(t=>t.readyState==='live')),
+  video:!!(S.avStream&&S.avStream.getVideoTracks().some(t=>t.readyState==='live'))};}
+function hasLiveAV(){const a=avState();return a.audio||a.video;}
+function syncAVAudioRouting(){
+  const games=!!document.querySelector('#games.page.active');
+  const main=$('remoteVideo'),game=$('remoteVideoGame');
+  if(main)main.muted=games||!S.peerAV.audio;
+  if(game)game.muted=!games||!S.peerAV.audio;
 }
+function attachRemoteAV(st){
+  if(st.getAudioTracks().some(t=>t.readyState==='live'))S.peerAV.audio=true;
+  if(st.getVideoTracks().some(t=>t.readyState==='live'))S.peerAV.video=true;
+  [$('remoteVideo'),$('remoteVideoGame')].forEach(v=>{
+    if(!v)return;v.playsInline=true;v.setAttribute('webkit-playsinline','');v.autoplay=true;
+    if(v.srcObject!==st)v.srcObject=st;
+    v.classList.toggle('audio-only',!S.peerAV.video);
+    v.classList.remove('hidden');
+  });
+  syncAVAudioRouting();
+  const games=!!document.querySelector('#games.page.active');
+  playWithSound(games?$('remoteVideoGame'):$('remoteVideo'));
+  const other=games?$('remoteVideo'):$('remoteVideoGame');
+  if(other){other.muted=true;other.play().catch(()=>{});}
+  syncAVAudioRouting();
+}
+function clearRemoteAV(){
+  [$('remoteVideo'),$('remoteVideoGame')].forEach(v=>{if(v)clearVideo(v);});
+}
+function attachLocalAV(){
+  const show=avState().video;
+  [$('localVideo'),$('localVideoGame')].forEach(v=>{
+    if(!v)return;v.playsInline=true;v.setAttribute('webkit-playsinline','');v.muted=true;
+    if(show){if(v.srcObject!==S.avStream)v.srcObject=S.avStream;v.classList.remove('hidden');v.play().catch(()=>{});}
+    else v.classList.add('hidden');
+  });
+}
+function startAVCall(force){
+  if(!S.peer||!S.partnerId||!hasLiveAV())return false;
+  /* Guest with a live host call: that call is canonical; the host
+     re-calls on av-on so the guest answer carries the new tracks. */
+  if(!S.isHost&&S.avCallIn&&!force)return false;
+  if(S.avCallOut){try{S.avCallOut.close();}catch(e){}S.avCallOut=null;}
+  if(S.isHost&&S.avCallIn){try{S.avCallIn.close();}catch(e){}S.avCallIn=null;}
+  let call;
+  try{call=S.peer.call(S.partnerId,S.avStream,{metadata:{type:'av',fromHost:!!S.isHost,ts:Date.now()}});}
+  catch(e){showErr($('roomErr'),'مش عارفين نبدأ مكالمة المايك والكاميرا، جرّب تقفل وتفتح تاني');return false;}
+  if(!call){showErr($('roomErr'),'مش عارفين نبدأ مكالمة المايك والكاميرا، جرّب تقفل وتفتح تاني');return false;}
+  S.avCallOut=call;S.avCall=call;
+  if(call.peerConnection)iceWatch(call.peerConnection);
+  call.on('stream',rs=>{if(S.avCallOut===call)attachRemoteAV(rs);});
+  call.on('close',()=>{if(S.avCallOut!==call)return;S.avCallOut=null;
+    if(S.avCall===call){S.avCall=null;clearRemoteAV();}});
+  call.on('error',()=>{if(S.avCallOut!==call)return;
+    showErr($('roomErr'),'مكالمة المايك والكاميرا قطعت، اقفل وافتح المايك أو الكاميرا تاني');});
+  return true;
+}
+function maybeStartAVCall(){
+  if(!S.partnerId||!(S.conn&&S.conn.open))return;
+  if(hasLiveAV()){
+    send({t:'av-ready',av:avState()});
+    if(S.isHost){startAVCall();return;}
+    if(S.peerAV.audio||S.peerAV.video){
+      /* Host has media too: host re-calls (canonical). Fall back to a
+         guest call only if no host call arrives shortly. */
+      clearTimeout(S.avFallbackTimer);
+      S.avFallbackTimer=setTimeout(()=>{if(hasLiveAV()&&!S.avCallIn)startAVCall(true);},1400);
+    }else startAVCall();
+  }else if(S.peerAV.audio||S.peerAV.video){
+    send({t:'av-ready',av:avState()}); // partner will call; we answer
+  }
+}
+/* Keep games PIP clones in sync with the watch-page elements and route
+   remote audio to whichever page is visible (never both, never none). */
+setInterval(()=>{
+  const main=$('remoteVideo'),game=$('remoteVideoGame');
+  if(main&&game){
+    if(game.srcObject!==main.srcObject)game.srcObject=main.srcObject;
+    const games=!!document.querySelector('#games.page.active');
+    game.classList.toggle('hidden',!(games&&main.srcObject&&!main.classList.contains('hidden')));
+    game.classList.toggle('audio-only',main.classList.contains('audio-only'));
+    if(games&&game.srcObject&&game.paused)game.play().catch(()=>{});
+  }
+  const lm=$('localVideo'),lg=$('localVideoGame');
+  if(lm&&lg){
+    if(lg.srcObject!==lm.srcObject)lg.srcObject=lm.srcObject;
+    const games=!!document.querySelector('#games.page.active');
+    lg.classList.toggle('hidden',!(games&&lm.srcObject&&!lm.classList.contains('hidden')));
+  }
+  syncAVAudioRouting();
+},800);
 $('btnCopyCode').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(S.code).then(()=>showOk('الكود اتنسخ ✅'));
 $('btnCopyLink').onclick=()=>{
  const link=location.origin+location.pathname+'?room='+S.code;
@@ -1215,9 +1341,38 @@ function onData(d){
      showConnStatus('بنرجعك لغرفتك…');scheduleReconnect();}
    else if(!S.connectedOnce)failJoin('الغرفة مليانة، فيها اتنين خلاص');
    return;}
- if(d.t==='av-off'){const v=$('remoteVideo');
-   if(d.kind==='video')clearVideo(v);else v.muted=true;return;}
- if(d.t==='av-on'){if(d.kind==='audio')$('remoteVideo').muted=false;return;}
+  if(d.t==='av-off'){S.peerAV[d.kind]=false;
+    /* Never clear srcObject for video-off: the same element carries the
+       partner's audio. Hide picture, keep sound. */
+    if(d.kind==='video')[$('remoteVideo'),$('remoteVideoGame')].forEach(v=>{if(v)v.classList.add('audio-only');});
+    syncAVAudioRouting();return;}
+  if(d.t==='av-on'){S.peerAV[d.kind]=true;
+    if(d.kind==='video')[$('remoteVideo'),$('remoteVideoGame')].forEach(v=>{if(v&&v.srcObject)v.classList.remove('audio-only','hidden');});
+    syncAVAudioRouting();
+    const games=!!document.querySelector('#games.page.active');
+    const rv=games?$('remoteVideoGame'):$('remoteVideo');
+    if(rv&&rv.srcObject)playWithSound(rv);
+    if(S.isHost&&hasLiveAV())startAVCall(); // canonical re-call with new guest tracks in answer
+    return;}
+  if(d.t==='av-ready'){if(d.av)S.peerAV={audio:!!d.av.audio,video:!!d.av.video};
+    if(S.isHost&&hasLiveAV())startAVCall();return;}
+  if(d.t==='film-request'){
+    if(S.isHost){
+      if(S.streaming||S.filmOwner==='me'||S.receiving)send({t:'film-deny'});
+      else{S.filmOwner='peer';S.filmTitle=d.title||'';send({t:'film-grant'});updateFilmUI();
+        showOk('شريكك بيشغل الفيلم 🎬');}
+    }return;}
+  if(d.t==='film-grant'){clearTimeout(S.filmReqTimer);S.filmOwner='me';if(!startFilmStream())send({t:'film-stop'});return;}
+  if(d.t==='film-deny'){clearTimeout(S.filmReqTimer);
+    if(!S.streaming){S.filmOwner='peer';updateFilmUI();
+      showErr($('roomErr'),'شريكك بيشغل الفيلم دلوقتي، استنى يوقفه الأول');}return;}
+  if(d.t==='film-owner'){if(!S.streaming){S.filmOwner='peer';S.filmTitle=d.title||'';updateFilmUI();}return;}
+  if(d.t==='film-stop'){
+    if(S.filmOwner==='peer'||S.receiving){
+      if(S.inWatchCall){try{S.inWatchCall.close();}catch(e){}S.inWatchCall=null;}
+      S.receiving=false;S.filmOwner='';clearVideo($('remoteWatch'));updateControlsUI();updateFilmUI();
+      showOk('شريكك وقف الفيلم، تقدر تشغل فيلمك دلوقتي');
+    }return;}
  if(d.t==='lottery-reset'){resetLottery(false);return;}
  if(d.t==='kitchen-action'){if(S.isHost){applyKitchen(d.ing);send({t:'kitchen',state:kitchen});}return;}
  if(d.t==='memory-start'){if(S.isHost)startMemoryShared();return;}
@@ -1234,16 +1389,16 @@ function onData(d){
    lobbyStatus('');showRoomWaiting(true,false);try{if(!S._helloToasted){S._helloToasted=true;toast(S.peerName+' دخل الغرفة ✅');}}catch(e){}
    if(!S.isHost&&!S.inRoom){clearTimeout(S.joinTimer);clearInterval(S.helloTimer);S.helloTimer=null;S.joining=false;enterRoom(true);
      $('seatPeer').textContent='🟢 '+S.peerName;$('seatPeer').classList.add('on');showRoomWaiting(true,false);}
-   sendReliable({t:'hello-ack',name:S.myName,movies:S.myMovies,pick:S.myPick,uid:S.uid});syncMovies();send({t:'movies-request'});
+   sendReliable({t:'hello-ack',name:S.myName,movies:S.myMovies,pick:S.myPick,uid:S.uid,av:avState(),film:S.filmOwner==='me'?'peer':''});syncMovies();send({t:'movies-request'});
    updatePickStatus();maybeLottery();
    if(S.isHost)send({t:'kitchen',state:kitchen});
-   if(S.avStream&&S.avStream.getTracks().some(t=>t.readyState==='live')&&!S.avCall)startAVCall();}
+   if(d.av)S.peerAV={audio:!!d.av.audio,video:!!d.av.video};maybeStartAVCall();}
  else if(d.t==='hello-ack'){if(!verifyPartnerUid(d.uid))return;S.connectedOnce=true;try{firebase.firestore().collection('rooms').doc(S.code).update({guestConfirmed:true,status:'full'});}catch(e){}reconnectSucceeded();
    clearTimeout(S.joinTimer);clearInterval(S.helloTimer);S.helloTimer=null;S.joining=false;if(!S.inRoom)enterRoom(true);
    $('btnRetryConn').classList.add('hidden');S.peerName=d.name;S.peerMovies=d.movies||[];S.peerPick=d.pick||'';
    $('seatPeer').textContent='🟢 '+S.peerName;$('seatPeer').classList.add('on');
    $('hpPeerLabel').textContent=S.peerName;renderMovies();updateMovieSyncStatus();syncMovies();updatePickStatus();maybeLottery();
-   lobbyStatus('');showRoomWaiting(true,false);}
+   lobbyStatus('');showRoomWaiting(true,false);if(d.av)S.peerAV={audio:!!d.av.audio,video:!!d.av.video};if(d.film==='peer'&&!S.streaming){S.filmOwner='peer';updateFilmUI();}maybeStartAVCall();}
  else if(d.t==='movies'){S.peerMovies=Array.isArray(d.list)?d.list:[];renderMovies();updateMovieSyncStatus();}
  else if(d.t==='movies-request'){syncMovies();}
  else if(d.t==='pick'){S.peerPick=d.title;updatePickStatus();maybeLottery();}
@@ -1327,7 +1482,8 @@ function registerMovieFiles(files){
  return added;
 }
 function loadMovieFile(title){
- const entry=movieFiles[title];if(!entry){movieFileStatus('اختار ملف «'+title+'» من موبايلك الأول');return false;}
+ if(S.receiving||S.filmOwner==='peer'){showErr($('roomErr'),'شريكك بيشغل الفيلم دلوقتي، استنى يوقفه الأول');return false;}
+  const entry=movieFiles[title];if(!entry){movieFileStatus('اختار ملف «'+title+'» من موبايلك الأول');return false;}
  const v=$('watchVideo');
  if(v.src!==entry.url)v.src=entry.url;
  v.classList.remove('hidden');$('remoteWatch').classList.add('hidden');$('playerPlaceholder').classList.add('hidden');
@@ -1399,16 +1555,63 @@ function applyWatch(d){
  else if(d.action==='seek'){vid.currentTime=d.time;}
  setTimeout(()=>S.applyingRemote=false,400);
 }
+function updateFilmUI(){
+  const btn=$('btnStream'),st=$('filmStatus');if(!btn)return;
+  if(S.streaming||S.filmOwner==='me'){btn.disabled=false;btn.textContent='وقف البث';
+    if(st)st.textContent='انت بتبث الفيلم لشريكك 📡';}
+  else if(S.receiving||S.filmOwner==='peer'){btn.disabled=true;btn.textContent='شريكك بيشغل الفيلم';
+    if(st)st.textContent='شريكك بيشغل الفيلم دلوقتي 🎬';}
+  else{btn.disabled=false;btn.textContent='شغّل عندي وابعتله';if(st)st.textContent='';}
+}
+function stopFilmStream(notify){
+  if(S.watchCall){try{S.watchCall.close();}catch(e){}S.watchCall=null;}
+  stopTracks(S.watchStream);S.watchStream=null;S.streaming=false;
+  if(S.filmOwner==='me')S.filmOwner='';
+  if(notify)send({t:'film-stop'});
+  updateFilmUI();
+}
+function startFilmStream(){
+  const capture=vid.captureStream||vid.mozCaptureStream;
+  if(!vid.src){S.filmOwner='';updateFilmUI();showErr($('roomErr'),'اختار الفيلم من موبايلك الأول');return false;}
+  if(!capture){S.filmOwner='';updateFilmUI();
+    showErr($('roomErr'),'المتصفح ده مش بيدعم بث الفيلم من عندك (سفاري كده). خلي شريكك يشغل الفيلم من موبايله، وانت هتتفرج وتتحكم معاه');return false;}
+  if(!S.partnerId||!(S.conn&&S.conn.open)){S.filmOwner='';updateFilmUI();
+    showErr($('roomErr'),'مستني صاحبك يدخل الأول');return false;}
+  try{
+    const st=capture.call(vid);S.watchStream=st;
+    st.getVideoTracks().forEach(t=>{try{t.contentHint='motion';}catch(e){}});
+    const call=S.peer.call(S.partnerId,st,{metadata:{type:'watch'}});
+    if(!call)throw new Error('no-call');
+    S.watchCall=call;
+    call.on('close',()=>{if(S.watchCall!==call)return;S.watchCall=null;
+      stopTracks(S.watchStream);S.watchStream=null;S.streaming=false;
+      if(S.filmOwner==='me')S.filmOwner='';updateFilmUI();});
+    call.on('error',()=>{if(S.watchCall!==call)return;
+      showErr($('roomErr'),'بث الفيلم قطع، دوس شغّل عندي وابعتله تاني');stopFilmStream(true);});
+    S.streaming=true;S.filmOwner='me';vid.play().catch(()=>{});
+    broadcastState();updateFilmUI();showOk('بتبث الفيلم لصاحبك 📡');
+    return true;
+  }catch(e){S.filmOwner='';updateFilmUI();
+    showErr($('roomErr'),'البث مش شغال على المتصفح ده، خلي شريكك يشغل الفيلم من موبايله');return false;}
+}
 $('btnStream').onclick=()=>{
- if(!vid.src){showErr($('roomErr'),'اختار الفيلم من موبايلك الأول');return;}
- if(!vid.captureStream){showErr($('roomErr'),'متصفحك مش بيدعم البث، افتح اللينك في Chrome');return;}
- if(!S.peerId){showErr($('roomErr'),'مستني صاحبك يدخل الأول');return;}
- try{
-   const st=vid.captureStream();S.watchStream=st;st.getVideoTracks().forEach(t=>{try{t.contentHint='motion';}catch(e){}});
-   S.watchCall=S.peer.call(S.peerId,st,{metadata:{type:'watch'}});
-   S.watchCall.on('close',()=>{S.streaming=false;stopTracks(S.watchStream);S.watchStream=null;});
-   S.streaming=true;vid.play().catch(()=>{});broadcastState();showOk('بتبث الفيلم لصاحبك 📡');
- }catch(e){showErr($('roomErr'),'البث مش شغال على المتصفح ده، جرّب Chrome');}
+  if(S.streaming||S.filmOwner==='me'){stopFilmStream(true);showOk('وقفت البث');return;}
+  if(S.receiving||S.filmOwner==='peer'){showErr($('roomErr'),'شريكك بيشغل الفيلم دلوقتي، استنى يوقفه الأول');return;}
+  if(!vid.src){showErr($('roomErr'),'اختار الفيلم من موبايلك الأول');return;}
+  if(!(vid.captureStream||vid.mozCaptureStream)){
+    showErr($('roomErr'),'المتصفح ده مش بيدعم بث الفيلم من عندك (سفاري كده). خلي شريكك يشغل الفيلم من موبايله، وانت هتتفرج وتتحكم معاه');return;}
+  if(!S.partnerId||!(S.conn&&S.conn.open)){showErr($('roomErr'),'مستني صاحبك يدخل الأول');return;}
+  if(S.isHost){ /* host arbitrates the lock: claim, then stream */
+    S.filmOwner='me';S.filmTitle=$('watchTitle').textContent||'';
+    send({t:'film-owner',title:S.filmTitle});
+    if(!startFilmStream())send({t:'film-stop'});
+  }else{ /* guest asks host for the lock; simultaneous starts are denied */
+    const btn=$('btnStream');btn.disabled=true;btn.textContent='بيطلب تشغيل الفيلم…';
+    send({t:'film-request',title:$('watchTitle').textContent||''});
+    clearTimeout(S.filmReqTimer);
+    S.filmReqTimer=setTimeout(()=>{if(!S.streaming&&S.filmOwner!=='peer'){updateFilmUI();
+      showErr($('roomErr'),'ما جاش رد على تشغيل الفيلم، جرّب تاني');}},8000);
+  }
 };
 
 /* ===== Player controls (host + guest) ===== */
@@ -1475,36 +1678,55 @@ $('btnFullscreen').onclick=()=>{
 };
 /* ===== Mic / camera ===== */
 function setAVBtn(kind,state){ // state: off | on | pending
- const btn=kind==='audio'?$('btnMic'):$('btnCam');if(!btn)return;
- btn.classList.toggle('on',state==='on');btn.classList.toggle('off',state!=='on');
- btn.setAttribute('aria-pressed',state==='on'?'true':'false');
- const label=btn.querySelector('.av-label');
- if(label)label.textContent=state==='pending'?'بيطلب الإذن…':state==='on'?(kind==='audio'?'اقفل المايك':'اقفل الكاميرا'):(kind==='audio'?'شغّل المايك':'شغّل الكاميرا');
+  [kind==='audio'?$('btnMic'):$('btnCam'),kind==='audio'?$('btnMicGame'):$('btnCamGame')].forEach(btn=>{
+    if(!btn)return;
+    btn.classList.toggle('on',state==='on');btn.classList.toggle('off',state!=='on');
+    btn.setAttribute('aria-pressed',state==='on'?'true':'false');
+    const label=btn.querySelector('.av-label');
+    if(label)label.textContent=state==='pending'?'بيطلب الإذن…':state==='on'?(kind==='audio'?'اقفل المايك':'اقفل الكاميرا'):(kind==='audio'?'شغّل المايك':'شغّل الكاميرا');
+  });
 }
 async function toggleAV(kind){
- const btn=kind==='audio'?$('btnMic'):$('btnCam');
- const track=S.avStream&&S.avStream.getTracks().find(t=>t.kind===kind);
- if(track){track.stop();S.avStream.removeTrack(track);send({t:'av-off',kind:kind});
-   setAVBtn(kind,'off');
-   if(kind==='video')$('localVideo').classList.add('hidden');return;}
- setAVBtn(kind,'pending');
- try{
-   const st=await navigator.mediaDevices.getUserMedia(kind==='audio'?{audio:true}:{video:true,audio:!!(S.avStream&&S.avStream.getAudioTracks().length)});
-   if(!S.avStream)S.avStream=new MediaStream();
-   st.getTracks().forEach(t=>{const old=S.avStream.getTracks().find(x=>x.kind===t.kind);if(old){old.stop();S.avStream.removeTrack(old);}S.avStream.addTrack(t);
-     t.onended=()=>send({t:'av-off',kind:t.kind});});
-   send({t:'av-on',kind:kind});
-   setAVBtn(kind,'on');
-   if(kind==='video'){const lv=$('localVideo');lv.srcObject=S.avStream;lv.classList.remove('hidden');}
-   if(S.partnerId&&S.conn&&S.conn.open)startAVCall();
-   else showOk('هيتبعت لصاحبك أول ما يدخل الغرفة');
- }catch(e){
-   setAVBtn(kind,'off');
-   showErr($('roomErr'),'الإذن اترفض أو نافذة الإذن مظهرتش. افتح اللينك في Chrome (مش من جوه واتساب) واسمح بالمايك والكاميرا من إعدادات الموقع 🔒 وبعدين دوس تاني');
- }
+  const track=S.avStream&&S.avStream.getTracks().find(t=>t.kind===kind&&t.readyState==='live');
+  if(track){track.stop();S.avStream.removeTrack(track);send({t:'av-off',kind:kind});
+    setAVBtn(kind,'off');attachLocalAV();return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    showErr($('roomErr'),'المتصفح ده مش بيدعم المايك والكاميرا هنا. افتح اللينك في سفاري أو كروم نفسه، مش من جوه واتساب');return;}
+  setAVBtn(kind,'pending');
+  try{
+    const constraints=kind==='audio'
+      ?{audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}
+      :{video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}};
+    const st=await navigator.mediaDevices.getUserMedia(constraints);
+    if(!S.avStream)S.avStream=new MediaStream();
+    st.getTracks().forEach(t=>{
+      const old=S.avStream.getTracks().find(x=>x.kind===t.kind);
+      if(old){old.stop();S.avStream.removeTrack(old);}
+      S.avStream.addTrack(t);
+      t.onended=()=>{setAVBtn(t.kind,'off');send({t:'av-off',kind:t.kind});attachLocalAV();};
+    });
+    send({t:'av-on',kind:kind});
+    setAVBtn(kind,'on');attachLocalAV();
+    if(S.partnerId&&S.conn&&S.conn.open)maybeStartAVCall();
+    else showOk('هيتبعت لصاحبك أول ما يدخل الغرفة');
+  }catch(e){
+    setAVBtn(kind,'off');
+    const name=e&&e.name;
+    showErr($('roomErr'),
+      name==='NotAllowedError'||name==='SecurityError'
+        ?'إذن '+(kind==='audio'?'المايك':'الكاميرا')+' اترفض. اسمح بيه من إعدادات الموقع في المتصفح، وبعدين دوس تاني'
+      :name==='NotFoundError'||name==='OverconstrainedError'
+        ?'مش لاقيين '+(kind==='audio'?'مايك':'كاميرا')+' على الجهاز ده'
+      :name==='NotReadableError'
+        ?(kind==='audio'?'المايك':'الكاميرا')+' مشغول في تطبيق تاني، اقفله وجرّب تاني'
+        :'مش عارفين نشغل '+(kind==='audio'?'المايك':'الكاميرا')+'. افتح اللينك في سفاري أو كروم نفسه، مش من جوه واتساب، وجرّب تاني');
+  }
 }
 $('btnMic').onclick=()=>toggleAV('audio');
 $('btnCam').onclick=()=>toggleAV('video');
+{const m=$('btnMicGame'),c=$('btnCamGame');
+ if(m)m.onclick=()=>toggleAV('audio');
+ if(c)c.onclick=()=>toggleAV('video');}
 /* ===== Exit cleanup ===== */
 function stopTracks(stream){if(stream)stream.getTracks().forEach(t=>{try{t.stop();}catch(e){}});}
 function clearVideo(v){try{v.pause();}catch(e){}v.srcObject=null;v.classList.add('hidden');}
@@ -1547,11 +1769,11 @@ setInterval(async()=>{
 },3000);
 function partnerLeft(dropped){
  if(!dropped){try{if(S.conn)S.conn.close();}catch(e){}S.conn=null;S.lastSeen=0;S.byeReceived=false;}
- S.receiving=false;S.streaming=false;
- [S.avCall,S.watchCall,S.inWatchCall].forEach(c=>{try{if(c)c.close();}catch(e){}});
- S.avCall=S.watchCall=S.inWatchCall=null;
+ S.receiving=false;S.streaming=false;S.filmOwner='';S.peerAV={audio:false,video:false};
+  [S.avCall,S.watchCall,S.inWatchCall].forEach(c=>{try{if(c)c.close();}catch(e){}});
+ S.avCall=S.watchCall=S.inWatchCall=null;S.avCallOut=S.avCallIn=null;
  stopTracks(S.watchStream);S.watchStream=null;
- clearVideo($('remoteVideo'));clearVideo($('remoteWatch'));
+ clearVideo($('remoteVideo'));clearVideo($('remoteWatch'));clearVideo($('remoteVideoGame'));updateFilmUI();
  $('seatPeer').textContent='صاحبك خرج';$('seatPeer').classList.remove('on');
  S.peerName='';S.peerId='';S.partnerId='';S.peerMovies=[];S.peerPick='';renderMovies();updateControlsUI();updateMovieSyncStatus();
  /* reset stuck game states so no game waits forever for a partner who left */
@@ -1572,15 +1794,16 @@ function cleanup(sendBye,returnHome){
  stopTracks(S.avStream);S.avStream=null;
  stopTracks(S.watchStream);S.watchStream=null;
  clearVideo($('localVideo'));clearVideo($('remoteVideo'));clearVideo($('remoteWatch'));
+ clearVideo($('localVideoGame'));clearVideo($('remoteVideoGame'));
  try{vid.pause();}catch(e){}
- S.streaming=false;S.receiving=false;
+ S.streaming=false;S.receiving=false;S.filmOwner='';S.peerAV={audio:false,video:false};updateFilmUI();
  setAVBtn('audio','off');setAVBtn('video','off');
  // 2) tell partner, then close calls/connection/peer
  if(sendBye)send({t:'bye'});
  const finish=()=>{
    if(!S.leaving)return; /* user already rejoined: do not wipe the new session */
    [S.avCall,S.watchCall,S.inWatchCall].forEach(c=>{try{if(c)c.close();}catch(e){}});
-   S.avCall=S.watchCall=S.inWatchCall=null;
+   S.avCall=S.watchCall=S.inWatchCall=null;S.avCallOut=S.avCallIn=null;
    try{if(S.conn)S.conn.close();}catch(e){}
    try{if(S.peer)S.peer.destroy();}catch(e){}
    S.conn=null;S.peer=null;S.peerId='';S.partnerId='';S.peerName='';S.peerMovies=[];S.peerPick='';
@@ -2076,7 +2299,7 @@ async function saveAccountData(){
 async function loadAccountData(user){
  const switching=!!(S.accountUid&&S.accountUid!==user.uid);
  if(switching)clearAccountState();
- S.accountUid=user.uid;S.uid=user.uid;
+ S.accountUid=user.uid;S.uid=user.uid;fbAuthPromise=Promise.resolve(user.uid);
  try{const snap=await firebase.firestore().collection('users').doc(user.uid).get();
   if(snap.exists){const d=snap.data();if(d.name){S.myName=d.name;$('myName').value=d.name;}
    if(Array.isArray(d.movies)&&d.movies.length){S.myMovies=d.movies;saveMyMovies();}
@@ -2195,6 +2418,11 @@ label.file:hover{background:rgba(221,187,131,.10);border-color:rgba(221,187,131,
 #watchVideo,#remoteWatch{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .pip{position:absolute;top:66px;width:104px;aspect-ratio:3/4;object-fit:cover;border-radius:15px;border:2px solid rgba(255,255,255,.35);box-shadow:0 16px 40px rgba(0,0,0,.55);z-index:6;background:#0B101A}
 #remoteVideo{inset-inline-start:14px}
+.pip.audio-only{width:54px;aspect-ratio:1;opacity:.9}
+.game-pip{position:fixed;top:150px;z-index:60}
+#remoteVideoGame{inset-inline-start:14px}
+#localVideoGame{inset-inline-end:14px;border-color:rgba(221,187,131,.6)}
+#btnUnmuteGame{border-radius:99px;background:linear-gradient(145deg,#EED7B0,#C9A86A);color:#19150F;font-weight:800;padding:0 18px}
 #localVideo{inset-inline-end:14px;border-color:rgba(221,187,131,.6)}
 #btnUnmute{position:absolute;z-index:8;top:42%;left:50%;transform:translateX(-50%);width:auto!important;background:linear-gradient(145deg,#EED7B0,#C9A86A)!important;color:#19150F!important;border-radius:99px!important;padding:0 26px!important;box-shadow:0 16px 44px rgba(221,187,131,.35)}
 #playerControls{position:absolute;z-index:7;bottom:0;left:0;right:0;display:flex;align-items:center;gap:9px;direction:ltr;padding:26px 16px 14px;background:linear-gradient(0deg,rgba(0,0,0,.86),transparent)}
@@ -2332,8 +2560,26 @@ $('password').addEventListener('keydown',e=>{if(e.key==='Enter')$('uiLogin').cli
 // surface engine errors in login UI (no alert spam)
 new MutationObserver(()=>{const t=$('lobbyErr').textContent;if(t&&!authed)$('uiLoginErr').textContent=t;}).observe($('lobbyErr'),{childList:true,characterData:true,subtree:true});
 // auth state -> worlds
+let authResolved=false,wasAuthed=false,authNullTimer=null;
+function hasSavedRestoreState(){try{
+  const room=JSON.parse(localStorage.getItem('sawa-session')||'null');
+  const ui=JSON.parse(localStorage.getItem('sawa-ui-state-v1')||'null');
+  return !!((room&&room.uid)||(ui&&ui.uid));}catch(e){return false;}}
 function onAuth(user){
+ if(!(user&&!user.isAnonymous)&&!authResolved&&!wasAuthed&&hasSavedRestoreState()){
+   /* Auth restore still pending (delayed on mobile/Safari): hold position,
+      do not show login and do not clear room/UI state yet. A later real
+      user event cancels this; only a still-null state after the grace
+      period is treated as logged out. Explicit logout after wasAuthed
+      skips this and logs out immediately. */
+   clearTimeout(authNullTimer);
+   authNullTimer=setTimeout(()=>{authResolved=true;onAuth(null);},4500);
+   return;
+ }
+ clearTimeout(authNullTimer);authResolved=true;
  authed=!!(user&&!user.isAnonymous);
+ if(authed)wasAuthed=true;
+ else document.documentElement.classList.remove('sawa-restoring');
  document.body.classList.toggle('authed',authed);
  if(authed){
    const name=(typeof S!=='undefined'&&S.myName)||user.email.replace('@sawa.app','');
@@ -2600,30 +2846,35 @@ function updateProfileUI(){
 }
 setInterval(updateProfileUI,1200);
 async function applyRememberChoice(){
- const cb=$('rememberMe');const remember=!!(cb&&cb.checked);
- localStorage.setItem('sawa-remember',remember?'1':'0');
+ /* Mahmoud 2026-12-27: refresh must never log him out. Persistence is
+    always LOCAL (remember-me checked by default); the only way out is
+    explicit logout. The old unchecked=NONE path erased the session on
+    every refresh and dumped him out of the room to the login screen. */
+ const cb=$('rememberMe');if(cb)cb.checked=true;
+ localStorage.setItem('sawa-remember','1');
  sessionStorage.setItem('sawa-just-logged','1');
  try{
    if(typeof firebase!=='undefined'&&firebase.auth){
      if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
-     const P=firebase.auth.Auth.Persistence;
-     await firebase.auth().setPersistence(remember?P.LOCAL:P.NONE);
+     await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
    }
  }catch(e){}
 }
-// override login/register to set persistence first (NONE = password every time/refresh)
+// override login/register to set LOCAL persistence before signing in
 $('uiLogin').onclick=async()=>{if(creds()){await applyRememberChoice();$('btnLogin').click();}};
 $('uiRegister').onclick=async()=>{if(creds()){await applyRememberChoice();$('btnRegister').click();}};
 // restore checkbox state
-const rcb=$('rememberMe');if(rcb)rcb.checked=localStorage.getItem('sawa-remember')==='1';
-// if a previous LOCAL session exists but remember was not chosen, don't auto-enter
+const rcb=$('rememberMe');if(rcb)rcb.checked=true;
+try{localStorage.setItem('sawa-remember','1');}catch(e){}
+/* Never auto-sign-out a restored session on load (the old remember!=1
+   signOut here logged him out on refresh). Keep LOCAL persistence for
+   future sign-ins and just refresh the profile when a user is present. */
 if(typeof firebase!=='undefined'&&firebase.auth){
  try{
   if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
+  firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
   firebase.auth().onAuthStateChanged(u=>{
-    if(u&&!u.isAnonymous&&localStorage.getItem('sawa-remember')!=='1'&&sessionStorage.getItem('sawa-just-logged')!=='1'){
-      firebase.auth().signOut().catch(()=>{});
-    }else if(u&&!u.isAnonymous){setTimeout(updateProfileUI,800);}
+    if(u&&!u.isAnonymous)setTimeout(updateProfileUI,800);
   });
  }catch(e){}
 }
@@ -3282,7 +3533,7 @@ cpRender();
      setInterval(function(){var nu=uid();
        if(nu&&nu!==lastUid){lastUid=nu;clearAll();state.uid=nu;save(true);}
      },1500);
-   }else if(tries>35){ /* ~3.5s, no account: show login, keep state for its owner */
+   }else if(tries>60){ /* ~6s, no account: show login, keep state for its owner */
      clearInterval(iv); restoring=false;
      document.documentElement.classList.remove('sawa-restoring');
    }
